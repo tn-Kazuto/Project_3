@@ -20,7 +20,9 @@ builder.Services.AddDbContext<BillingDbContext>(options => options.UseSqlServer(
 builder.Services.AddDbContext<LegacyBillingDbContext>(options => options.UseSqlServer(legacyConnection));
 builder.Services.AddHttpClient<PaymentGatewayClient>();
 builder.Services.AddScoped<BillingApplicationService>();
+builder.Services.AddScoped<SubscriptionExpirationService>();
 builder.Services.AddHostedService<BillingOutboxPublisher>();
+builder.Services.AddHostedService<SubscriptionExpirationWorker>();
 builder.Services.AddControllers();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options => options.TokenValidationParameters = new TokenValidationParameters
@@ -42,6 +44,29 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var billingDb = scope.ServiceProvider.GetRequiredService<BillingDbContext>();
     await billingDb.Database.EnsureCreatedAsync();
+    if (billingDb.Database.IsRelational())
+    {
+        await billingDb.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.BillingExpirationMarkers', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.BillingExpirationMarkers (
+                    SubscriptionId uniqueidentifier NOT NULL PRIMARY KEY,
+                    UserId int NOT NULL,
+                    ExpiredAtUtc datetime2 NOT NULL,
+                    ProcessedAtUtc datetime2 NOT NULL
+                );
+                CREATE INDEX IX_BillingExpirationMarkers_UserId ON dbo.BillingExpirationMarkers (UserId);
+            END;
+            IF OBJECT_ID(N'dbo.BillingSubscriberContacts', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.BillingSubscriberContacts (
+                    UserId int NOT NULL PRIMARY KEY,
+                    Email nvarchar(150) NOT NULL,
+                    UpdatedAtUtc datetime2 NOT NULL
+                );
+            END;
+            """);
+    }
     var legacyDb = scope.ServiceProvider.GetRequiredService<LegacyBillingDbContext>();
     await scope.ServiceProvider.GetRequiredService<BillingApplicationService>()
         .ImportLegacyDataAsync(legacyDb, CancellationToken.None);

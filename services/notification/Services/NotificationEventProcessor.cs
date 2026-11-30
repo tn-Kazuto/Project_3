@@ -1,38 +1,54 @@
-using System.Text.Json;
 using JamesThew.NotificationService.Data;
+using JamesThew.NotificationService.Hubs;
 using JamesThew.NotificationService.Models;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.Events;
+using JamesThew.Shared.Contracts.Messaging;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace JamesThew.NotificationService.Services;
 
-/// <summary>Projects integration events into notification records and transactional email.</summary>
+/// <summary>Projects integration events into notification records, live SignalR broadcasts, and transactional email.</summary>
 public sealed class NotificationEventProcessor(
     NotificationDbContext dbContext,
     NotificationApplicationService notifications,
     IEmailDispatcher emailDispatcher,
-    ILogger<NotificationEventProcessor> logger)
+    ILogger<NotificationEventProcessor> logger,
+    IHubContext<ContestLiveHub>? contestHub = null)
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
     /// <summary>Handles one RabbitMQ event using its routing key and serialized body.</summary>
     public async Task ProcessAsync(string routingKey, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
     {
-        var json = System.Text.Encoding.UTF8.GetString(body.Span);
-
         switch (routingKey)
         {
-            case "subscription.activated":
-                await ProcessSubscriptionActivatedAsync(Deserialize<SubscriptionActivatedEvent>(json), cancellationToken);
+            case MessagingConstants.RoutingKeys.SubscriptionActivated:
+                await ProcessSubscriptionActivatedAsync(
+                    IntegrationEventSerializer.Deserialize<SubscriptionActivatedEvent>(body.Span), cancellationToken);
                 break;
-            case "subscription.expired":
-                await ProcessSubscriptionExpiredAsync(Deserialize<SubscriptionExpiredEvent>(json), cancellationToken);
+            case MessagingConstants.RoutingKeys.SubscriptionExpired:
+                await ProcessSubscriptionExpiredAsync(
+                    IntegrationEventSerializer.Deserialize<SubscriptionExpiredEvent>(body.Span), cancellationToken);
                 break;
-            case "contest.announced":
-                await ProcessContestWinnerAsync(Deserialize<ContestWinnerAnnouncedEvent>(json), cancellationToken);
+            case MessagingConstants.RoutingKeys.ContestAnnounced:
+                await ProcessContestWinnerAsync(
+                    IntegrationEventSerializer.Deserialize<ContestWinnerAnnouncedEvent>(body.Span), cancellationToken);
                 break;
-            case "recipe.published":
-                await ProcessRecipePublishedAsync(Deserialize<RecipePublishedEvent>(json), cancellationToken);
+            case MessagingConstants.RoutingKeys.ContestVoteCasted:
+                await ProcessContestVoteCastedAsync(
+                    IntegrationEventSerializer.Deserialize<ContestVoteCastedEvent>(body.Span), cancellationToken);
+                break;
+            case MessagingConstants.RoutingKeys.RecipePublished:
+                await ProcessRecipePublishedAsync(
+                    IntegrationEventSerializer.Deserialize<RecipePublishedEvent>(body.Span), cancellationToken);
+                break;
+            case MessagingConstants.RoutingKeys.TipPublished:
+                await ProcessTipPublishedAsync(
+                    IntegrationEventSerializer.Deserialize<TipPublishedEvent>(body.Span), cancellationToken);
+                break;
+            case MessagingConstants.RoutingKeys.FeedbackSubmitted:
+                await ProcessFeedbackSubmittedAsync(
+                    IntegrationEventSerializer.Deserialize<FeedbackSubmittedEvent>(body.Span), cancellationToken);
                 break;
             default:
                 logger.LogWarning("Ignoring unsupported integration event {RoutingKey}", routingKey);
@@ -119,6 +135,23 @@ public sealed class NotificationEventProcessor(
         await emailDispatcher.SendContestWinnerAsync(message, cancellationToken);
     }
 
+    private async Task ProcessContestVoteCastedAsync(ContestVoteCastedEvent message, CancellationToken cancellationToken)
+    {
+        if (contestHub is null)
+        {
+            return;
+        }
+
+        await contestHub.Clients.Group(ContestLiveHub.GroupName(message.ContestId))
+            .SendAsync("contestVoteUpdated", new
+            {
+                contestId = message.ContestId,
+                entryId = message.EntryId,
+                totalVotes = message.TotalVotes,
+                votedAt = message.VotedAt
+            }, cancellationToken);
+    }
+
     /// <summary>Fanout Pub/Sub Subscriber 1: Delivers in-app web notifications to all active paid subscribers.</summary>
     public async Task ProcessChefRecipeWebNotificationAsync(ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
     {
@@ -181,6 +214,7 @@ public sealed class NotificationEventProcessor(
             message.Title,
             paidSubscriberEmails.Count);
     }
+    }
 
     private async Task ProcessRecipePublishedAsync(RecipePublishedEvent message, CancellationToken cancellationToken)
     {
@@ -201,6 +235,54 @@ public sealed class NotificationEventProcessor(
             $"A new {message.ContentType.ToLowerInvariant()} was added to {message.CategoryName}.",
             $"/recipes/{message.RecipeId}",
             $"{eventKey}:user:{userId}"));
+
+        await AddNotificationsAsync(items, cancellationToken);
+    }
+
+    private async Task ProcessTipPublishedAsync(TipPublishedEvent message, CancellationToken cancellationToken)
+    {
+        var eventKey = $"tip.published:{message.TipId}";
+        var recipientIds = await dbContext.Recipients.AsNoTracking()
+            .Where(recipient => recipient.IsActive && recipient.UserId != message.AuthorId)
+            .Select(recipient => recipient.UserId)
+            .ToListAsync(cancellationToken);
+
+        var items = recipientIds.Select(userId => CreateNotification(
+            userId,
+            $"New culinary tip: {message.Title}",
+            "Chef James Thew's community shared a new kitchen technique.",
+            "/tips",
+            $"{eventKey}:user:{userId}"));
+
+        await AddNotificationsAsync(items, cancellationToken);
+    }
+
+    private async Task ProcessFeedbackSubmittedAsync(FeedbackSubmittedEvent message, CancellationToken cancellationToken)
+    {
+        var eventKey = $"feedback.submitted:{message.FeedbackId}";
+        var adminIds = await dbContext.Recipients.AsNoTracking()
+            .Where(recipient => recipient.Role == AppConstants.Roles.Admin &&
+                                (!message.UserId.HasValue || recipient.UserId != message.UserId.Value))
+            .Select(recipient => recipient.UserId)
+            .ToListAsync(cancellationToken);
+
+        if (adminIds.Count == 0)
+        {
+            return;
+        }
+
+        var title = message.RecipeId.HasValue
+            ? "New recipe review received"
+            : "New site feedback received";
+        var ratingText = message.Rating.HasValue ? $" ({message.Rating}/5 stars)" : string.Empty;
+        var targetUrl = message.RecipeId.HasValue ? $"/recipes/{message.RecipeId}" : "/admin";
+
+        var items = adminIds.Select(adminId => CreateNotification(
+            adminId,
+            title,
+            $"{message.SenderName} submitted new feedback{ratingText}.",
+            targetUrl,
+            $"{eventKey}:admin:{adminId}"));
 
         await AddNotificationsAsync(items, cancellationToken);
     }
@@ -244,8 +326,4 @@ public sealed class NotificationEventProcessor(
         CreatedAt = DateTime.UtcNow,
         EventKey = eventKey
     };
-
-    private static T Deserialize<T>(string json) where T : class =>
-        JsonSerializer.Deserialize<T>(json, JsonOptions)
-        ?? throw new JsonException($"Could not deserialize {typeof(T).Name} integration event.");
 }

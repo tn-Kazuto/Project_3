@@ -2,16 +2,16 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 /**
- * Luxury Atelier gatekeeping CTA card shown when unregistered visitors reach the 50% preview limit.
+ * Luxury Atelier gatekeeping CTA card shown when unregistered visitors reach the 30% access limit.
  */
 export const PreviewGateCard = ({
   returnTo,
   isAuthenticated = false,
-  headerTag = '50% COMPLIMENTARY PREVIEW REACHED',
+  headerTag = '30% COMPLIMENTARY ACCESS REACHED',
   title = 'Want to See the Rest? Register to Continue',
-  description = 'You are viewing a 50% complimentary preview. Register as a Member ($10/month or $100/year) to unlock all remaining steps, full ingredient quantities, and HD masterclass videos.',
+  description = 'You are viewing 30% of this recipe. Register as a Member ($10/month or $100/year) to unlock all remaining steps, full ingredient quantities, and HD masterclass videos.',
   compact = false,
-  compactMessage = 'Showing 50% of ingredients. Want to see the rest?',
+  compactMessage = 'Showing 30% of ingredients. Want to see the rest?',
   onNavigateAway,
 }) => {
   const registerState = {

@@ -10,6 +10,9 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
     public DbSet<TipRecord> Tips => Set<TipRecord>();
     public DbSet<FaqRecord> Faqs => Set<FaqRecord>();
     public DbSet<CatalogMigrationMarker> MigrationMarkers => Set<CatalogMigrationMarker>();
+    public DbSet<CatalogOutboxMessage> OutboxMessages => Set<CatalogOutboxMessage>();
+    public DbSet<CatalogProcessedEvent> ProcessedEvents => Set<CatalogProcessedEvent>();
+    public DbSet<UserEntitlementProjection> UserEntitlements => Set<UserEntitlementProjection>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,6 +66,32 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
             entity.ToTable("CatalogMigrationMarkers");
             entity.HasKey(marker => marker.MigrationKey);
             entity.Property(marker => marker.MigrationKey).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<CatalogOutboxMessage>(entity =>
+        {
+            entity.ToTable("CatalogOutboxMessages");
+            entity.HasKey(message => message.OutboxMessageId);
+            entity.Property(message => message.RoutingKey).HasMaxLength(150).IsRequired();
+            entity.Property(message => message.Payload).HasColumnType("nvarchar(max)").IsRequired();
+            entity.Property(message => message.LastError).HasMaxLength(1000);
+            entity.HasIndex(message => new { message.PublishedAtUtc, message.CreatedAtUtc });
+        });
+
+        modelBuilder.Entity<CatalogProcessedEvent>(entity =>
+        {
+            entity.ToTable("CatalogProcessedEvents");
+            entity.HasKey(item => item.EventId);
+            entity.Property(item => item.EventId).HasMaxLength(200);
+            entity.Property(item => item.RoutingKey).HasMaxLength(150).IsRequired();
+        });
+
+        modelBuilder.Entity<UserEntitlementProjection>(entity =>
+        {
+            entity.ToTable("UserEntitlementProjections");
+            entity.HasKey(item => item.UserId);
+            entity.Property(item => item.UserId).ValueGeneratedNever();
+            entity.Property(item => item.PlanType).HasMaxLength(20).IsRequired();
         });
     }
 }

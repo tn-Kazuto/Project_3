@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace JamesThew.Shared.Contracts.Helpers;
 
 /// <summary>
-/// Sanitizes paid culinary recipes and tips into a safe 50% complimentary preview
+/// Sanitizes paid culinary recipes and tips into a safe 30% complimentary access
 /// for unauthenticated visitors without exposing full methodology or premium media URLs.
 /// </summary>
 public static partial class ContentPreviewSanitizer
@@ -35,15 +35,15 @@ public static partial class ContentPreviewSanitizer
 
             if (commaParts.Length >= 2)
             {
-                var halfCommaCount = Math.Max(1, (int)Math.Ceiling(commaParts.Length * 0.5));
-                return string.Join(", ", commaParts.Take(halfCommaCount));
+                var targetCount = Math.Max(1, (int)Math.Ceiling(commaParts.Length * 0.3));
+                return string.Join(", ", commaParts.Take(targetCount));
             }
         }
 
         if (lines.Length >= 2)
         {
-            var halfLineCount = Math.Max(1, (int)Math.Ceiling(lines.Length * 0.5));
-            return string.Join("\n", lines.Take(halfLineCount));
+            var targetCount = Math.Max(1, (int)Math.Ceiling(lines.Length * 0.3));
+            return string.Join("\n", lines.Take(targetCount));
         }
 
         return TruncateTextToHalf(lines[0]);
@@ -65,10 +65,10 @@ public static partial class ContentPreviewSanitizer
 
         if (sentences.Length >= 2)
         {
-            var halfSentences = Math.Max(1, sentences.Length / 2);
-            var visibleSentences = string.Join(" ", sentences.Take(halfSentences));
+            var targetSentences = Math.Max(1, (int)Math.Ceiling(sentences.Length * 0.3));
+            var visibleSentences = string.Join(" ", sentences.Take(targetSentences));
             var ratio = (double)visibleSentences.Length / text.Length;
-            if (ratio is >= 0.2 and <= 0.75)
+            if (ratio is >= 0.15 and <= 0.6)
             {
                 return visibleSentences;
             }
@@ -84,7 +84,7 @@ public static partial class ContentPreviewSanitizer
             return text;
         }
 
-        var targetCharIndex = (int)Math.Ceiling(text.Length * 0.5);
+        var targetCharIndex = (int)Math.Ceiling(text.Length * 0.3);
         var charCount = 0;
         var splitWordCount = 1;
 

@@ -19,6 +19,9 @@ public sealed class NotificationRecipient
     public int UserId { get; set; }
     public string Email { get; set; } = string.Empty;
     public string Role { get; set; } = "MEMBER";
+    public int UserId { get; set; }
+    public string Email { get; set; } = string.Empty;
+    public string Role { get; set; } = "MEMBER";
     public string? PlanType { get; set; }
     public DateTime? SubscriptionEndUtc { get; set; }
     public bool IsActive { get; set; } = true;

@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 
 /**
  * Displays a recipe image with an optional luxury blur and lock overlay
- * when the visitor is viewing a 50% members-only preview.
+ * when the visitor is viewing exclusive members-only content.
  */
 export const PreviewRecipeImage = ({
   src,
   alt,
   fallbackSrc,
   blurred = false,
-  overlayLabel = 'EXCLUSIVE · PREVIEW 50%',
+  overlayLabel = 'EXCLUSIVE',
   actionHref = null,
   actionState = undefined,
   actionLabel = 'Want to Continue? Register to Unlock →',

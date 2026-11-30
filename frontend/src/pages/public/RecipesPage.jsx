@@ -491,11 +491,6 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                     >
                       {r.isFree ? 'Free Access' : 'Members Only'}
                     </span>
-                    {r.accessLevel === 'PREVIEW' && (
-                      <span className="badge font-monospace" style={{ backgroundColor: 'var(--dp-color-ground-2)', color: 'var(--dp-color-ink)', border: '1px solid var(--dp-color-accent)', borderRadius: 0 }}>
-                        Preview 50%
-                      </span>
-                    )}
                   </div>
 
                   <PreviewRecipeImage
@@ -503,6 +498,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                     alt={r.title}
                     fallbackSrc={CULINARY_SVG_PLACEHOLDER}
                     blurred={isMembersPreview}
+                    overlayLabel="EXCLUSIVE"
                     containerClassName="mb-3"
                     containerStyle={{ aspectRatio: '16/9', backgroundColor: 'var(--dp-color-ground-2)', border: '1px solid var(--dp-color-panel-line)' }}
                   />
@@ -513,7 +509,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
 
                   <p className="text-muted small mb-3 flex-grow-1" style={{ lineHeight: '1.6', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {isMembersPreview
-                      ? 'Members-exclusive preview — open to read 50% of this recipe, then register to unlock the full dish.'
+                      ? 'Members-exclusive — open to read 30% of this recipe, then register to unlock the full dish.'
                       : r.ingredients
                         ? <><strong className="text-dark">Ingredients:</strong> {r.ingredients.substring(0, 100)}...</>
                         : 'Open the recipe to see its ingredients and cooking method.'}
@@ -534,7 +530,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                       )}
                     </div>
                     <span className="text-uppercase fw-semibold gold-underline" style={{ fontSize: '0.75rem', letterSpacing: '0.12em' }}>
-                      <span>{isMembersPreview ? 'Preview 50% →' : 'View →'}</span>
+                      <span>View &rarr;</span>
                     </span>
                   </div>
                 </Link>
@@ -583,14 +579,6 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                       </span>
                     </div>
                     <div className="d-flex align-items-center gap-1">
-                      {(!t.isFree && (!isAuthenticated || t.accessLevel === 'PREVIEW')) && (
-                        <span
-                          className="badge font-monospace"
-                          style={{ backgroundColor: 'var(--dp-color-ground-2)', color: 'var(--dp-color-ink)', border: '1px solid var(--dp-color-accent)', borderRadius: 0 }}
-                        >
-                          Preview 50%
-                        </span>
-                      )}
                       <span
                         className="badge font-monospace"
                         style={{
@@ -630,7 +618,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                   >
                     <span>By {t.authorName}</span>
                     <span className="gold-underline text-uppercase fw-semibold" style={{ fontSize: '0.72rem' }}>
-                      {!t.isFree && (!isAuthenticated || t.accessLevel === 'PREVIEW') ? 'Preview 50% →' : 'Read Technique →'}
+                      Read Technique &rarr;
                     </span>
                   </div>
                 </div>
@@ -699,11 +687,6 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                     >
                       {selectedTip.isFree ? 'Free Access' : 'Members Only'}
                     </span>
-                    {isTipPreview && (
-                      <span className="badge font-monospace bg-secondary" style={{ borderRadius: 0 }}>
-                        50% PREVIEW
-                      </span>
-                    )}
                   </div>
                   <button
                     type="button"

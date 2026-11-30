@@ -19,6 +19,7 @@
     "vitest": "^5.0.5"
   },
   "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
     "axios": "^1.21.0",
     "bootstrap": "^5.3.8",
     "lucide-react": "^1.64.0",

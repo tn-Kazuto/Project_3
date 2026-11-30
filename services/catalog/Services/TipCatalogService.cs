@@ -1,8 +1,11 @@
+using System.Text.Json;
 using JamesThew.CatalogService.Data;
 using JamesThew.CatalogService.DTOs;
 using JamesThew.CatalogService.Models;
 using JamesThew.Shared.Contracts.DTOs.Common;
+using JamesThew.Shared.Contracts.Events;
 using JamesThew.Shared.Contracts.Helpers;
+using JamesThew.Shared.Contracts.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace JamesThew.CatalogService.Services;
@@ -10,9 +13,12 @@ namespace JamesThew.CatalogService.Services;
 public sealed class TipCatalogService(
     CatalogDbContext dbContext,
     BillingEntitlementClient entitlementClient,
-    RedisCatalogCache cache)
+    RedisCatalogCache cache,
+    CatalogEntitlementService? entitlementService = null)
 {
     private const int CacheTtlSeconds = 60;
+    private readonly CatalogEntitlementService _entitlementService =
+        entitlementService ?? new CatalogEntitlementService(dbContext, entitlementClient, cache);
 
     public async Task<ApiResponse<IEnumerable<TipDto>>> GetAllAsync(
         string? search,
@@ -162,8 +168,28 @@ public sealed class TipCatalogService(
             IsFree = actor.IsAdmin && request.IsFree,
             CreatedAt = DateTime.UtcNow
         };
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
         dbContext.Tips.Add(tip);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        var tipEvent = new TipPublishedEvent(tip.TipId, tip.Title, tip.IsFree, tip.AuthorId, tip.CreatedAt);
+        dbContext.OutboxMessages.Add(new CatalogOutboxMessage
+        {
+            OutboxMessageId = Guid.NewGuid(),
+            RoutingKey = MessagingConstants.RoutingKeys.TipPublished,
+            Payload = JsonSerializer.Serialize(tipEvent),
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         await cache.InvalidateAsync(cancellationToken);
         return ApiResponse<TipDto>.Ok(MapToDto(tip), "Tip created successfully.");
     }
@@ -217,11 +243,7 @@ public sealed class TipCatalogService(
             await GetPremiumAccessAsync(actor, cancellationToken) == SubscriptionAccess.Active);
 
     private Task<SubscriptionAccess> GetPremiumAccessAsync(CatalogActor actor, CancellationToken cancellationToken) =>
-        actor.IsAdmin
-            ? Task.FromResult(SubscriptionAccess.Active)
-            : actor.IsMember
-                ? entitlementClient.GetAccessAsync(actor.AuthorizationHeader, cancellationToken)
-                : Task.FromResult(SubscriptionAccess.Inactive);
+        _entitlementService.GetAccessAsync(actor, cancellationToken);
 
     private IQueryable<TipRecord> BuildQuery(string? search, bool limitToFree, bool paidOnly)
     {

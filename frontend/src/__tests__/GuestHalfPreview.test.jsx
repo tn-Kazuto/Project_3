@@ -127,7 +127,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     // Hero image must be blurred with lock overlay & Register link
     const heroImg = screen.getByAltText('Porcini Tagliatelle Masterclass');
     expect(heroImg.style.filter).toContain('blur(');
-    expect(screen.getByText(/EXCLUSIVE · PREVIEW 50%/i)).toBeInTheDocument();
+    expect(screen.getByText(/🔒 EXCLUSIVE/i)).toBeInTheDocument();
 
     // Video & Print are gated behind registration
     expect(screen.getByText(/LOCKED STREAM/i)).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     expect(screen.getByRole('link', { name: /Register to Print Full Card/i })).toBeInTheDocument();
 
     // English Registration prompts appear and point to /register
-    expect(screen.getByText(/Showing 2 of 4 ingredients \(50%\)\. Want to see the rest\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 2 of 4 ingredients \(30%\)\. Want to see the rest\?/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Want to See More\? Register to Unlock/i })).toHaveAttribute('href', '/register');
     expect(screen.getByRole('link', { name: /Want to Continue\? Register to Unlock \(\$10\/mo\)/i })).toHaveAttribute('href', '/register');
   });
@@ -163,7 +163,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     expect(screen.getByText('1kg Rock Salt')).toBeInTheDocument();
     expect(screen.getByText('Mix coarse rock salt with egg whites.')).toBeInTheDocument();
     expect(screen.getByText('Encase unpeeled washed beetroots completely.')).toBeInTheDocument();
-    expect(screen.getByText(/50% COMPLIMENTARY PREVIEW REACHED/i)).toBeInTheDocument();
+    expect(screen.getByText(/30% COMPLIMENTARY ACCESS REACHED/i)).toBeInTheDocument();
   });
 
   it('Authenticated member sees 100% of Members Only recipe content, unlocked video, and Print button', async () => {
@@ -212,7 +212,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
 
     expect(await screen.findByText('Porcini Tagliatelle Masterclass')).toBeInTheDocument();
     expect(recipeGetAllSpy).toHaveBeenCalledWith(expect.objectContaining({ includePreviews: true }));
-    expect(screen.getAllByText(/Preview 50%/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/Preview 50%/i)).not.toBeInTheDocument();
 
     // Members card image must be blurred while Free recipe image remains unblurred
     expect(screen.getByAltText('Porcini Tagliatelle Masterclass').style.filter).toContain('blur(');
@@ -232,11 +232,11 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     expect(within(freeDialog).getByRole('link', { name: /Open Video Demonstration/i })).toBeInTheDocument();
     fireEvent.click(within(freeDialog).getAllByRole('button', { name: /Close/i })[0]);
 
-    // Click Members Only Tip -> sees 50% preview + locked video + Registration CTA
+    // Click Members Only Tip -> sees technique + locked video + Registration CTA
     const membersTipHeading = await screen.findByText('Pasta Water Emulsification Mastery');
     fireEvent.click(membersTipHeading);
     const membersDialog = await screen.findByRole('dialog');
-    expect(within(membersDialog).getByText('50% PREVIEW')).toBeInTheDocument();
+    expect(within(membersDialog).queryByText(/50% PREVIEW/i)).not.toBeInTheDocument();
     expect(within(membersDialog).getByText('Never discard starchy pasta cooking water down the drain.')).toBeInTheDocument();
     expect(within(membersDialog).getByText(/Want to See the Full Technique\? Register to Unlock/i)).toBeInTheDocument();
     expect(within(membersDialog).queryByRole('link', { name: /Open Video Demonstration/i })).not.toBeInTheDocument();

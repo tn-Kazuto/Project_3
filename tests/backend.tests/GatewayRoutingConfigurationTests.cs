@@ -42,6 +42,18 @@ public sealed class GatewayRoutingConfigurationTests
         AssertDestinations("appsettings.Development.json", DevelopmentDestinations);
     }
 
+    [Fact]
+    public void Signalr_notification_and_contest_hub_routes_target_notification_cluster()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Gateway", "appsettings.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var routes = document.RootElement.GetProperty("ReverseProxy").GetProperty("Routes");
+
+        Assert.Equal("notification-cluster", routes.GetProperty("notification-hub-route").GetProperty("ClusterId").GetString());
+        Assert.Equal("notification-cluster", routes.GetProperty("contest-hub-route").GetProperty("ClusterId").GetString());
+        Assert.Equal("/hub/contests/{**catch-all}", routes.GetProperty("contest-hub-route").GetProperty("Match").GetProperty("Path").GetString());
+    }
+
     private static void AssertDestinations(string fileName, IReadOnlyDictionary<string, string> expected)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Gateway", fileName);

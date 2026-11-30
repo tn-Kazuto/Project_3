@@ -8,6 +8,8 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options)
     public DbSet<BillingPayment> Payments => Set<BillingPayment>();
     public DbSet<BillingOutboxMessage> OutboxMessages => Set<BillingOutboxMessage>();
     public DbSet<BillingMigrationMarker> MigrationMarkers => Set<BillingMigrationMarker>();
+    public DbSet<SubscriptionExpirationMarker> ExpirationMarkers => Set<SubscriptionExpirationMarker>();
+    public DbSet<BillingSubscriberContact> SubscriberContacts => Set<BillingSubscriberContact>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,6 +59,22 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options)
             entity.ToTable("BillingMigrationMarkers");
             entity.HasKey(marker => marker.MigrationKey);
             entity.Property(marker => marker.MigrationKey).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<SubscriptionExpirationMarker>(entity =>
+        {
+            entity.ToTable("BillingExpirationMarkers");
+            entity.HasKey(marker => marker.SubscriptionId);
+            entity.Property(marker => marker.SubscriptionId).ValueGeneratedNever();
+            entity.HasIndex(marker => marker.UserId);
+        });
+
+        modelBuilder.Entity<BillingSubscriberContact>(entity =>
+        {
+            entity.ToTable("BillingSubscriberContacts");
+            entity.HasKey(contact => contact.UserId);
+            entity.Property(contact => contact.UserId).ValueGeneratedNever();
+            entity.Property(contact => contact.Email).HasMaxLength(150).IsRequired();
         });
     }
 }

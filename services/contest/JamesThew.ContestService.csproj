@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\shared\JamesThew.Shared.Contracts\JamesThew.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\shared\JamesThew.Shared.Messaging\JamesThew.Shared.Messaging.csproj" />
   </ItemGroup>
 
 </Project>

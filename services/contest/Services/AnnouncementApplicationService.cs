@@ -69,7 +69,9 @@ public sealed class AnnouncementApplicationService(ContestDbContext dbContext)
         }
 
         var announcement = CreateAnnouncement(request, references.Contest, references.Winner);
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
         dbContext.Announcements.Add(announcement);
         if (references.Winner is not null && request.SendEmailNotification)
         {
@@ -77,7 +79,10 @@ public sealed class AnnouncementApplicationService(ContestDbContext dbContext)
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
         return ApiResponse<AnnouncementDto>.Ok(MapAnnouncement(announcement), "Announcement published successfully.");
     }
 
@@ -97,7 +102,9 @@ public sealed class AnnouncementApplicationService(ContestDbContext dbContext)
 
     public async Task<ApiResponse<ContestEntryDto>> SelectWinnerAsync(int entryId, CancellationToken cancellationToken)
     {
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
         var entry = await dbContext.Entries.FirstOrDefaultAsync(item => item.EntryId == entryId, cancellationToken);
         if (entry is null)
         {
@@ -116,7 +123,10 @@ public sealed class AnnouncementApplicationService(ContestDbContext dbContext)
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
         return ApiResponse<ContestEntryDto>.Ok(MapEntry(entry, contest), "Contest winner declared successfully.");
     }
 
