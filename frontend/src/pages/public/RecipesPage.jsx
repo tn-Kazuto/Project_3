@@ -750,7 +750,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                       returnTo={returnTo}
                       isAuthenticated={isAuthenticated}
                       title="Want to See the Full Technique? Register to Unlock"
-                      description="You are viewing a 50% complimentary preview of this culinary tip. Register as a member ($10/month or $100/year) to unlock the complete guide and video demonstration."
+                      description="You are viewing 30% complimentary access of this culinary tip. Register as a member ($10/month or $100/year) to unlock the complete guide and video demonstration."
                       onNavigateAway={() => setSelectedTip(null)}
                     />
                   )}
