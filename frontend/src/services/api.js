@@ -2,6 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
   baseURL: '/api',
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -52,13 +53,53 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor for consistent error extraction
+let refreshTokenPromise = null;
+
+// Response interceptor with automatic silent JWT refresh on 401
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response && error.response.status === 401) {
-      // Optional: handle token expiration
+  async (error) => {
+    const originalRequest = error.config;
+    const requestUrl = originalRequest?.url || '';
+    const isAuthEndpoint =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/refresh-token') ||
+      requestUrl.includes('/auth/logout');
+
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint
+    ) {
+      originalRequest._retry = true;
+      try {
+        if (!refreshTokenPromise) {
+          refreshTokenPromise = axios
+            .post('/api/auth/refresh-token', {}, { withCredentials: true })
+            .then((res) => {
+              const newToken = res.data?.data?.token;
+              if (res.data?.success && newToken) {
+                localStorage.setItem('jamesthew_token', newToken);
+                return newToken;
+              }
+              throw new Error('Refresh failed');
+            })
+            .finally(() => {
+              refreshTokenPromise = null;
+            });
+        }
+
+        const refreshedToken = await refreshTokenPromise;
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${refreshedToken}`;
+        return api(originalRequest);
+      } catch {
+        localStorage.removeItem('jamesthew_token');
+      }
     }
+
     return Promise.reject(error);
   }
 );

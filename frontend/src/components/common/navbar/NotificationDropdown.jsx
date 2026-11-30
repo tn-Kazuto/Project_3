@@ -6,7 +6,16 @@ import { notificationApi } from '../../../services/api';
  * Intelligent categorization for 5-star culinary notifications (pure typography, zero icons)
  */
 const getNotificationMeta = (title = '', message = '') => {
+  const titleLower = title.toLowerCase();
   const text = `${title} ${message}`.toLowerCase();
+  if (titleLower.includes('published a new recipe') || titleLower.includes('new recipe')) {
+    return {
+      tag: "CHEF'S SELECTION",
+      iconClass: 'notif-icon-culinary',
+      ctaText: 'View Recipe & Notes',
+      perkText: 'VIP Subscriber Instant Alert',
+    };
+  }
   if (
     text.includes('vip') ||
     text.includes('pass') ||
@@ -58,26 +67,38 @@ const getNotificationMeta = (title = '', message = '') => {
   };
 };
 
+const parseUtcDate = (dateStr) => {
+  if (!dateStr) return null;
+  const normalized =
+    typeof dateStr === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(dateStr) &&
+    !/([zZ]|[+-]\d{2}:?\d{2})$/.test(dateStr)
+      ? `${dateStr}Z`
+      : dateStr;
+  const date = new Date(normalized);
+  return isNaN(date.getTime()) ? null : date;
+};
+
 /**
  * Luxury relative time formatter (e.g. "Just now", "15m ago", "2h ago", "Yesterday")
  */
 const formatNotificationTime = (dateStr) => {
   if (!dateStr) return '';
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return dateStr;
+  const date = parseUtcDate(dateStr);
+  if (!date) return dateStr;
 
   const now = new Date();
-  const diffMs = now - date;
+  const diffMs = Math.max(0, now - date);
   const diffSec = Math.floor(diffMs / 1000);
   const diffMin = Math.floor(diffSec / 60);
   const diffHours = Math.floor(diffMin / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (diffSec < 60 && diffSec >= 0) return 'Just now';
-  if (diffMin < 60 && diffMin >= 0) return `${diffMin}m ago`;
-  if (diffHours < 24 && diffHours >= 0) return `${diffHours}h ago`;
+  if (diffSec < 60) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
   if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7 && diffDays > 0) return `${diffDays}d ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
 
   return date.toLocaleDateString('en-US', {
     month: 'short',
@@ -91,17 +112,80 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
   const [notifications, setNotifications] = useState([]);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [notifFilter, setNotifFilter] = useState('all');
+  const [liveToast, setLiveToast] = useState(null);
   const notifRef = useRef(null);
+  const highestSeenIdRef = useRef(null);
+  const toastTimerRef = useRef(null);
   const navigate = useNavigate();
 
+  const fetchNotifications = async (detectNewArrival = false) => {
+    try {
+      const res = await notificationApi.getSummary();
+      if (res.data?.success && res.data.data) {
+        const nextUnread = res.data.data.unreadCount || 0;
+        const nextList = res.data.data.recentNotifications || [];
+        setUnreadCount(nextUnread);
+        setNotifications(nextList);
+
+        const maxId = nextList.reduce(
+          (acc, item) => (item.notificationId > acc ? item.notificationId : acc),
+          0
+        );
+
+        if (highestSeenIdRef.current === null) {
+          highestSeenIdRef.current = maxId;
+        } else if (detectNewArrival && maxId > highestSeenIdRef.current) {
+          const newestUnread = nextList.find(
+            (item) => item.notificationId > highestSeenIdRef.current && !item.isRead
+          );
+          highestSeenIdRef.current = maxId;
+          if (newestUnread) {
+            setLiveToast(newestUnread);
+            if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+            toastTimerRef.current = setTimeout(() => {
+              setLiveToast(null);
+            }, 8000);
+          }
+        }
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+  };
+
   useEffect(() => {
-    if (isAuthenticated) {
-      fetchNotifications();
-    } else {
+    highestSeenIdRef.current = null;
+    setLiveToast(null);
+    if (!isAuthenticated) {
       setUnreadCount(0);
       setNotifications([]);
       setShowNotifDropdown(false);
+      return undefined;
     }
+
+    fetchNotifications(false);
+
+    const pollInterval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchNotifications(true);
+      }
+    }, 8000);
+
+    const handleVisibilityOrFocus = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchNotifications(true);
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    return () => {
+      clearInterval(pollInterval);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
   }, [isAuthenticated, userId]);
 
   useEffect(() => {
@@ -126,23 +210,12 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showNotifDropdown]);
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await notificationApi.getSummary();
-      if (res.data?.success && res.data.data) {
-        setUnreadCount(res.data.data.unreadCount || 0);
-        setNotifications(res.data.data.recentNotifications || []);
-      }
-    } catch {
-      // Non-blocking fallback
-    }
-  };
-
   const handleToggleNotifDropdown = () => {
     const nextState = !showNotifDropdown;
     setShowNotifDropdown(nextState);
     if (nextState) {
-      fetchNotifications();
+      setLiveToast(null);
+      fetchNotifications(false);
     }
   };
 
@@ -338,7 +411,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
                             <span className="luxury-notif-tag">{meta.tag}</span>
                             <div
                               className="d-flex align-items-center gap-1 luxury-notif-time"
-                              title={new Date(n.createdAt).toLocaleString()}
+                              title={(parseUtcDate(n.createdAt) || new Date(n.createdAt)).toLocaleString()}
                             >
                               <span>{formatNotificationTime(n.createdAt)}</span>
                             </div>
@@ -395,6 +468,43 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
             </div>
           </div>
         </>
+      )}
+
+      {liveToast && !showNotifDropdown && (
+        <div
+          className="luxury-notif-live-toast"
+          role="status"
+          aria-live="polite"
+          data-testid="live-notif-toast"
+        >
+          <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <span className="luxury-notif-eyebrow">
+              {getNotificationMeta(liveToast.title, liveToast.message).tag}
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm p-0 border-0 text-muted lh-1"
+              onClick={() => setLiveToast(null)}
+              aria-label="Dismiss notification alert"
+            >
+              ✕
+            </button>
+          </div>
+          <p className="luxury-notif-item-title mb-1">{liveToast.title}</p>
+          <p className="luxury-notif-item-message mb-2">{liveToast.message}</p>
+          <button
+            type="button"
+            className="btn btn-sm p-0 border-0 luxury-notif-action-link d-inline-flex align-items-center gap-1"
+            onClick={() => {
+              const target = liveToast;
+              setLiveToast(null);
+              handleNotificationClick(target);
+            }}
+          >
+            <span>{getNotificationMeta(liveToast.title, liveToast.message).ctaText}</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
       )}
     </div>
   );

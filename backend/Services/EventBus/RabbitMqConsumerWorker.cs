@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.Events;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
@@ -18,9 +19,11 @@ namespace backend.Services.EventBus
         private IConnection? _connection;
         private IChannel? _channel;
 
-        public const string ExchangeName = "jamesthew.events";
+        public const string ExchangeName = AppConstants.RabbitMq.EventsExchange;
+        public const string ChefPubSubExchange = AppConstants.RabbitMq.ChefRecipePubSubExchange;
         public const string SubscriptionQueue = "jamesthew.subscription.queue";
         public const string ContestQueue = "jamesthew.contest.queue";
+        public const string ChefAuditQueue = AppConstants.RabbitMq.ChefRecipeAuditQueue;
 
         public RabbitMqConsumerWorker(
             IConfiguration config,
@@ -99,12 +102,37 @@ namespace backend.Services.EventBus
                         cancellationToken: stoppingToken
                     );
 
-                    _logger.LogInformation("RabbitMQ Worker declared queues [{SubQueue}, {ContestQueue}] bound to exchange [{Exchange}]",
-                        SubscriptionQueue, ContestQueue, ExchangeName);
+                    // 4. Setup Fanout Pub/Sub Audit Queue for Chef Recipe Publications
+                    await _channel.ExchangeDeclareAsync(
+                        exchange: ChefPubSubExchange,
+                        type: ExchangeType.Fanout,
+                        durable: true,
+                        autoDelete: false,
+                        cancellationToken: stoppingToken
+                    );
+                    await _channel.QueueDeclareAsync(
+                        queue: ChefAuditQueue,
+                        durable: true,
+                        exclusive: false,
+                        autoDelete: false,
+                        arguments: null,
+                        cancellationToken: stoppingToken
+                    );
+                    await _channel.QueueBindAsync(
+                        queue: ChefAuditQueue,
+                        exchange: ChefPubSubExchange,
+                        routingKey: string.Empty,
+                        cancellationToken: stoppingToken
+                    );
 
-                    // 4. Register Consumers
+                    _logger.LogInformation(
+                        "RabbitMQ Worker declared queues [{SubQueue}, {ContestQueue}, {ChefAuditQueue}]",
+                        SubscriptionQueue, ContestQueue, ChefAuditQueue);
+
+                    // 5. Register Consumers
                     await StartConsumerAsync(SubscriptionQueue, stoppingToken);
                     await StartConsumerAsync(ContestQueue, stoppingToken);
+                    await StartConsumerAsync(ChefAuditQueue, stoppingToken);
 
                     _logger.LogInformation("RabbitMQ Worker started listening to messages successfully.");
                     break;
@@ -169,6 +197,16 @@ namespace backend.Services.EventBus
                         if (expiredEvent != null)
                         {
                             await ApplySubscriptionExpiryAsync(expiredEvent, stoppingToken);
+                        }
+                    }
+                    else if (queueName == ChefAuditQueue)
+                    {
+                        var chefRecipe = JsonSerializer.Deserialize<ChefRecipePublishedEvent>(message);
+                        if (chefRecipe != null)
+                        {
+                            _logger.LogInformation(
+                                "👨‍🍳 [Pub/Sub Fanout Audit] {ChefName} published recipe #{RecipeId} '{Title}' ({Category}) at {PublishedAt:O}",
+                                chefRecipe.ChefName, chefRecipe.RecipeId, chefRecipe.Title, chefRecipe.CategoryName, chefRecipe.PublishedAt);
                         }
                     }
 

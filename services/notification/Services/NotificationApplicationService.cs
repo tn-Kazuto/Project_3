@@ -125,6 +125,6 @@ public sealed class NotificationApplicationService(
         Message = notification.Message,
         TargetUrl = notification.TargetUrl,
         IsRead = notification.IsRead,
-        CreatedAt = notification.CreatedAt
+        CreatedAt = DateTime.SpecifyKind(notification.CreatedAt, DateTimeKind.Utc)
     };
 }

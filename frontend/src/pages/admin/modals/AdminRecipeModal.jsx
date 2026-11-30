@@ -8,6 +8,7 @@ export const AdminRecipeModal = ({
   setRecipeForm,
   categories,
   savingRecipe,
+  errorMessage,
 }) => {
   if (!show) return null;
 
@@ -21,6 +22,11 @@ export const AdminRecipeModal = ({
           </div>
           <form onSubmit={onSubmit}>
             <div className="modal-body p-4">
+              {errorMessage && (
+                <div className="alert alert-danger py-2 mb-3 small" role="alert">
+                  {errorMessage}
+                </div>
+              )}
               <div className="row g-3">
                 <div className="col-md-8">
                   <label className="form-label fw-semibold">Recipe Title *</label>
@@ -147,17 +153,25 @@ export const AdminRecipeModal = ({
                 </div>
 
                 <div className="col-12">
-                  <div className="form-check form-switch p-3 bg-light rounded-3">
-                    <input
-                      className="form-check-input"
-                      type="checkbox"
-                      id="adminRecipeIsFreeSwitch"
-                      checked={recipeForm.isFree}
-                      onChange={(e) => setRecipeForm({ ...recipeForm, isFree: e.target.checked })}
-                    />
-                    <label className="form-check-label fw-semibold ms-2" htmlFor="adminRecipeIsFreeSwitch">
-                      {recipeForm.isFree ? '🔓 Free Access (Open to Guests)' : '🔒 Members Only (Paid Subscription)'}
+                  <div className="d-flex align-items-center justify-content-between p-3 bg-light rounded-3">
+                    <label
+                      className="form-check-label fw-semibold mb-0"
+                      htmlFor="adminRecipeIsFreeSwitch"
+                      style={{ cursor: 'pointer' }}
+                    >
+                      🔒 Members Only (Paid Subscription)
                     </label>
+                    <div className="form-check form-switch m-0 p-0 d-flex align-items-center">
+                      <input
+                        className="form-check-input m-0 float-none flex-shrink-0"
+                        type="checkbox"
+                        role="switch"
+                        id="adminRecipeIsFreeSwitch"
+                        checked={!recipeForm.isFree}
+                        onChange={(e) => setRecipeForm({ ...recipeForm, isFree: !e.target.checked })}
+                        style={{ cursor: 'pointer', width: '2.5em', height: '1.3em' }}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

@@ -340,11 +340,9 @@ export const AdminRecipesTab = ({
                     <div className="d-flex align-items-center justify-content-end gap-2 text-nowrap">
                       <Link
                         to={`/recipes/${r.recipeId}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className="btn btn-sm btn-outline-secondary"
                         style={{ borderRadius: 0, fontSize: '0.75rem', letterSpacing: '0.06em' }}
-                        title="Open public preview in new tab"
+                        title="View recipe details"
                       >
                         View
                       </Link>

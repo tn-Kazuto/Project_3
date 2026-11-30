@@ -185,9 +185,21 @@ public sealed class RecipeCatalogService(
         await dbContext.SaveChangesAsync(cancellationToken);
         recipe.Category = category;
         await cache.InvalidateAsync(cancellationToken);
-        await eventPublisher.PublishRecipePublishedAsync(new RecipePublishedEvent(
-            recipe.RecipeId, recipe.Title, category.CategoryName, recipe.IsFree, recipe.ContentType,
-            recipe.AuthorId, recipe.CreatedAt), cancellationToken);
+        if (actor.IsAdmin)
+        {
+            var chefName = string.IsNullOrWhiteSpace(recipe.AuthorName) || recipe.AuthorName == "Unknown"
+                ? "Chef James Thew"
+                : recipe.AuthorName;
+            await eventPublisher.PublishChefRecipeBroadcastAsync(new ChefRecipePublishedEvent(
+                recipe.RecipeId,
+                recipe.Title,
+                category.CategoryName,
+                chefName,
+                recipe.IsFree,
+                recipe.ContentType,
+                recipe.AuthorId,
+                recipe.CreatedAt), cancellationToken);
+        }
         return ApiResponse<RecipeDto>.Ok(MapToDto(recipe), "Recipe created successfully.");
     }
 

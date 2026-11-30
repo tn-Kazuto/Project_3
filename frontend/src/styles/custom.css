@@ -868,6 +868,37 @@ p {
   outline-offset: -2px;
 }
 
+.luxury-notif-live-toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: min(360px, calc(100vw - 2rem));
+  padding: 1rem 1.15rem;
+  background-color: var(--dp-color-surface, #fdfbf7);
+  border: 1px solid var(--dp-color-panel-line);
+  border-left: 3px solid var(--dp-color-accent);
+  box-shadow: 0 12px 32px rgba(26, 26, 26, 0.16);
+  z-index: 1080;
+  animation: luxuryToastEnter 0.25s ease-out;
+}
+
+@keyframes luxuryToastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luxury-notif-live-toast {
+    animation: none;
+  }
+}
+
 /* Avatar / Category Badge */
 .luxury-notif-avatar {
   width: 34px;

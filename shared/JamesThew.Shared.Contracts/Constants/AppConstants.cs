@@ -46,5 +46,14 @@ public static class AppConstants
         public const string UserEmail = "X-User-Email";
         public const string SubscriptionActive = "X-Subscription-Active";
     }
+
+    public static class RabbitMq
+    {
+        public const string EventsExchange = "jamesthew.events";
+        public const string ChefRecipePubSubExchange = "jamesthew.chef.recipe.pubsub";
+        public const string VipWebNotificationQueue = "jamesthew.vip.web-notif.queue";
+        public const string VipEmailNotificationQueue = "jamesthew.vip.email-notif.queue";
+        public const string ChefRecipeAuditQueue = "jamesthew.chef.audit.queue";
+    }
 }
 

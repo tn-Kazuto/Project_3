@@ -8,6 +8,7 @@ public interface IEmailDispatcher
 {
     Task SendMembershipActivatedAsync(SubscriptionActivatedEvent message, CancellationToken cancellationToken);
     Task SendContestWinnerAsync(ContestWinnerAnnouncedEvent message, CancellationToken cancellationToken);
+    Task SendChefRecipePublishedAsync(string recipientEmail, ChefRecipePublishedEvent message, CancellationToken cancellationToken);
 }
 
 /// <summary>Sends event-driven email when SMTP is configured; otherwise records the skipped delivery.</summary>
@@ -23,6 +24,12 @@ public sealed class EmailDispatcher(IConfiguration configuration, ILogger<EmailD
         SendAsync(message.WinnerEmail,
             $"Congratulations: {message.ContestTitle}",
             $"<p>Congratulations, {WebUtility.HtmlEncode(message.WinnerName)}.</p><p>You won {WebUtility.HtmlEncode(message.ContestTitle)}.</p><p>{WebUtility.HtmlEncode(message.PrizeDetails)}</p>",
+            cancellationToken);
+
+    public Task SendChefRecipePublishedAsync(string recipientEmail, ChefRecipePublishedEvent message, CancellationToken cancellationToken) =>
+        SendAsync(recipientEmail,
+            $"New Recipe by {message.ChefName}: {message.Title}",
+            $"<p><strong>{WebUtility.HtmlEncode(message.ChefName)}</strong> has just published a new {WebUtility.HtmlEncode(message.ContentType.ToLowerInvariant())} in <em>{WebUtility.HtmlEncode(message.CategoryName)}</em>:</p><p><strong>{WebUtility.HtmlEncode(message.Title)}</strong></p><p>Visit the portal at <code>/recipes/{message.RecipeId}</code> to explore the full recipe.</p>",
             cancellationToken);
 
     private async Task SendAsync(string recipient, string subject, string htmlBody, CancellationToken cancellationToken)

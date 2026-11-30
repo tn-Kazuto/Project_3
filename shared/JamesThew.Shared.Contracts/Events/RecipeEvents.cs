@@ -13,3 +13,17 @@ public record RecipePublishedEvent(
     DateTime PublishedAt
 );
 
+/// <summary>
+/// Sự kiện Pub/Sub (Fanout) quảng bá khi Đầu bếp James Thew đăng công thức mới cho toàn bộ hội viên trả phí
+/// </summary>
+public record ChefRecipePublishedEvent(
+    int RecipeId,
+    string Title,
+    string CategoryName,
+    string ChefName,
+    bool IsFree,
+    string ContentType,
+    int AuthorId,
+    DateTime PublishedAt
+);
+

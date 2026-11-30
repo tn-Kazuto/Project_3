@@ -331,7 +331,6 @@ export const AdminFeedbackTab = ({
                         <div className="mt-1">
                           <Link
                             to={`/recipes/${f.recipeId}`}
-                            target="_blank"
                             className="small gold-underline text-decoration-none"
                             style={{ fontSize: '0.72rem', letterSpacing: '0.04em' }}
                           >

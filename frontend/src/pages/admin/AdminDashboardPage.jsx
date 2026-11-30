@@ -855,12 +855,16 @@ export const AdminDashboardPage = () => {
       {/* MODALS */}
       <AdminRecipeModal
         show={showRecipeModal}
-        onClose={() => setShowRecipeModal(false)}
+        onClose={() => {
+          setShowRecipeModal(false);
+          if (statusMessage.type === 'danger') setStatusMessage({ type: '', text: '' });
+        }}
         onSubmit={handleCreateRecipe}
         recipeForm={recipeForm}
         setRecipeForm={setRecipeForm}
         categories={categories}
         savingRecipe={savingRecipe}
+        errorMessage={showRecipeModal && statusMessage.type === 'danger' ? statusMessage.text : ''}
       />
       <AdminTipModal
         show={showTipModal}

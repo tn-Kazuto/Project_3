@@ -49,15 +49,21 @@ public sealed class NotificationEventProcessor(
             dbContext.Recipients.Add(recipient);
         }
 
+        var normalizedEndUtc = DateTime.SpecifyKind(message.EndDate,
+            message.EndDate.Kind == DateTimeKind.Unspecified ? DateTimeKind.Utc : message.EndDate.Kind).ToUniversalTime();
+
         recipient.Email = message.Email;
-        recipient.IsActive = true;
+        recipient.Role = "MEMBER";
+        recipient.PlanType = message.PlanType;
+        recipient.SubscriptionEndUtc = normalizedEndUtc;
+        recipient.IsActive = normalizedEndUtc > DateTime.UtcNow;
         recipient.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var eventKey = $"subscription.activated:{message.UserId}:{message.Timestamp.Ticks}";
         await AddNotificationsAsync(
             [CreateNotification(message.UserId, "Welcome to Chef James Thew VIP Pass!",
-                $"Your {message.PlanType} pass (${message.Amount:N2}) is activated. Enjoy full access to exclusive recipes, masterclasses, and community contests.",
+                $"Your {message.PlanType} pass (${message.Amount:N2}) is activated. You will now automatically receive instant alerts whenever Chef James Thew publishes new recipes.",
                 "/recipes", eventKey)],
             cancellationToken);
 
@@ -70,6 +76,8 @@ public sealed class NotificationEventProcessor(
         if (recipient is not null)
         {
             recipient.IsActive = false;
+            recipient.SubscriptionEndUtc = DateTime.SpecifyKind(message.ExpiredAt,
+                message.ExpiredAt.Kind == DateTimeKind.Unspecified ? DateTimeKind.Utc : message.ExpiredAt.Kind).ToUniversalTime();
             recipient.UpdatedAt = DateTime.UtcNow;
             await dbContext.SaveChangesAsync(cancellationToken);
         }
@@ -111,11 +119,79 @@ public sealed class NotificationEventProcessor(
         await emailDispatcher.SendContestWinnerAsync(message, cancellationToken);
     }
 
+    /// <summary>Fanout Pub/Sub Subscriber 1: Delivers in-app web notifications to all active paid subscribers.</summary>
+    public async Task ProcessChefRecipeWebNotificationAsync(ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
+    {
+        var json = System.Text.Encoding.UTF8.GetString(body.Span);
+        var message = Deserialize<ChefRecipePublishedEvent>(json);
+        var now = DateTime.UtcNow;
+        var eventKey = $"chef.recipe.published:{message.RecipeId}";
+
+        var paidSubscriberIds = await dbContext.Recipients.AsNoTracking()
+            .Where(recipient => recipient.IsActive
+                && recipient.Role == "MEMBER"
+                && recipient.SubscriptionEndUtc != null
+                && recipient.SubscriptionEndUtc > now
+                && recipient.UserId != message.AuthorId)
+            .Select(recipient => recipient.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var tierLabel = message.IsFree ? "complimentary" : "VIP members-only";
+        var items = paidSubscriberIds.Select(userId => CreateNotification(
+            userId,
+            $"{message.ChefName} published a new recipe: {message.Title}",
+            $"VIP Subscriber Alert — explore this new {tierLabel} {message.ContentType.ToLowerInvariant()} in {message.CategoryName}.",
+            $"/recipes/{message.RecipeId}",
+            $"{eventKey}:user:{userId}"));
+
+        await AddNotificationsAsync(items, cancellationToken);
+        logger.LogInformation(
+            "Delivered web recipe notification for RecipeId {RecipeId} ({Title}) to {Count} active paid subscribers.",
+            message.RecipeId,
+            message.Title,
+            paidSubscriberIds.Count);
+    }
+
+    /// <summary>Fanout Pub/Sub Subscriber 2: Dispatches email alerts to all active paid subscribers.</summary>
+    public async Task ProcessChefRecipeEmailNotificationAsync(ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
+    {
+        var json = System.Text.Encoding.UTF8.GetString(body.Span);
+        var message = Deserialize<ChefRecipePublishedEvent>(json);
+        var now = DateTime.UtcNow;
+
+        var paidSubscriberEmails = await dbContext.Recipients.AsNoTracking()
+            .Where(recipient => recipient.IsActive
+                && recipient.Role == "MEMBER"
+                && recipient.SubscriptionEndUtc != null
+                && recipient.SubscriptionEndUtc > now
+                && recipient.UserId != message.AuthorId)
+            .Select(recipient => recipient.Email)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        foreach (var email in paidSubscriberEmails)
+        {
+            await emailDispatcher.SendChefRecipePublishedAsync(email, message, cancellationToken);
+        }
+
+        logger.LogInformation(
+            "Processed email recipe alert for RecipeId {RecipeId} ({Title}) across {Count} active paid subscribers.",
+            message.RecipeId,
+            message.Title,
+            paidSubscriberEmails.Count);
+    }
+
     private async Task ProcessRecipePublishedAsync(RecipePublishedEvent message, CancellationToken cancellationToken)
     {
+        var now = DateTime.UtcNow;
         var eventKey = $"recipe.published:{message.RecipeId}";
         var recipientIds = await dbContext.Recipients.AsNoTracking()
-            .Where(recipient => recipient.IsActive && recipient.UserId != message.AuthorId)
+            .Where(recipient => recipient.IsActive
+                && recipient.Role == "MEMBER"
+                && recipient.SubscriptionEndUtc != null
+                && recipient.SubscriptionEndUtc > now
+                && recipient.UserId != message.AuthorId)
             .Select(recipient => recipient.UserId)
             .ToListAsync(cancellationToken);
 

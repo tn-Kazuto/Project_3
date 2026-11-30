@@ -1,27 +1,30 @@
 using System.Text;
 using JamesThew.NotificationService.Services;
+using JamesThew.Shared.Contracts.Constants;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
 namespace JamesThew.NotificationService.Messaging;
 
-/// <summary>Consumes integration events and delegates notification delivery to the service layer.</summary>
+/// <summary>Consumes integration events and fanout pub/sub broadcasts, delegating delivery to scoped processors.</summary>
 public sealed class RabbitMqNotificationWorker(
     IConfiguration configuration,
-    NotificationEventProcessor processor,
+    IServiceScopeFactory scopeFactory,
     NotificationWorkerStatus workerStatus,
     ILogger<RabbitMqNotificationWorker> logger) : BackgroundService
 {
-    private const string ExchangeName = "jamesthew.events";
+    private const string ExchangeName = AppConstants.RabbitMq.EventsExchange;
+    private const string ChefPubSubExchange = AppConstants.RabbitMq.ChefRecipePubSubExchange;
     private const string QueueName = "jamesthew.notification.queue";
+    private const string VipWebNotifQueue = AppConstants.RabbitMq.VipWebNotificationQueue;
+    private const string VipEmailNotifQueue = AppConstants.RabbitMq.VipEmailNotificationQueue;
     private const string DeadLetterExchange = "jamesthew.notification.dead";
     private const string DeadLetterQueue = "jamesthew.notification.dead.queue";
     private static readonly string[] RoutingKeys =
     [
         "subscription.activated",
         "subscription.expired",
-        "contest.announced",
-        "recipe.published"
+        "contest.announced"
     ];
 
     private IConnection? _connection;
@@ -50,31 +53,76 @@ public sealed class RabbitMqNotificationWorker(
                     return Task.CompletedTask;
                 };
                 _channel = await _connection.CreateChannelAsync(cancellationToken: stoppingToken);
+
+                // 1. Topic Exchange & Dead-Letter Exchange
                 await _channel.ExchangeDeclareAsync(ExchangeName, ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
                 await _channel.ExchangeDeclareAsync(DeadLetterExchange, ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
                 await _channel.QueueDeclareAsync(DeadLetterQueue, durable: true, exclusive: false, autoDelete: false,
                     arguments: null, cancellationToken: stoppingToken);
                 await _channel.QueueBindAsync(DeadLetterQueue, DeadLetterExchange, "#", cancellationToken: stoppingToken);
-                await _channel.QueueDeclareAsync(QueueName, durable: true, exclusive: false, autoDelete: false,
-                    arguments: new Dictionary<string, object?>
-                    {
-                        ["x-dead-letter-exchange"] = DeadLetterExchange
-                    }, cancellationToken: stoppingToken);
 
+                var dlxArgs = new Dictionary<string, object?>
+                {
+                    ["x-dead-letter-exchange"] = DeadLetterExchange
+                };
+
+                // 2. General Domain Events Queue (Topic)
+                await _channel.QueueDeclareAsync(QueueName, durable: true, exclusive: false, autoDelete: false,
+                    arguments: dlxArgs, cancellationToken: stoppingToken);
                 foreach (var routingKey in RoutingKeys)
                 {
                     await _channel.QueueBindAsync(QueueName, ExchangeName, routingKey, cancellationToken: stoppingToken);
                 }
 
+                // 3. Pure Pub/Sub Fanout Exchange for Chef's New Recipes -> 2 Independent Subscriber Queues
+                await _channel.ExchangeDeclareAsync(ChefPubSubExchange, ExchangeType.Fanout, durable: true, autoDelete: false,
+                    cancellationToken: stoppingToken);
+
+                await _channel.QueueDeclareAsync(VipWebNotifQueue, durable: true, exclusive: false, autoDelete: false,
+                    arguments: dlxArgs, cancellationToken: stoppingToken);
+                await _channel.QueueBindAsync(VipWebNotifQueue, ChefPubSubExchange, routingKey: string.Empty, cancellationToken: stoppingToken);
+
+                await _channel.QueueDeclareAsync(VipEmailNotifQueue, durable: true, exclusive: false, autoDelete: false,
+                    arguments: dlxArgs, cancellationToken: stoppingToken);
+                await _channel.QueueBindAsync(VipEmailNotifQueue, ChefPubSubExchange, routingKey: string.Empty, cancellationToken: stoppingToken);
+
                 await _channel.BasicQosAsync(0, 1, false, stoppingToken);
                 var consumerChannel = _channel ?? throw new InvalidOperationException("RabbitMQ channel was not created.");
-                var consumer = new AsyncEventingBasicConsumer(consumerChannel);
-                consumer.ReceivedAsync += async (_, delivery) =>
-                    await HandleDeliveryAsync(consumerChannel, delivery, stoppingToken);
-                await consumerChannel.BasicConsumeAsync(QueueName, autoAck: false, consumer, stoppingToken);
+
+                // Consumer A: Topic Queue
+                var topicConsumer = new AsyncEventingBasicConsumer(consumerChannel);
+                topicConsumer.ReceivedAsync += async (_, delivery) =>
+                    await HandleDeliveryAsync(
+                        consumerChannel,
+                        delivery,
+                        (processor, ct) => processor.ProcessAsync(delivery.RoutingKey, delivery.Body, ct),
+                        stoppingToken);
+                await consumerChannel.BasicConsumeAsync(QueueName, autoAck: false, topicConsumer, stoppingToken);
+
+                // Consumer B: Fanout Subscriber 1 (Web In-App Notification for Paid Members)
+                var webNotifConsumer = new AsyncEventingBasicConsumer(consumerChannel);
+                webNotifConsumer.ReceivedAsync += async (_, delivery) =>
+                    await HandleDeliveryAsync(
+                        consumerChannel,
+                        delivery,
+                        (processor, ct) => processor.ProcessChefRecipeWebNotificationAsync(delivery.Body, ct),
+                        stoppingToken);
+                await consumerChannel.BasicConsumeAsync(VipWebNotifQueue, autoAck: false, webNotifConsumer, stoppingToken);
+
+                // Consumer C: Fanout Subscriber 2 (Email Alert for Paid Members)
+                var emailNotifConsumer = new AsyncEventingBasicConsumer(consumerChannel);
+                emailNotifConsumer.ReceivedAsync += async (_, delivery) =>
+                    await HandleDeliveryAsync(
+                        consumerChannel,
+                        delivery,
+                        (processor, ct) => processor.ProcessChefRecipeEmailNotificationAsync(delivery.Body, ct),
+                        stoppingToken);
+                await consumerChannel.BasicConsumeAsync(VipEmailNotifQueue, autoAck: false, emailNotifConsumer, stoppingToken);
 
                 workerStatus.IsReady = true;
-                logger.LogInformation("Notification service is consuming integration events from {QueueName}", QueueName);
+                logger.LogInformation(
+                    "Notification service is consuming queues [{TopicQueue}, {WebQueue}, {EmailQueue}]",
+                    QueueName, VipWebNotifQueue, VipEmailNotifQueue);
                 await connectionClosed.Task.WaitAsync(stoppingToken);
                 await CloseConnectionsAsync();
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
@@ -93,11 +141,17 @@ public sealed class RabbitMqNotificationWorker(
         }
     }
 
-    private async Task HandleDeliveryAsync(IChannel channel, BasicDeliverEventArgs delivery, CancellationToken cancellationToken)
+    private async Task HandleDeliveryAsync(
+        IChannel channel,
+        BasicDeliverEventArgs delivery,
+        Func<NotificationEventProcessor, CancellationToken, Task> handler,
+        CancellationToken cancellationToken)
     {
         try
         {
-            await processor.ProcessAsync(delivery.RoutingKey, delivery.Body, cancellationToken);
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var processor = scope.ServiceProvider.GetRequiredService<NotificationEventProcessor>();
+            await handler(processor, cancellationToken);
             if (channel.IsOpen)
             {
                 await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, cancellationToken);
@@ -105,7 +159,7 @@ public sealed class RabbitMqNotificationWorker(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Failed to process notification event {RoutingKey}", delivery.RoutingKey);
+            logger.LogError(exception, "Failed to process notification delivery from exchange {Exchange}", delivery.Exchange);
             if (channel.IsOpen)
             {
                 var isMalformedMessage = exception is System.Text.Json.JsonException;

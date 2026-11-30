@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.Events;
 using RabbitMQ.Client;
 
@@ -25,6 +26,52 @@ public sealed class CatalogEventPublisher : IAsyncDisposable
             UserName = configuration["RabbitMQ:UserName"] ?? string.Empty,
             Password = configuration["RabbitMQ:Password"] ?? string.Empty
         };
+    }
+
+    public async Task PublishChefRecipeBroadcastAsync(ChefRecipePublishedEvent message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var channel = await GetChannelAsync(cancellationToken);
+            if (channel is null)
+            {
+                _logger.LogWarning("RabbitMQ is unavailable; chef recipe pub/sub broadcast was skipped for {RecipeId}.", message.RecipeId);
+                return;
+            }
+
+            await channel.ExchangeDeclareAsync(
+                AppConstants.RabbitMq.ChefRecipePubSubExchange,
+                ExchangeType.Fanout,
+                durable: true,
+                autoDelete: false,
+                cancellationToken: cancellationToken);
+
+            var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message));
+            var properties = new BasicProperties
+            {
+                ContentType = "application/json",
+                DeliveryMode = DeliveryModes.Persistent,
+                MessageId = $"chef-recipe-{message.RecipeId}"
+            };
+
+            await channel.BasicPublishAsync(
+                exchange: AppConstants.RabbitMq.ChefRecipePubSubExchange,
+                routingKey: string.Empty,
+                mandatory: false,
+                basicProperties: properties,
+                body: body,
+                cancellationToken: cancellationToken);
+
+            _logger.LogInformation(
+                "Published ChefRecipePublishedEvent to fanout exchange {Exchange} for RecipeId {RecipeId} ({Title}).",
+                AppConstants.RabbitMq.ChefRecipePubSubExchange,
+                message.RecipeId,
+                message.Title);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(exception, "Failed to broadcast chef recipe event for {RecipeId}.", message.RecipeId);
+        }
     }
 
     public async Task PublishRecipePublishedAsync(RecipePublishedEvent message, CancellationToken cancellationToken)

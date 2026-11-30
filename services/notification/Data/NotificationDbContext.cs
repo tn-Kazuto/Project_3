@@ -32,7 +32,9 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
             entity.HasKey(recipient => recipient.UserId);
             entity.Property(recipient => recipient.UserId).ValueGeneratedNever();
             entity.Property(recipient => recipient.Email).HasMaxLength(150).IsRequired();
-            entity.HasIndex(recipient => recipient.IsActive);
+            entity.Property(recipient => recipient.Role).HasMaxLength(20).IsRequired();
+            entity.Property(recipient => recipient.PlanType).HasMaxLength(20);
+            entity.HasIndex(recipient => new { recipient.IsActive, recipient.Role, recipient.SubscriptionEndUtc });
         });
 
         modelBuilder.Entity<NotificationImportMarker>(entity =>
