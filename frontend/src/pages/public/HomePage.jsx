@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
 import { recipeApi, contestApi, announcementApi } from '../../services/api';
 import { useOptionalAuth } from '../../context/AuthContext';
 import { HomePrologueSection } from './home/HomePrologueSection';
@@ -11,7 +12,12 @@ import { HomeWeekendAcademySection } from './home/HomeWeekendAcademySection';
 const FALLBACK_RECIPE_IMAGE = 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1200&q=80';
 
 export const HomePage = () => {
-  const { isAuthenticated } = useOptionalAuth();
+  const { isAuthenticated, isAdmin } = useOptionalAuth();
+
+  // If logged in as Admin, redirect immediately to Admin Dashboard
+  if (isAuthenticated && isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
   const [recipes, setRecipes] = useState([]);
   const [memberPreviews, setMemberPreviews] = useState([]);
   const [contests, setContests] = useState([]);

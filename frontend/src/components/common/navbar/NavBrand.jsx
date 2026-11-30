@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 export const NavBrand = ({ isAdminPage, onNavClick }) => {
   return (
-    <Link to="/" className="navbar-brand d-flex align-items-center gap-2 text-decoration-none" onClick={onNavClick}>
+    <Link to={isAdminPage ? "/admin" : "/"} className="navbar-brand d-flex align-items-center gap-2 text-decoration-none" onClick={onNavClick}>
       <div className="luxury-brand-badge font-monospace fw-bold" style={{ fontSize: '0.8rem', letterSpacing: '0.05em' }}>
         JT
       </div>

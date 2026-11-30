@@ -10,9 +10,15 @@ export const LoginPage = () => {
   const [error, setError]                     = useState('');
   const [loading, setLoading]                 = useState(false);
 
-  const { login }   = useAuth();
+  const { login, isAuthenticated, isAdmin } = useAuth();
   const navigate    = useNavigate();
   const location    = useLocation();
+
+  React.useEffect(() => {
+    if (isAuthenticated && isAdmin) {
+      navigate('/admin', { replace: true });
+    }
+  }, [isAuthenticated, isAdmin, navigate]);
 
   const returnLocation = location.state?.from;
   const from =
@@ -33,7 +39,9 @@ export const LoginPage = () => {
     try {
       const res = await login(emailOrUsername, password);
       if (res.success) {
-        navigate(from, { replace: true });
+        const isAdmin = res.user?.role === 'ADMIN';
+        const target = returnLocation && returnLocation.pathname !== '/' ? from : (isAdmin ? '/admin' : '/');
+        navigate(target, { replace: true });
       } else {
         setError(res.message || 'Invalid credentials. Please verify your password.');
       }
