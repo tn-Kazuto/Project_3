@@ -128,7 +128,7 @@ describe('Phase 6 Frontend Tests - Recipes & Tips', () => {
       </MemoryRouter>
     );
 
-    const searchInput = screen.getByPlaceholderText(/search recipes by dish name/i);
+    const searchInput = screen.getByPlaceholderText(/search recipes by name/i);
     fireEvent.change(searchInput, { target: { value: 'chicken' } });
 
     await waitFor(() => {

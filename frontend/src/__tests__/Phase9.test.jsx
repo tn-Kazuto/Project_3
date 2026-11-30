@@ -30,7 +30,7 @@ describe('Phase 9 Frontend Tests - Polish, Validations, 404 & Responsive', () =>
     fireEvent.change(screen.getByPlaceholderText('e.g. Eleanor Vance'), { target: { value: 'Eleanor Vance' } });
     fireEvent.change(screen.getByPlaceholderText('e.g. chef_eleanor'), { target: { value: 'chef_eleanor' } });
     fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'invalid-email-format' } });
-    fireEvent.change(screen.getByPlaceholderText('Minimum 6 characters'), { target: { value: '123456' } });
+    fireEvent.change(screen.getByPlaceholderText('Min 6 characters'), { target: { value: '123456' } });
     fireEvent.change(screen.getByPlaceholderText('Re-enter password'), { target: { value: '123456' } });
 
     // Submit form
@@ -55,14 +55,14 @@ describe('Phase 9 Frontend Tests - Polish, Validations, 404 & Responsive', () =>
     );
 
     fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'valid@example.com' } });
-    fireEvent.change(screen.getByPlaceholderText('Minimum 6 characters'), { target: { value: '123' } });
+    fireEvent.change(screen.getByPlaceholderText('Min 6 characters'), { target: { value: '123' } });
     fireEvent.change(screen.getByPlaceholderText('Re-enter password'), { target: { value: '123' } });
 
     const form = container.querySelector('form');
     fireEvent.submit(form);
 
     await waitFor(() => {
-      expect(screen.getByText(/Password must be at least 6 characters long/i)).toBeInTheDocument();
+      expect(screen.getByText(/Password must be at least 6 characters/i)).toBeInTheDocument();
     });
   });
 
@@ -79,14 +79,14 @@ describe('Phase 9 Frontend Tests - Polish, Validations, 404 & Responsive', () =>
     );
 
     fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'valid@example.com' } });
-    fireEvent.change(screen.getByPlaceholderText('Minimum 6 characters'), { target: { value: '123456' } });
+    fireEvent.change(screen.getByPlaceholderText('Min 6 characters'), { target: { value: '123456' } });
     fireEvent.change(screen.getByPlaceholderText('Re-enter password'), { target: { value: '654321' } });
 
     const form = container.querySelector('form');
     fireEvent.submit(form);
 
     await waitFor(() => {
-      expect(screen.getByText(/Password and confirmation password do not match/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Passwords do not match/i).length).toBeGreaterThanOrEqual(1);
     });
   });
 

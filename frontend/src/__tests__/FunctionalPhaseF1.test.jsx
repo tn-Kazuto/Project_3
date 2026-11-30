@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProfilePage } from '../pages/member/ProfilePage';
 import * as AuthContextModule from '../context/AuthContext';
@@ -58,8 +58,9 @@ describe('Functional Phase F1 Tests - Auth, Subscription & Profile', () => {
     });
 
     expect(screen.getByText('@sophie_gourmet')).toBeInTheDocument();
-    expect(screen.getByText('Monthly Pass ($10/mo)')).toBeInTheDocument();
-    expect(screen.getByText('Active Plan')).toBeInTheDocument();
+    expect(screen.getByText('Monthly Pass')).toBeInTheDocument();
+    expect(screen.getByText('$10 / mo')).toBeInTheDocument();
+    expect(screen.getByText('● ACTIVE')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Renew or Upgrade Pass/i })).toBeInTheDocument();
   });
 
@@ -79,11 +80,12 @@ describe('Functional Phase F1 Tests - Auth, Subscription & Profile', () => {
     const renewBtn = screen.getByRole('button', { name: /Renew or Upgrade Pass/i });
     fireEvent.click(renewBtn);
 
-    expect(screen.getByText(/ATELIER SUBSCRIPTION/i)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 4, name: /Renew or Upgrade Pass/i })).toBeInTheDocument();
-    expect(screen.getByText('Monthly Pass')).toBeInTheDocument();
-    expect(screen.getByText('Annual Pass')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('4532 1234 5678 9012')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/ATELIER SUBSCRIPTION/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { level: 4, name: /Renew or Upgrade Pass/i })).toBeInTheDocument();
+    expect(within(dialog).getByText('Monthly Pass')).toBeInTheDocument();
+    expect(within(dialog).getByText('Annual Pass')).toBeInTheDocument();
+    expect(within(dialog).getByPlaceholderText('4532 1234 5678 9012')).toBeInTheDocument();
   });
 
   it('TC_F1_FE_3 - Submitting valid renewal form calls authApi.renewSubscription and updates view', async () => {
@@ -145,7 +147,7 @@ describe('Functional Phase F1 Tests - Auth, Subscription & Profile', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/Subscription pass successfully renewed!/i)).toBeInTheDocument();
+      expect(screen.getByText(/Subscription successfully renewed!/i)).toBeInTheDocument();
     });
   });
 
@@ -179,7 +181,7 @@ describe('Functional Phase F1 Tests - Auth, Subscription & Profile', () => {
     const phoneInput = screen.getByDisplayValue('+1 555 987 6543');
     fireEvent.change(phoneInput, { target: { value: '+1 555 111 2222' } });
 
-    const saveBtn = screen.getByRole('button', { name: /Save Profile Changes/i });
+    const saveBtn = screen.getByRole('button', { name: /Save Changes/i });
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
@@ -190,7 +192,7 @@ describe('Functional Phase F1 Tests - Auth, Subscription & Profile', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Profile details updated successfully!')).toBeInTheDocument();
+      expect(screen.getByText('Profile updated successfully!')).toBeInTheDocument();
     });
   });
 });

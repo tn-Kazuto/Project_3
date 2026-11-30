@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { RecipesPage } from '../pages/public/RecipesPage';
 import { RecipeDetailPage } from '../pages/public/RecipeDetailPage';
@@ -68,17 +68,16 @@ describe('Upgrade Phase U2 Tests - Multimedia Content Hub & Facebook Share Engin
       </MemoryRouter>
     );
 
-    // Verify format filter buttons exist
-    await waitFor(() => {
-      expect(screen.getByText('All Formats')).toBeInTheDocument();
-      expect(screen.getByText('Articles')).toBeInTheDocument();
-      expect(screen.getByText('Video Masterclass')).toBeInTheDocument();
-      expect(screen.getByText('Culinary Talkshows')).toBeInTheDocument();
-      expect(screen.getByText('Live Shows')).toBeInTheDocument();
-    });
+    // Verify format filter select options exist
+    const formatSelect = await screen.findByLabelText(/Filter by format/i);
+    expect(within(formatSelect).getByRole('option', { name: 'All' })).toBeInTheDocument();
+    expect(within(formatSelect).getByRole('option', { name: 'Article' })).toBeInTheDocument();
+    expect(within(formatSelect).getByRole('option', { name: 'Video' })).toBeInTheDocument();
+    expect(within(formatSelect).getByRole('option', { name: 'Talkshow' })).toBeInTheDocument();
+    expect(within(formatSelect).getByRole('option', { name: 'Live Show' })).toBeInTheDocument();
 
-    // Click 'Video Masterclass' filter
-    fireEvent.click(screen.getByText('Video Masterclass'));
+    // Select 'Video' format filter
+    fireEvent.change(formatSelect, { target: { value: 'VIDEO' } });
 
     await waitFor(() => {
       expect(getAllSpy).toHaveBeenCalledWith(

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { RecipesPage } from '../pages/public/RecipesPage';
 import { RecipeDetailPage } from '../pages/public/RecipeDetailPage';
@@ -41,16 +41,13 @@ describe('Functional Phase F2 Tests - Recipe Catalog, Print & Gatekeeping', () =
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('All Repertoire')).toBeInTheDocument();
-    });
+    const accessSelect = await screen.findByLabelText(/Filter by access tier/i);
+    expect(within(accessSelect).getByRole('option', { name: 'All' })).toBeInTheDocument();
+    expect(within(accessSelect).getByRole('option', { name: 'Free' })).toBeInTheDocument();
+    expect(within(accessSelect).getByRole('option', { name: 'Members' })).toBeInTheDocument();
 
-    expect(screen.getByText('Free Access Only')).toBeInTheDocument();
-    expect(screen.getByText('Member Reserved')).toBeInTheDocument();
-
-    // Click "Free Access Only" button
-    const freeTierBtn = screen.getByText('Free Access Only');
-    fireEvent.click(freeTierBtn);
+    // Select "Free" access tier
+    fireEvent.change(accessSelect, { target: { value: 'free' } });
 
     await waitFor(() => {
       expect(getRecipesSpy).toHaveBeenCalledWith(
@@ -58,9 +55,8 @@ describe('Functional Phase F2 Tests - Recipe Catalog, Print & Gatekeeping', () =
       );
     });
 
-    // Click "Member Reserved" button
-    const memberTierBtn = screen.getByText('Member Reserved');
-    fireEvent.click(memberTierBtn);
+    // Select "Members" access tier
+    fireEvent.change(accessSelect, { target: { value: 'members' } });
 
     await waitFor(() => {
       expect(getRecipesSpy).toHaveBeenCalledWith(

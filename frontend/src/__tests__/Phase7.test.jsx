@@ -324,8 +324,9 @@ describe('Phase 7 Frontend Tests - Contests, Announcements, Feedback, FAQ, Profi
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Annual Pass ($100/yr)')).toBeInTheDocument();
-      expect(screen.getByText('Active Plan')).toBeInTheDocument();
+      expect(screen.getByText('Annual Pass')).toBeInTheDocument();
+      expect(screen.getByText('$100 / yr')).toBeInTheDocument();
+      expect(screen.getByText('● ACTIVE')).toBeInTheDocument();
       expect(screen.getByDisplayValue('Jane Miller')).toBeInTheDocument();
     });
 
@@ -336,7 +337,7 @@ describe('Phase 7 Frontend Tests - Contests, Announcements, Feedback, FAQ, Profi
     const phoneInput = screen.getByDisplayValue('+1 555-4321');
     fireEvent.change(phoneInput, { target: { value: '+1 555-9999' } });
 
-    const saveBtn = screen.getByRole('button', { name: /Save Profile Changes/i });
+    const saveBtn = screen.getByRole('button', { name: /Save Changes/i });
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
@@ -344,7 +345,7 @@ describe('Phase 7 Frontend Tests - Contests, Announcements, Feedback, FAQ, Profi
         fullName: 'Jane Miller Updated',
         phone: '+1 555-9999',
       });
-      expect(screen.getByText(/Profile details updated successfully!/i)).toBeInTheDocument();
+      expect(screen.getByText(/Profile updated successfully!/i)).toBeInTheDocument();
     });
   });
 });

@@ -108,7 +108,7 @@ describe('Phase 5 Frontend Tests', () => {
     // Subscription options
     expect(screen.getByText('$10')).toBeInTheDocument();
     expect(screen.getByText('$100')).toBeInTheDocument();
-    expect(screen.getByText(/Best Value \(Save \$20\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Best Value · Save \$20/i)).toBeInTheDocument();
 
     // Mock payment fields
     expect(screen.getByPlaceholderText(/name as it appears on card/i)).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe('Phase 5 Frontend Tests', () => {
     expect(screen.getByPlaceholderText(/e\.g\. james or you@example\.com/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/enter your password/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
-    expect(screen.getByText(/don't have a membership yet\?/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /subscribe & register/i })).toBeInTheDocument();
   });
 
   it('TC5.6 - HomePage renders Chef James Thew banner, weekend classes, and highlights', () => {

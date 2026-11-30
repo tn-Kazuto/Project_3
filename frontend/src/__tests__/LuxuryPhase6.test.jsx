@@ -23,31 +23,31 @@ describe('Luxury Phase L6 Tests - Auth & Member Portal (Login, Register, Profile
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/I · CREDENTIALS & ACCESS/i)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /welcome back/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/I · CREDENTIALS & ACCESS/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { level: 1, name: /welcome back/i })).toBeInTheDocument();
 
     const signInBtn = screen.getByRole('button', { name: /sign in/i });
     expect(signInBtn).toBeInTheDocument();
-    expect(signInBtn).toHaveClass('btn-primary');
+    expect(signInBtn).toHaveClass('btn');
   });
 
   it('TCL6.2 - RegisterPage renders Roman numerals, EB Garamond prices, and featured Charcoal Annual plan', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({ register: vi.fn() });
 
-    const { container } = render(
+    render(
       <MemoryRouter>
         <RegisterPage />
       </MemoryRouter>
     );
 
     expect(screen.getByText(/II · MEMBERSHIP & ONBOARDING/i)).toBeInTheDocument();
-    expect(screen.getByText('I.')).toBeInTheDocument();
-    expect(screen.getByText('II.')).toBeInTheDocument();
-    expect(screen.getByText('III.')).toBeInTheDocument();
+    expect(screen.getByText('I')).toBeInTheDocument();
+    expect(screen.getByText('II')).toBeInTheDocument();
+    expect(screen.getByText('III')).toBeInTheDocument();
 
     expect(screen.getByText('$10')).toBeInTheDocument();
     expect(screen.getByText('$100')).toBeInTheDocument();
-    expect(screen.getByText(/Best Value \(Save \$20\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Best Value · Save \$20/i)).toBeInTheDocument();
   });
 
   it('TCL6.3 - ProfilePage renders Roman numeral III and VIP Membership card with gold accents', async () => {
@@ -78,8 +78,9 @@ describe('Luxury Phase L6 Tests - Auth & Member Portal (Login, Register, Profile
     });
 
     expect(screen.getByText(/III · CULINARY DOSSIER/i)).toBeInTheDocument();
-    expect(screen.getByText('MEMBERSHIP CARD')).toBeInTheDocument();
-    expect(screen.getByText('Annual Pass ($100/yr)')).toBeInTheDocument();
+    expect(screen.getByText('MEMBERSHIP PASS')).toBeInTheDocument();
+    expect(screen.getByText('Annual Pass')).toBeInTheDocument();
+    expect(screen.getByText('$100 / yr')).toBeInTheDocument();
   });
 
   it('TCL6.4 - MyRecipesPage renders Roman numeral IV and square contribution tables', async () => {

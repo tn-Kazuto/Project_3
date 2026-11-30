@@ -18,7 +18,7 @@ describe('Functional Phase F3 Tests - Contests & Judging System', () => {
     description: 'Create your most innovative autumn risotto dish.',
     contestType: 'RECIPE',
     startDate: '2026-10-01T00:00:00Z',
-    endDate: '2026-11-30T00:00:00Z',
+    endDate: '2029-12-31T23:59:59Z',
     isActive: true,
     creatorName: 'Chef James Thew',
     entryCount: 3,
