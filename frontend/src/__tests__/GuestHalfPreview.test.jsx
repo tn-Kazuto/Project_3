@@ -127,7 +127,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     // Hero image must be blurred with lock overlay & Register link
     const heroImg = screen.getByAltText('Porcini Tagliatelle Masterclass');
     expect(heroImg.style.filter).toContain('blur(');
-    expect(screen.getByText(/🔒 EXCLUSIVE/i)).toBeInTheDocument();
+    expect(screen.getByText(/^EXCLUSIVE$/i)).toBeInTheDocument();
 
     // Video & Print are gated behind registration
     expect(screen.getByText(/LOCKED STREAM/i)).toBeInTheDocument();

@@ -369,7 +369,7 @@ export const RecipeDetailPage = () => {
                 letterSpacing: '0.12em',
               }}
             >
-              <span>🔒 Register to Print Full Card</span>
+              <span>Register to Print Full Card</span>
             </Link>
           )}
         </div>
@@ -555,7 +555,7 @@ export const RecipeDetailPage = () => {
                 minHeight: '220px',
               }}
             >
-              <div className="mb-2" style={{ fontSize: '2rem' }}>🔒</div>
+              <div className="roman-numeral mb-2" style={{ color: 'var(--dp-color-accent)' }}>MEMBERS EXCLUSIVE</div>
               <h3 className="brand-font h4 text-white mb-2">VIP Members-Only Masterclass Video</h3>
               <p className="small max-w-600 mb-3" style={{ color: 'var(--dp-color-on-field-2)', lineHeight: '1.65' }}>
                 High-definition culinary masterclasses hosted directly by Chef James Thew are reserved for registered members. Register now to unlock the full video and recipe.

@@ -742,7 +742,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                   )}
                   {isTipPreview && selectedTip.videoUrl && (
                     <div className="p-3 mb-3 bg-white border d-flex align-items-center justify-content-between" style={{ borderColor: 'var(--dp-color-accent)' }}>
-                      <span className="font-monospace small text-dark">🔒 Masterclass Video Demonstration (Members Exclusive)</span>
+                      <span className="font-monospace small text-dark">Masterclass Video Demonstration (Members Exclusive)</span>
                     </div>
                   )}
                   {isTipPreview && (

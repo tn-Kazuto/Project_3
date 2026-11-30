@@ -123,7 +123,7 @@ public sealed class TipCatalogService(
             {
                 return ApiResponse<TipDto>.Ok(
                     MapToPreviewDto(tip),
-                    "PREVIEW: Viewing complimentary 50% preview of exclusive tip.");
+                    "PREVIEW: Viewing complimentary 30% access of exclusive tip.");
             }
 
             var access = await GetPremiumAccessAsync(actor, cancellationToken);

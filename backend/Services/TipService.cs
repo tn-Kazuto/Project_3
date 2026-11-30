@@ -120,12 +120,12 @@ namespace backend.Services
                 return ApiResponse<TipDto>.Fail("Tip not found.");
             }
 
-            // Content gatekeeping: If tip is premium and user is guest, return sanitized 50% preview
+            // Content gatekeeping: If tip is premium and user is guest, return sanitized 30% preview
             if (!tip.IsFree && currentUserId == null)
             {
                 return ApiResponse<TipDto>.Ok(
                     MapToPreviewDto(tip),
-                    "PREVIEW: Viewing complimentary 50% preview of exclusive tip.");
+                    "PREVIEW: Viewing complimentary 30% access of exclusive tip.");
             }
 
             // Subscription expiration check for MEMBER role:

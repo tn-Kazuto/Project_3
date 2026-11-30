@@ -123,7 +123,7 @@ public sealed class RecipeCatalogService(
             {
                 return ApiResponse<RecipeDto>.Ok(
                     MapToPreviewDto(recipe),
-                    "PREVIEW: Viewing complimentary 50% preview of exclusive recipe.");
+                    "PREVIEW: Viewing complimentary 30% access of exclusive recipe.");
             }
 
             var access = await GetPremiumAccessAsync(actor, cancellationToken);

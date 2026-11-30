@@ -51,19 +51,21 @@ export const PreviewRecipeImage = ({
             background: 'linear-gradient(rgba(20, 18, 16, 0.35), rgba(20, 18, 16, 0.68))',
           }}
         >
-          <span
-            className="badge font-monospace text-uppercase px-3 py-2"
-            style={{
-              backgroundColor: 'rgba(20, 18, 16, 0.88)',
-              color: 'var(--dp-color-accent)',
-              border: '1px solid var(--dp-color-accent)',
-              borderRadius: 0,
-              letterSpacing: '0.12em',
-              fontSize: '0.7rem',
-            }}
-          >
-            🔒 {overlayLabel}
-          </span>
+          {overlayLabel && (
+            <span
+              className="badge font-monospace text-uppercase px-3 py-2"
+              style={{
+                backgroundColor: 'rgba(20, 18, 16, 0.88)',
+                color: 'var(--dp-color-accent)',
+                border: '1px solid var(--dp-color-accent)',
+                borderRadius: 0,
+                letterSpacing: '0.12em',
+                fontSize: '0.7rem',
+              }}
+            >
+              {overlayLabel}
+            </span>
+          )}
 
           {actionHref && (
             <Link

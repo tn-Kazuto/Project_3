@@ -30,7 +30,7 @@ export const PreviewGateCard = ({
         }}
       >
         <div className="small text-dark fw-semibold font-monospace" style={{ fontSize: '0.75rem' }}>
-          🔒 {compactMessage}
+          {compactMessage}
         </div>
         <div>
           {isAuthenticated ? (

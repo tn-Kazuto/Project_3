@@ -148,12 +148,12 @@ namespace backend.Services
                 return ApiResponse<RecipeDto>.Fail("Recipe not found.");
             }
 
-            // Content gatekeeping: If recipe is premium and user is not logged in, return a sanitized 50% preview
+            // Content gatekeeping: If recipe is premium and user is not logged in, return a sanitized 30% preview
             if (!recipe.IsFree && currentUserId == null)
             {
                 return ApiResponse<RecipeDto>.Ok(
                     MapToPreviewDto(recipe),
-                    "PREVIEW: Viewing complimentary 50% preview of exclusive recipe.");
+                    "PREVIEW: Viewing complimentary 30% access of exclusive recipe.");
             }
 
             // Membership subscription validity check:
