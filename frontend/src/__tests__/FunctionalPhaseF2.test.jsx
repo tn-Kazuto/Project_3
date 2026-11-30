@@ -164,14 +164,14 @@ describe('Functional Phase F2 Tests - Recipe Catalog, Print & Gatekeeping', () =
     });
 
     // 30% access badge & explanation
-    expect(screen.getByText(/Exclusive Member Recipe \(30% Access\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Exclusive Member Recipe/i)).toBeInTheDocument();
 
     // First 30% steps are rendered (2 out of 4 steps with ceil)
     expect(screen.getByText('Score duck skin in diamond pattern.')).toBeInTheDocument();
     expect(screen.getByText('Sear skin side down over medium-low heat.')).toBeInTheDocument();
 
     // CTA Banner
-    expect(screen.getByText(/30% COMPLIMENTARY ACCESS REACHED/i)).toBeInTheDocument();
+    expect(screen.getByText(/COMPLIMENTARY ACCESS REACHED/i)).toBeInTheDocument();
     expect(screen.getByText(/Want to See the Rest\? Register to Continue/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Want to Continue\? Register to Unlock \(\$10\/mo\)/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Already a Member\? Sign In/i })).toBeInTheDocument();

@@ -136,7 +136,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     expect(screen.getByRole('link', { name: /Register to Print Full Card/i })).toBeInTheDocument();
 
     // English Registration prompts appear and point to /register
-    expect(screen.getByText(/Showing 2 of 4 ingredients \(30%\)\. Want to see the rest\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Want to see all ingredients\? Register to unlock the full list\./i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Want to See More\? Register to Unlock/i })).toHaveAttribute('href', '/register');
     expect(screen.getByRole('link', { name: /Want to Continue\? Register to Unlock \(\$10\/mo\)/i })).toHaveAttribute('href', '/register');
   });
@@ -163,7 +163,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     expect(screen.getByText('1kg Rock Salt')).toBeInTheDocument();
     expect(screen.getByText('Mix coarse rock salt with egg whites.')).toBeInTheDocument();
     expect(screen.getByText('Encase unpeeled washed beetroots completely.')).toBeInTheDocument();
-    expect(screen.getByText(/30% COMPLIMENTARY ACCESS REACHED/i)).toBeInTheDocument();
+    expect(screen.getByText(/COMPLIMENTARY ACCESS REACHED/i)).toBeInTheDocument();
   });
 
   it('Authenticated member sees 100% of Members Only recipe content, unlocked video, and Print button', async () => {

@@ -434,8 +434,8 @@ export const RecipeDetailPage = () => {
         {isPreview && (
           <div className="p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" role="status" style={{ backgroundColor: 'var(--dp-color-ground-2)', borderLeft: '3px solid var(--dp-color-accent)' }}>
             <div>
-              <strong className="d-block text-dark mb-1">Exclusive Member Recipe (30% Access)</strong>
-              <span className="small text-muted">You are viewing 30% of this recipe. Subscribe to Chef James Thew Atelier to unlock the entire methodology and video masterclass.</span>
+              <strong className="d-block text-dark mb-1">Exclusive Member Recipe</strong>
+              <span className="small text-muted">Complimentary culinary preview. Subscribe to Chef James Thew Atelier to unlock the entire methodology and video masterclass.</span>
             </div>
             <Link to="/register" state={{ from: returnTo }} className="btn btn-sm btn-primary font-monospace text-uppercase" style={{ letterSpacing: '0.08em', fontSize: '0.75rem' }}>
               Subscribe &amp; Unlock
@@ -584,7 +584,7 @@ export const RecipeDetailPage = () => {
             >
               <div className="roman-numeral mb-1" style={{ fontSize: '0.9rem' }}>COMPONENT LIST</div>
               <h2 className="brand-font h4 mb-3 pb-2 border-bottom" style={{ borderColor: 'var(--dp-color-panel-line)' }}>
-                Ingredients {isPreview && <span className="small text-muted font-monospace fw-normal">(30% Access)</span>}
+                Ingredients
               </h2>
               <div className="d-flex justify-content-between align-items-center mb-2">
                 <span className="small text-muted font-monospace" style={{ fontSize: '0.72rem' }}>
@@ -657,11 +657,7 @@ export const RecipeDetailPage = () => {
                   compact
                   returnTo={returnTo}
                   isAuthenticated={isAuthenticated}
-                  compactMessage={
-                    !recipe.isContentTruncated && ingredientPreview.totalCount > 1
-                      ? `Showing ${visibleIngredients.length} of ${ingredientPreview.totalCount} ingredients (30%). Want to see the rest?`
-                      : 'Showing 30% of ingredients. Want to see the rest?'
-                  }
+                  compactMessage="Want to see all ingredients? Register to unlock the full list."
                 />
               )}
 
@@ -694,7 +690,7 @@ export const RecipeDetailPage = () => {
             >
               <div className="roman-numeral mb-1" style={{ fontSize: '0.9rem' }}>METHODOLOGY</div>
               <h2 className="brand-font h4 mb-3 pb-2 border-bottom" style={{ borderColor: 'var(--dp-color-rule)' }}>
-                Cooking Procedure {isPreview && <span className="small text-muted font-monospace fw-normal">(30% Access)</span>}
+                Cooking Procedure
               </h2>
               <div className="d-flex flex-column gap-3">
                 {visibleSteps.map((step, idx) => (

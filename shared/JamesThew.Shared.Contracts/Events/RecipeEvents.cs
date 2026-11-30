@@ -38,7 +38,4 @@ public record TipPublishedEvent(
     int AuthorId,
     DateTime PublishedAt
 );
-    int AuthorId,
-    DateTime PublishedAt
-);
 

@@ -509,7 +509,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
 
                   <p className="text-muted small mb-3 flex-grow-1" style={{ lineHeight: '1.6', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {isMembersPreview
-                      ? 'Members-exclusive — open to read 30% of this recipe, then register to unlock the full dish.'
+                      ? 'Members-exclusive — open to view this recipe, then register to unlock the full dish.'
                       : r.ingredients
                         ? <><strong className="text-dark">Ingredients:</strong> {r.ingredients.substring(0, 100)}...</>
                         : 'Open the recipe to see its ingredients and cooking method.'}
@@ -750,7 +750,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                       returnTo={returnTo}
                       isAuthenticated={isAuthenticated}
                       title="Want to See the Full Technique? Register to Unlock"
-                      description="You are viewing 30% complimentary access of this culinary tip. Register as a member ($10/month or $100/year) to unlock the complete guide and video demonstration."
+                      description="Register as a member ($10/month or $100/year) to unlock the complete guide and video demonstration."
                       onNavigateAway={() => setSelectedTip(null)}
                     />
                   )}

@@ -7,11 +7,11 @@ import { Link } from 'react-router-dom';
 export const PreviewGateCard = ({
   returnTo,
   isAuthenticated = false,
-  headerTag = '30% COMPLIMENTARY ACCESS REACHED',
+  headerTag = 'COMPLIMENTARY ACCESS REACHED',
   title = 'Want to See the Rest? Register to Continue',
-  description = 'You are viewing 30% of this recipe. Register as a Member ($10/month or $100/year) to unlock all remaining steps, full ingredient quantities, and HD masterclass videos.',
+  description = 'Register as a Member ($10/month or $100/year) to unlock all remaining steps, full ingredient quantities, and HD masterclass videos.',
   compact = false,
-  compactMessage = 'Showing 30% of ingredients. Want to see the rest?',
+  compactMessage = 'Want to see all ingredients? Register to unlock the full list.',
   onNavigateAway,
 }) => {
   const registerState = {

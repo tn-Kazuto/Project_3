@@ -45,7 +45,7 @@ const HomeRecipeCard = ({ recipe, fallbackImage, isPreviewTeaser = false }) => (
 
       <p className="small mb-4 line-clamp-2" style={{ color: 'var(--dp-color-ink-2)' }}>
         {isPreviewTeaser
-          ? 'Members-exclusive recipe — open to view 30% of this dish, then register to unlock the full recipe.'
+          ? 'Members-exclusive recipe — open to view this dish, then register to unlock the full recipe.'
           : `${(recipe.ingredients || '').substring(0, 100)}...`}
       </p>
 
