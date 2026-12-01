@@ -146,7 +146,12 @@ public class ChefRoleAndRevenueTests : IClassFixture<CustomWebApplicationFactory
         var myRecipes = (await myRecipesRes.Content.ReadFromJsonAsync<ApiResponse<List<RecipeDto>>>())!.Data!;
         Assert.Contains(myRecipes, r => r.RecipeId == createdRecipe.RecipeId);
 
-        // 7. Chef creates, updates, and deletes their own tip
+        // 7. Chef is restricted to recipes only (Tip authoring endpoints return 403 Forbidden)
+        var myTipsReq = new HttpRequestMessage(HttpMethod.Get, "/api/tips/my-tips");
+        myTipsReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chefToken);
+        var myTipsRes = await _client.SendAsync(myTipsReq);
+        Assert.Equal(HttpStatusCode.Forbidden, myTipsRes.StatusCode);
+
         var createTipReq = new HttpRequestMessage(HttpMethod.Post, "/api/tips")
         {
             Content = JsonContent.Create(new CreateTipRequest
@@ -158,27 +163,7 @@ public class ChefRoleAndRevenueTests : IClassFixture<CustomWebApplicationFactory
         };
         createTipReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chefToken);
         var createTipRes = await _client.SendAsync(createTipReq);
-        Assert.Equal(HttpStatusCode.Created, createTipRes.StatusCode);
-        var createdTip = (await createTipRes.Content.ReadFromJsonAsync<ApiResponse<TipDto>>())!.Data!;
-        Assert.False(createdTip.IsFree);
-
-        var updateTipReq = new HttpRequestMessage(HttpMethod.Put, $"/api/tips/{createdTip.TipId}")
-        {
-            Content = JsonContent.Create(new UpdateTipRequest
-            {
-                Title = $"Updated Knife Tip {suffix}",
-                Content = "Hone at 15 degrees.",
-                IsFree = true
-            })
-        };
-        updateTipReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chefToken);
-        var updateTipRes = await _client.SendAsync(updateTipReq);
-        Assert.Equal(HttpStatusCode.OK, updateTipRes.StatusCode);
-
-        var deleteTipReq = new HttpRequestMessage(HttpMethod.Delete, $"/api/tips/{createdTip.TipId}");
-        deleteTipReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chefToken);
-        var deleteTipRes = await _client.SendAsync(deleteTipReq);
-        Assert.Equal(HttpStatusCode.OK, deleteTipRes.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, createTipRes.StatusCode);
 
         // 8. Chef updates & deletes own recipe
         var updateRecipeReq = new HttpRequestMessage(HttpMethod.Put, $"/api/recipes/{createdRecipe.RecipeId}")

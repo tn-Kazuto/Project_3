@@ -107,7 +107,7 @@ namespace backend.Controllers
         /// Retrieves all tips authored by the logged-in user.
         /// </summary>
         [HttpGet("my-tips")]
-        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+        [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]
         [ProducesResponseType(typeof(ApiResponse<IEnumerable<TipDto>>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetMyTips()
@@ -123,10 +123,10 @@ namespace backend.Controllers
         }
 
         /// <summary>
-        /// Publishes a new tip. Requires Member, Chef, or Admin role.
+        /// Publishes a new tip. Requires Member or Admin role.
         /// </summary>
         [HttpPost]
-        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+        [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]
         [ProducesResponseType(typeof(ApiResponse<TipDto>), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -161,7 +161,7 @@ namespace backend.Controllers
         /// Ownership Authorization: Only the author (or Admin) can update this tip.
         /// </summary>
         [HttpPut("{id:int}")]
-        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+        [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]
         [ProducesResponseType(typeof(ApiResponse<TipDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -201,7 +201,7 @@ namespace backend.Controllers
         /// Ownership Authorization: Only the author (or Admin) can delete this tip.
         /// </summary>
         [HttpDelete("{id:int}")]
-        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+        [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]
         [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

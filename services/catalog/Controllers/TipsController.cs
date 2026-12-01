@@ -44,7 +44,7 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
         Ok(await catalog.GetPagedAsync(page, pageSize, search, GetCurrentActor(), cancellationToken, isFreeOnly, includePreviews));
 
     [HttpGet("my-tips")]
-    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+    [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]
     public async Task<IActionResult> GetMyTips(CancellationToken cancellationToken)
     {
         var userId = GetCurrentActor().UserId;
@@ -70,7 +70,7 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+    [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]
     public async Task<IActionResult> Create([FromBody] CreateTipRequest request, CancellationToken cancellationToken)
     {
         var actor = GetCurrentActor();
@@ -82,7 +82,7 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+    [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] UpdateTipRequest request,
@@ -100,7 +100,7 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+    [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var actor = GetCurrentActor();

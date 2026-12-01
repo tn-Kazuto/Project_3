@@ -11,6 +11,7 @@ export const MyRecipesPage = () => {
   const { isAdmin, isChef } = useAuth();
 
   const [activeTab, setActiveTab] = useState('recipes'); // 'recipes' or 'tips'
+  const effectiveTab = isChef ? 'recipes' : activeTab;
   const [recipes, setRecipes] = useState([]);
   const [tips, setTips] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -82,7 +83,7 @@ export const MyRecipesPage = () => {
     try {
       const [recRes, tipRes, catRes] = await Promise.all([
         recipeApi.getMyRecipes(),
-        tipApi.getMyTips(),
+        isChef ? Promise.resolve({ data: { success: true, data: [] } }) : tipApi.getMyTips(),
         categoryApi.getAll(),
       ]);
 
@@ -98,11 +99,15 @@ export const MyRecipesPage = () => {
     } catch (err) {
       if (!isMountedRef.current || requestId !== loadRequestIdRef.current) return;
       console.error('Error loading member data:', err);
-      setLoadError('Could not load your recipes and tips. Check your connection and try again.');
+      setLoadError(
+        isChef
+          ? 'Could not load your recipes. Check your connection and try again.'
+          : 'Could not load your recipes and tips. Check your connection and try again.'
+      );
     } finally {
       if (isMountedRef.current && requestId === loadRequestIdRef.current) setLoading(false);
     }
-  }, []);
+  }, [isChef]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -174,7 +179,7 @@ export const MyRecipesPage = () => {
       return;
     }
 
-    if (activeTab === 'recipes') {
+    if (effectiveTab === 'recipes') {
       if (!formData.title.trim()) {
         setFormError('Recipe title is required.');
         return;
@@ -205,7 +210,7 @@ export const MyRecipesPage = () => {
     setSubmitting(true);
 
     try {
-      if (activeTab === 'recipes') {
+      if (effectiveTab === 'recipes') {
         const payload = {
           title: formData.title.trim(),
           categoryId: parseInt(formData.categoryId, 10),
@@ -255,7 +260,7 @@ export const MyRecipesPage = () => {
           isAdmin
             ? 'Upload, publish, mark as Free/Member-Only, and manage Chef James Thew creations'
             : isChef
-              ? 'Publish and manage your own recipes and culinary tips'
+              ? 'Publish and manage your culinary recipes'
               : 'Manage, edit, or remove recipes and tips you have contributed to the community'
         }
         imageUrl="https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1600&q=80"
@@ -274,7 +279,7 @@ export const MyRecipesPage = () => {
               borderRadius: 0,
             }}
           >
-            <span>+ Add New {activeTab === 'recipes' ? 'Recipe' : 'Cooking Tip'}</span>
+            <span>+ Add New {effectiveTab === 'recipes' ? 'Recipe' : 'Cooking Tip'}</span>
           </button>
         </div>
       </PageBanner>
@@ -285,9 +290,9 @@ export const MyRecipesPage = () => {
           type="button"
           className="btn btn-sm px-4 py-2"
           style={{
-            backgroundColor: activeTab === 'recipes' ? 'var(--dp-color-field)' : 'transparent',
-            color: activeTab === 'recipes' ? 'var(--dp-color-on-field)' : 'var(--dp-color-ink)',
-            borderColor: activeTab === 'recipes' ? 'var(--dp-color-field)' : 'var(--dp-color-rule)',
+            backgroundColor: effectiveTab === 'recipes' ? 'var(--dp-color-field)' : 'transparent',
+            color: effectiveTab === 'recipes' ? 'var(--dp-color-on-field)' : 'var(--dp-color-ink)',
+            borderColor: effectiveTab === 'recipes' ? 'var(--dp-color-field)' : 'var(--dp-color-rule)',
             letterSpacing: '0.12em',
             borderRadius: 0,
           }}
@@ -295,20 +300,22 @@ export const MyRecipesPage = () => {
         >
           My Recipes ({recipes.length})
         </button>
-        <button
-          type="button"
-          className="btn btn-sm px-4 py-2"
-          style={{
-            backgroundColor: activeTab === 'tips' ? 'var(--dp-color-field)' : 'transparent',
-            color: activeTab === 'tips' ? 'var(--dp-color-on-field)' : 'var(--dp-color-ink)',
-            borderColor: activeTab === 'tips' ? 'var(--dp-color-field)' : 'var(--dp-color-rule)',
-            letterSpacing: '0.12em',
-            borderRadius: 0,
-          }}
-          onClick={() => setActiveTab('tips')}
-        >
-          My Tips ({tips.length})
-        </button>
+        {!isChef && (
+          <button
+            type="button"
+            className="btn btn-sm px-4 py-2"
+            style={{
+              backgroundColor: activeTab === 'tips' ? 'var(--dp-color-field)' : 'transparent',
+              color: activeTab === 'tips' ? 'var(--dp-color-on-field)' : 'var(--dp-color-ink)',
+              borderColor: activeTab === 'tips' ? 'var(--dp-color-field)' : 'var(--dp-color-rule)',
+              letterSpacing: '0.12em',
+              borderRadius: 0,
+            }}
+            onClick={() => setActiveTab('tips')}
+          >
+            My Tips ({tips.length})
+          </button>
+        )}
       </div>
 
       {loadError && (
@@ -323,7 +330,7 @@ export const MyRecipesPage = () => {
         <div className="py-4">
           <CulinarySkeleton count={3} />
         </div>
-      ) : loadError && (activeTab === 'recipes' ? recipes.length === 0 : tips.length === 0) ? null : activeTab === 'recipes' ? (
+      ) : loadError && (effectiveTab === 'recipes' ? recipes.length === 0 : tips.length === 0) ? null : effectiveTab === 'recipes' ? (
         <div
           className="p-0 mb-4"
           style={{
@@ -515,7 +522,7 @@ export const MyRecipesPage = () => {
               >
                 <h5 id="my-recipe-dialog-title" className="modal-title brand-font text-white m-0" style={{ fontSize: '1.25rem' }}>
                   {modalMode === 'create' ? 'Create New' : 'Edit'}{' '}
-                  {activeTab === 'recipes' ? 'Recipe' : 'Cooking Tip'}
+                  {effectiveTab === 'recipes' ? 'Recipe' : 'Cooking Tip'}
                 </h5>
                 <button
                   type="button"
@@ -539,14 +546,14 @@ export const MyRecipesPage = () => {
                       type="text"
                       className="form-control"
                       style={{ borderColor: 'var(--dp-color-rule)' }}
-                      placeholder={activeTab === 'recipes' ? 'e.g. Classic Beef Bourguignon' : 'e.g. How to Keep Herbs Fresh'}
+                      placeholder={effectiveTab === 'recipes' ? 'e.g. Classic Beef Bourguignon' : 'e.g. How to Keep Herbs Fresh'}
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                       required
                     />
                   </div>
 
-                  {activeTab === 'recipes' ? (
+                  {effectiveTab === 'recipes' ? (
                     <>
                       {/* Category */}
                       <div className="mb-3">
@@ -614,7 +621,7 @@ export const MyRecipesPage = () => {
                     </div>
                   )}
 
-                  {activeTab === 'recipes' && (
+                  {effectiveTab === 'recipes' && (
                     <div className="mb-3">
                       <RecipeVideoField
                         id="member-recipe-video"

@@ -42,7 +42,7 @@ Hệ thống tồn tại 4 nhóm đối tượng sử dụng với quyền hạn
 
 1. **`Admin` (Mr. James Thew):** Chủ sở hữu hệ thống, có toàn quyền quản trị nội dung, cuộc thi, thông báo, phản hồi, thống kê doanh thu và cấp/thu hồi vai trò `Chef`.
 
-2. **`Chef` (Contributing / Resident Chef):** Đầu bếp cộng tác do `Admin` tạo hoặc nâng cấp quyền; có quyền **tạo, xem, sửa, xóa** công thức (`Recipe`) và mẹo (`Tip`) của chính mình, tải ảnh/video lên hệ thống, và xem toàn bộ công thức/mẹo (cả Free lẫn Members-Only) mà **không cần thanh toán gói cước**. Không có quyền quản trị hệ thống (`Contests`, `Announcements`, `Feedbacks`, quản lý user hay xem doanh thu).
+2. **`Chef` (Contributing / Resident Chef):** Đầu bếp cộng tác do `Admin` tạo hoặc nâng cấp quyền; **chỉ tập trung tạo, xem, sửa, xóa công thức (`Recipe`)** của chính mình (kèm upload ảnh/video) và xem toàn bộ công thức/mẹo (cả Free lẫn Members-Only) mà **không cần thanh toán gói cước**. Không tạo `Tips` và không có quyền quản trị hệ thống (`Contests`, `Announcements`, `Feedbacks`, quản lý user hay xem doanh thu).
 
 3. **`Member` (Registered User):** Người dùng đã đăng ký tài khoản **VÀ** đã hoàn tất thanh toán gói cước còn hiệu lực.
 
@@ -86,9 +86,9 @@ Hệ thống tồn tại 4 nhóm đối tượng sử dụng với quyền hạn
 
 * **Quyền của `Chef` (Đầu bếp cộng tác):**
 
-  * Được quyền tạo (Upload/Publish), xem, sửa và xóa các Recipes và Tips của chính mình (`entity.AuthorId == currentUserId`) mà **không cần mua gói cước thành viên**.
+  * Chỉ được quyền tạo (Upload/Publish), xem, sửa và xóa các **Recipes** của chính mình (`entity.AuthorId == currentUserId`) mà **không cần mua gói cước thành viên** (không tạo `Tips`).
 
-  * Bài viết do `Chef` tạo mặc định ở trạng thái **Members Only (`IsFree = false`)** để phục vụ thành viên trả phí; chỉ `Admin` mới có quyền bật cờ `IsFree = true`. Nếu cố tình gọi POST/PUT/DELETE vào bài của người khác, trả về `403 ForbidResult`.
+  * Bài viết do `Chef` tạo mặc định ở trạng thái **Members Only (`IsFree = false`)** để phục vụ thành viên trả phí; chỉ `Admin` mới có quyền bật cờ `IsFree = true`. Nếu cố tình gọi POST/PUT/DELETE vào bài của người khác hoặc vào API tạo Tip, trả về `403 ForbidResult`.
 
   * Không có quyền truy cập các chức năng quản trị của `Admin` (quản lý cuộc thi, chấm giải, phản hồi, thống kê doanh thu, quản lý người dùng).
 
@@ -153,7 +153,7 @@ File `Views/Shared/_Layout.cshtml` phải kiểm tra trạng thái đăng nhập
   `Home Page` | `User Profile` | `Recipes & Tips (All)` | `My Submissions (Send/Manage Recipes & Tips)` | `Contests` | `Announcements` | `Feedback` | `FAQ's` | `Logout`
 
 * **Menu khi đăng nhập là `Chef`:**
-  `Home Page` | `User Profile` | `Recipes & Tips (All)` | `Chef Studio (/chef)` | `Contests` | `Announcements` | `Feedback` | `FAQ's` | `Logout`
+  `Chef Studio (/chef - Recipes Only)` | `User Profile` | `Logout` (tối giản như Admin để đầu bếp tập trung tạo công thức)
 
 * **Menu khi đăng nhập là `Admin` (Mr. James):**
   `Home Page` | `User Profile` | `All Recipes & Tips` | `Manage My Recipes & Tips (Upload Free/Paid)` | `Manage Contests & Entries` | `Manage Announcements` | `View All Feedbacks` | `FAQ's` | `Logout`
@@ -381,8 +381,11 @@ Controllers ──► Services ──► Repositories ──► ApplicationDbCon
 | `AuthController` | `POST register`, `POST login`, `POST logout` | Anonymous (logout cần đăng nhập) |
 | `UserController` | `GET/PUT profile`, `POST change-password` | Member, Chef, Admin |
 | | `PUT admin/{id}/role`, `POST admin/chefs`, `GET admin/revenue` | **Admin** |
-| `RecipeController` / `TipController` | `GET` list/search/detail | Anonymous (**có gatekeeping**) |
-| | `POST`, `PUT {id}`, `DELETE {id}`, `GET my-recipes`/`my-tips` | Member, Chef, Admin (+ ownership) |
+| `RecipeController` | `GET` list/search/detail | Anonymous (**có gatekeeping**) |
+| | `POST`, `PUT {id}`, `DELETE {id}`, `GET my-recipes` | Member, Chef, Admin (+ ownership) |
+| | Đổi `is_free` | Chỉ Admin |
+| `TipController` | `GET` list/search/detail | Anonymous (**có gatekeeping**) |
+| | `POST`, `PUT {id}`, `DELETE {id}`, `GET my-tips` | Member, Admin (+ ownership) |
 | | Đổi `is_free` | Chỉ Admin |
 | `MediaController` / `UploadController` | Tạo upload ticket / xóa media | Member, Chef, Admin |
 | `CategoryController` | `GET` | Anonymous |

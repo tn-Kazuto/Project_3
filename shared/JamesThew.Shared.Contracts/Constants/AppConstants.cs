@@ -15,8 +15,11 @@ public static class AppConstants
 
     public static class RoleGroups
     {
-        /// <summary>Roles permitted to author and manage their own culinary recipes, tips, and media.</summary>
+        /// <summary>Roles permitted to author and manage their own culinary recipes and media.</summary>
         public const string ContentCreators = "ADMIN,CHEF,MEMBER";
+
+        /// <summary>Roles permitted to author and manage culinary tips (Chef accounts focus exclusively on recipes).</summary>
+        public const string TipCreators = "ADMIN,MEMBER";
 
         /// <summary>All authenticated roles with full access to member-only culinary repertoire.</summary>
         public const string FullRepertoireAccess = "ADMIN,CHEF,MEMBER";

@@ -15,6 +15,19 @@ export const NavLinks = ({ isAdminPage, isAuthenticated, isAdmin, isChef, onNavC
     );
   }
 
+  // Contributing Chef accounts focus exclusively on recipe authoring in Chef Studio
+  if (isChef) {
+    return (
+      <ul className="navbar-nav mx-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2 gap-xl-3" onClick={onNavClick}>
+        <li className="nav-item">
+          <NavLink to="/chef" className="nav-link" end onClick={onNavClick}>
+            Chef Studio
+          </NavLink>
+        </li>
+      </ul>
+    );
+  }
+
   return (
     <ul className="navbar-nav mx-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-1 gap-xl-2" onClick={onNavClick}>
       {/* 1. Home Page (Guest, Member) */}
@@ -31,11 +44,11 @@ export const NavLinks = ({ isAdminPage, isAuthenticated, isAdmin, isChef, onNavC
         </NavLink>
       </li>
 
-      {/* 3. Chef Studio (Chef) or My Recipes & Tips (Member) */}
+      {/* 3. My Recipes & Tips (Member only) */}
       {isAuthenticated && (
         <li className="nav-item">
-          <NavLink to={isChef ? '/chef' : '/my-recipes'} className="nav-link" onClick={onNavClick}>
-            {isChef ? 'Chef Studio' : 'My Recipes & Tips'}
+          <NavLink to="/my-recipes" className="nav-link" onClick={onNavClick}>
+            My Recipes & Tips
           </NavLink>
         </li>
       )}

@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { Navbar } from '../components/common/Navbar';
 import { ProtectedRoute } from '../components/common/ProtectedRoute';
+import { LoginPage } from '../pages/auth/LoginPage';
 import { MyRecipesPage } from '../pages/member/MyRecipesPage';
 import { ProfilePage } from '../pages/member/ProfilePage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
@@ -17,7 +18,7 @@ describe('Chef Role & Payment Settlement Transparency', () => {
     vi.restoreAllMocks();
   });
 
-  it('Navbar shows Chef Studio link and CHEF badge for authenticated Chef', () => {
+  it('Navbar shows only Chef Studio workspace link and CHEF badge for authenticated Chef', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: {
         userId: 50,
@@ -43,6 +44,30 @@ describe('Chef Role & Payment Settlement Transparency', () => {
     expect(chefLink).toHaveAttribute('href', '/chef');
     expect(screen.getByText('CHEF')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^my recipes & tips$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^contests$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^announcements$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^feedback$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^faq's$/i })).not.toBeInTheDocument();
+  });
+
+  it('LoginPage redirects authenticated Chef directly to /chef', () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      login: vi.fn(),
+      isAuthenticated: true,
+      isAdmin: false,
+      isChef: true,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/chef" element={<div>Chef Studio Destination</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Chef Studio Destination')).toBeInTheDocument();
   });
 
   it('ProtectedRoute allows CHEF on /chef and supports multi-role arrays', () => {
@@ -71,7 +96,7 @@ describe('Chef Role & Payment Settlement Transparency', () => {
     expect(screen.getByText('Chef Studio Content')).toBeInTheDocument();
   });
 
-  it('MyRecipesPage renders Chef Recipe Studio and creates recipes with IsFree=false for CHEF', async () => {
+  it('MyRecipesPage renders Chef Recipe Studio without My Tips tab and creates recipes with IsFree=false for CHEF', async () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: { userId: 50, role: 'CHEF', fullName: 'Chef Marco' },
       isAuthenticated: true,
@@ -79,7 +104,7 @@ describe('Chef Role & Payment Settlement Transparency', () => {
       isChef: true,
     });
     vi.spyOn(apiModule.recipeApi, 'getMyRecipes').mockResolvedValue({ data: { success: true, data: [] } });
-    vi.spyOn(apiModule.tipApi, 'getMyTips').mockResolvedValue({ data: { success: true, data: [] } });
+    const getMyTipsSpy = vi.spyOn(apiModule.tipApi, 'getMyTips').mockResolvedValue({ data: { success: true, data: [] } });
     vi.spyOn(apiModule.categoryApi, 'getAll').mockResolvedValue({
       data: { success: true, data: [{ categoryId: 1, categoryName: 'Italian' }] },
     });
@@ -94,6 +119,8 @@ describe('Chef Role & Payment Settlement Transparency', () => {
     );
 
     expect(await screen.findByText('Chef Recipe Studio')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /my tips/i })).not.toBeInTheDocument();
+    expect(getMyTipsSpy).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: /\+ add new recipe/i }));
 

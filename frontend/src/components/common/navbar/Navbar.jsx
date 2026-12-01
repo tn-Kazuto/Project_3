@@ -45,7 +45,7 @@ export const Navbar = () => {
     <nav className="navbar navbar-expand-lg navbar-light luxury-navbar sticky-top">
       <div className="container-fluid px-3 px-md-4 px-xl-5">
         {/* Brand Logo */}
-        <NavBrand isAdminPage={isAdminPage} onNavClick={handleNavClick} />
+        <NavBrand isAdminPage={isAdminPage} isChef={isChef} onNavClick={handleNavClick} />
 
         {/* Mobile Toggle Button */}
         <button

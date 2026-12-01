@@ -453,3 +453,116 @@ BEGIN
     );
 END;
 
+-- 8. Insert sample recipes for demo CHEF account (chef.marco / marco@jamesthew.com)
+DECLARE @ChefId INT = (SELECT TOP 1 UserId FROM Users WHERE Username = N'chef.marco' OR Email = N'marco@jamesthew.com');
+IF @ChefId IS NOT NULL
+BEGIN
+    DECLARE @ChefCatItalian INT = COALESCE((SELECT TOP 1 CategoryId FROM Categories WHERE CategoryName = N'Italian'), 4);
+    DECLARE @ChefCatNonVeg  INT = COALESCE((SELECT TOP 1 CategoryId FROM Categories WHERE CategoryName = N'Non-Vegetarian'), 3);
+    DECLARE @ChefCatVeg     INT = COALESCE((SELECT TOP 1 CategoryId FROM Categories WHERE CategoryName = N'Vegetarian'), 2);
+    DECLARE @ChefCatJuices  INT = COALESCE((SELECT TOP 1 CategoryId FROM Categories WHERE CategoryName = N'Juices'), 1);
+
+    IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Chef Marco''s Florentine Saffron Ravioli with Brown Butter & Crispy Sage')
+    BEGIN
+        INSERT INTO Recipes (AuthorId, CategoryId, Title, Ingredients, CookingProcedure, ImageUrl, IsFree, ContentType, VideoUrl, ThumbnailUrl, ShareCount, CreatedAt)
+        VALUES (
+            @ChefId, @ChefCatItalian,
+            N'Chef Marco''s Florentine Saffron Ravioli with Brown Butter & Crispy Sage',
+            N'300g Italian Tipo 00 Flour
+3 Pasture-Raised Farm Eggs
+250g Fresh Sheep Milk Ricotta (drained overnight)
+60g Aged Parmigiano Reggiano DOP (grated)
+1 Pinch Sardinian Saffron Threads
+80g Cultured Unsalted Butter
+12 Fresh Garden Sage Leaves
+Flaky Sea Salt & Freshly Grated Nutmeg',
+            N'1. Steep saffron threads in 1 tablespoon warm water for 15 minutes; knead with Tipo 00 flour and eggs into a golden, satin-smooth pasta dough and rest 40 minutes.
+2. Whisk drained ricotta with Parmigiano Reggiano, toasted nutmeg, and sea salt into a piped mousse.
+3. Roll pasta sheets paper-thin, pipe 15g filling mounds along the bottom edge, brush edges lightly with water, fold, and seal tightly to expel air pockets.
+4. Gently poach ravioli in salted simmering water for 3 minutes until buoyant.
+5. Meanwhile, foam cultured butter in a warm skillet until nutty hazelnut brown (beurre noisette) and fry sage leaves until crisp.
+6. Glaze ravioli gently in the brown butter emulsion with 2 tablespoons of pasta cooking water and plate on warmed stoneware.',
+            N'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1200&q=80',
+            0, N'VIDEO', N'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            N'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=600&q=80',
+            28, DATEADD(day, -3, SYSUTCDATETIME())
+        );
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Amalfi Lemon & Herb-Brined Veal Osso Buco with Bone Marrow Gremolata')
+    BEGIN
+        INSERT INTO Recipes (AuthorId, CategoryId, Title, Ingredients, CookingProcedure, ImageUrl, IsFree, ContentType, VideoUrl, ThumbnailUrl, ShareCount, CreatedAt)
+        VALUES (
+            @ChefId, @ChefCatNonVeg,
+            N'Amalfi Lemon & Herb-Brined Veal Osso Buco with Bone Marrow Gremolata',
+            N'4 Cross-Cut Milk-Fed Veal Shanks (4cm thick, tied)
+200ml Dry Trebbiano White Wine
+400ml Rich Roasted Veal Stock
+2 Finely Diced Carrots, 2 Celery Stalks, 1 Yellow Onion
+3 Sprigs Lemon Thyme & 2 Bay Leaves
+Gremolata: Zest of 2 Amalfi Lemons, 1 Bunch Flat-Leaf Parsley (minced), 1 Grated Garlic Clove
+Olive Oil, Sea Salt & Cracked Pepper',
+            N'1. Pat veal shanks bone-dry, season generously, and dust lightly in seasoned flour.
+2. Sear in a heavy enameled Dutch oven with olive oil until deeply caramelized on both flat surfaces; transfer to tray.
+3. Sweat classic soffritto (onion, carrot, celery) in the rendered fond for 10 minutes until sweet and golden.
+4. Deglaze with Trebbiano white wine, reducing by two-thirds, then nestle shanks upright and add hot veal stock with thyme and bay.
+5. Cover tightly and braise in a 160°C oven for 2 hours 15 minutes until fork-tender while marrow stays intact.
+6. Finish tableside with bright Amalfi lemon-parsley gremolata to cut through the gelatinous braising jus.',
+            N'https://images.unsplash.com/photo-1518492104633-130d0cc84637?auto=format&fit=crop&w=1200&q=80',
+            0, N'ARTICLE', NULL,
+            N'https://images.unsplash.com/photo-1518492104633-130d0cc84637?auto=format&fit=crop&w=600&q=80',
+            19, DATEADD(day, -2, SYSUTCDATETIME())
+        );
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Charred Heirloom Artichokes alla Romana with Preserved Lemon & Pecorino Mint Aioli')
+    BEGIN
+        INSERT INTO Recipes (AuthorId, CategoryId, Title, Ingredients, CookingProcedure, ImageUrl, IsFree, ContentType, VideoUrl, ThumbnailUrl, ShareCount, CreatedAt)
+        VALUES (
+            @ChefId, @ChefCatVeg,
+            N'Charred Heirloom Artichokes alla Romana with Preserved Lemon & Pecorino Mint Aioli',
+            N'6 Young Violetto Roman Artichokes (trimmed)
+1 Lemon (halved for acidulated water)
+1 Bunch Wild Roman Mint (Mentuccia)
+2 Crushed Garlic Cloves
+120ml Extra Virgin Umbrian Olive Oil
+100ml Dry White Vermouth
+40g Aged Pecorino Romano Shavings
+Sea Salt & Tellicherry Black Pepper',
+            N'1. Trim tough outer leaves and peel fibrous stems cleanly, resting trimmed artichokes immediately in lemon water.
+2. Pound Roman mint, garlic, flaky salt, and olive oil in a mortar into an aromatic herb paste and pack gently into each artichoke heart.
+3. Stand artichokes tightly stem-side up inside a narrow heavy cocotte with olive oil, white vermouth, and 80ml water.
+4. Braise gently covered over low flame for 28 minutes until tender when pierced at the base, then uncover and sear cut surfaces crisp.
+5. Crown with lemon-infused mint emulsion and shaved Pecorino Romano.',
+            N'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80',
+            0, N'TALKSHOW', N'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            N'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80',
+            22, DATEADD(day, -1, SYSUTCDATETIME())
+        );
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Mediterranean Bergamot, White Peach & Basil Botanical Nectar')
+    BEGIN
+        INSERT INTO Recipes (AuthorId, CategoryId, Title, Ingredients, CookingProcedure, ImageUrl, IsFree, ContentType, VideoUrl, ThumbnailUrl, ShareCount, CreatedAt)
+        VALUES (
+            @ChefId, @ChefCatJuices,
+            N'Mediterranean Bergamot, White Peach & Basil Botanical Nectar',
+            N'3 Ripe White Peaches (pitted)
+1 Calabrian Bergamot Orange (juice & microplaned zest)
+1 Yellow Bell Pepper (cored)
+8 Sweet Genovese Basil Leaves
+150ml Chilled Spring Water
+10ml Acacia Honey
+Clear Artisanal Ice Sphere',
+            N'1. Chill white peaches and yellow pepper at 4°C before extraction.
+2. Cold-press yellow pepper slowly followed by white peach wedges, wrapping Genovese basil leaves tightly between pieces to extract bright green aromatics.
+3. Whisk in freshly pressed bergamot juice and dissolved acacia honey until balanced.
+4. Double-strain through chilled fine-mesh chinois over a hand-cut clear ice sphere and perfume glass rim with fresh bergamot zest.',
+            N'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=1200&q=80',
+            0, N'ARTICLE', NULL,
+            N'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80',
+            14, DATEADD(hour, -6, SYSUTCDATETIME())
+        );
+    END;
+END;
+
