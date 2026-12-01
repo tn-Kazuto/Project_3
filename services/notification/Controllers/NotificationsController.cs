@@ -11,7 +11,9 @@ namespace JamesThew.NotificationService.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public sealed class NotificationsController(NotificationApplicationService notifications) : ControllerBase
+public sealed class NotificationsController(
+    NotificationApplicationService notifications,
+    IFirebasePushDispatcher? pushDispatcher = null) : ControllerBase
 {
     /// <summary>Returns notifications belonging to the authenticated account.</summary>
     [HttpGet]
@@ -77,6 +79,62 @@ public sealed class NotificationsController(NotificationApplicationService notif
         }
 
         return Ok(await notifications.MarkAllAsReadAsync(userId, cancellationToken));
+    }
+
+    /// <summary>Returns public Firebase Web SDK configuration when web push is enabled.</summary>
+    [HttpGet("push-config")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ApiResponse<FirebaseWebPushConfigDto>), StatusCodes.Status200OK)]
+    public IActionResult GetPushConfig()
+    {
+        var config = pushDispatcher?.GetPublicWebConfig() ?? new FirebaseWebPushConfigDto { Enabled = false };
+        return Ok(ApiResponse<FirebaseWebPushConfigDto>.Ok(config));
+    }
+
+    /// <summary>Binds an FCM device token to the authenticated account.</summary>
+    [HttpPost("device-tokens")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RegisterDeviceToken(
+        [FromBody] RegisterDeviceTokenRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized(ApiResponse<bool>.Fail("Unauthorized."));
+        }
+
+        var result = await notifications.RegisterDeviceTokenAsync(userId, request, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    /// <summary>Unbinds an FCM device token from the authenticated account (typically on logout).</summary>
+    [HttpDelete("device-tokens")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UnregisterDeviceToken(
+        [FromQuery] string? token,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized(ApiResponse<bool>.Fail("Unauthorized."));
+        }
+
+        var targetToken = token;
+        if (string.IsNullOrWhiteSpace(targetToken) && Request.HasJsonContentType())
+        {
+            try
+            {
+                var body = await Request.ReadFromJsonAsync<UnregisterDeviceTokenRequest>(cancellationToken);
+                targetToken = body?.Token;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return BadRequest(ApiResponse<bool>.Fail("Invalid device token request payload."));
+            }
+        }
+
+        var result = await notifications.UnregisterDeviceTokenAsync(userId, targetToken, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 
     private bool TryGetUserId(out int userId)

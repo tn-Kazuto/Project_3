@@ -21,6 +21,8 @@ builder.Services.AddScoped<LegacyNotificationImporter>();
 builder.Services.AddScoped<NotificationApplicationService>();
 builder.Services.AddScoped<NotificationEventProcessor>();
 builder.Services.AddSingleton<IEmailDispatcher, EmailDispatcher>();
+builder.Services.AddSingleton<IFirebaseMessagingTransport, FirebaseAdminMessagingTransport>();
+builder.Services.AddSingleton<IFirebasePushDispatcher, FirebasePushDispatcher>();
 builder.Services.AddSingleton<NotificationWorkerStatus>();
 builder.Services.AddHostedService<RabbitMqNotificationWorker>();
 builder.Services.AddControllers();
@@ -69,6 +71,19 @@ await using (var scope = app.Services.CreateAsyncScope())
             BEGIN
                 ALTER TABLE dbo.NotificationRecipients
                 ADD Role nvarchar(20) NOT NULL CONSTRAINT DF_NotificationRecipients_Role DEFAULT N'MEMBER';
+            END;
+            IF OBJECT_ID(N'dbo.NotificationDeviceTokens', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.NotificationDeviceTokens (
+                    DeviceTokenId int IDENTITY(1,1) NOT NULL CONSTRAINT PK_NotificationDeviceTokens PRIMARY KEY,
+                    UserId int NOT NULL,
+                    Token nvarchar(512) NOT NULL,
+                    Platform nvarchar(20) NOT NULL,
+                    CreatedAtUtc datetime2 NOT NULL,
+                    UpdatedAtUtc datetime2 NOT NULL
+                );
+                CREATE UNIQUE INDEX IX_NotificationDeviceTokens_Token ON dbo.NotificationDeviceTokens (Token);
+                CREATE INDEX IX_NotificationDeviceTokens_UserId_Platform ON dbo.NotificationDeviceTokens (UserId, Platform);
             END;
             """);
     }

@@ -386,6 +386,7 @@ public sealed class PubSubIntegrationTests
     {
         public Task SendMembershipActivatedAsync(SubscriptionActivatedEvent message, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task SendContestWinnerAsync(ContestWinnerAnnouncedEvent message, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task SendChefRecipePublishedAsync(string recipientEmail, ChefRecipePublishedEvent message, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class RecordingHubContext<THub> : IHubContext<THub> where THub : Hub

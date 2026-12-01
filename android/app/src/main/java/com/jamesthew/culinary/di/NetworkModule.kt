@@ -2,6 +2,7 @@ package com.jamesthew.culinary.di
 
 import com.jamesthew.culinary.core.network.AuthInterceptor
 import com.jamesthew.culinary.data.remote.api.AuthApiService
+import com.jamesthew.culinary.data.remote.api.NotificationApiService
 import com.jamesthew.culinary.data.remote.api.RecipeApiService
 import dagger.Module
 import dagger.Provides
@@ -65,6 +66,12 @@ object NetworkModule {
     @Singleton
     fun provideRecipeApiService(retrofit: Retrofit): RecipeApiService {
         return retrofit.create(RecipeApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideNotificationApiService(retrofit: Retrofit): NotificationApiService {
+        return retrofit.create(NotificationApiService::class.java)
     }
 }
 

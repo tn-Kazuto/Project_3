@@ -144,6 +144,16 @@ services:
       - Smtp__FromEmail=${SMTP_FROM_EMAIL:-concierge@jamesthew-culinary.com}
       - Smtp__FromName=${SMTP_FROM_NAME:-Chef James Thew Culinary Atelier}
       - Smtp__EnableSsl=${SMTP_ENABLE_SSL:-true}
+      - Firebase__CredentialsPath=${FIREBASE_CREDENTIALS_PATH:-}
+      - Firebase__Web__ApiKey=${FIREBASE_WEB_API_KEY:-}
+      - Firebase__Web__AuthDomain=${FIREBASE_WEB_AUTH_DOMAIN:-}
+      - Firebase__Web__ProjectId=${FIREBASE_WEB_PROJECT_ID:-}
+      - Firebase__Web__StorageBucket=${FIREBASE_WEB_STORAGE_BUCKET:-}
+      - Firebase__Web__MessagingSenderId=${FIREBASE_WEB_MESSAGING_SENDER_ID:-}
+      - Firebase__Web__AppId=${FIREBASE_WEB_APP_ID:-}
+      - Firebase__Web__VapidKey=${FIREBASE_WEB_VAPID_KEY:-}
+    volumes:
+      - ./secrets:/app/secrets:ro
     depends_on:
       sqlserver:
         condition: service_healthy

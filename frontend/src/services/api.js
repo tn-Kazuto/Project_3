@@ -189,6 +189,14 @@ export const notificationApi = {
   getUnreadCount: () => api.get('/notifications/unread-count'),
   markAsRead: (id) => api.put(`/notifications/${id}/read`),
   markAllAsRead: () => api.put('/notifications/read-all'),
+  getPushConfig: () => api.get('/notifications/push-config'),
+  registerDeviceToken: (token, platform = 'WEB') =>
+    api.post('/notifications/device-tokens', { token, platform }),
+  unregisterDeviceToken: (token, authToken = null) =>
+    api.delete('/notifications/device-tokens', {
+      params: { token },
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+    }),
 };
 
 export const mediaApi = {

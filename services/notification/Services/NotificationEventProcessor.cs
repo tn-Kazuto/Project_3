@@ -155,8 +155,7 @@ public sealed class NotificationEventProcessor(
     /// <summary>Fanout Pub/Sub Subscriber 1: Delivers in-app web notifications to all active paid subscribers.</summary>
     public async Task ProcessChefRecipeWebNotificationAsync(ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
     {
-        var json = System.Text.Encoding.UTF8.GetString(body.Span);
-        var message = Deserialize<ChefRecipePublishedEvent>(json);
+        var message = IntegrationEventSerializer.Deserialize<ChefRecipePublishedEvent>(body.Span);
         var now = DateTime.UtcNow;
         var eventKey = $"chef.recipe.published:{message.RecipeId}";
 
@@ -189,8 +188,7 @@ public sealed class NotificationEventProcessor(
     /// <summary>Fanout Pub/Sub Subscriber 2: Dispatches email alerts to all active paid subscribers.</summary>
     public async Task ProcessChefRecipeEmailNotificationAsync(ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
     {
-        var json = System.Text.Encoding.UTF8.GetString(body.Span);
-        var message = Deserialize<ChefRecipePublishedEvent>(json);
+        var message = IntegrationEventSerializer.Deserialize<ChefRecipePublishedEvent>(body.Span);
         var now = DateTime.UtcNow;
 
         var paidSubscriberEmails = await dbContext.Recipients.AsNoTracking()
@@ -213,7 +211,6 @@ public sealed class NotificationEventProcessor(
             message.RecipeId,
             message.Title,
             paidSubscriberEmails.Count);
-    }
     }
 
     private async Task ProcessRecipePublishedAsync(RecipePublishedEvent message, CancellationToken cancellationToken)

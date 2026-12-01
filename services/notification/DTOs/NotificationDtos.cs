@@ -18,3 +18,29 @@ public sealed class NotificationSummaryDto
     public int UnreadCount { get; init; }
     public IEnumerable<NotificationDto> RecentNotifications { get; init; } = [];
 }
+
+/// <summary>Request payload to bind an FCM device token to the authenticated user.</summary>
+public sealed class RegisterDeviceTokenRequest
+{
+    public string Token { get; init; } = string.Empty;
+    public string Platform { get; init; } = "WEB";
+}
+
+/// <summary>Request payload to unbind an FCM device token on logout.</summary>
+public sealed class UnregisterDeviceTokenRequest
+{
+    public string Token { get; init; } = string.Empty;
+}
+
+/// <summary>Public Firebase Web SDK settings served to the browser SPA.</summary>
+public sealed class FirebaseWebPushConfigDto
+{
+    public bool Enabled { get; init; }
+    public string ApiKey { get; init; } = string.Empty;
+    public string AuthDomain { get; init; } = string.Empty;
+    public string ProjectId { get; init; } = string.Empty;
+    public string StorageBucket { get; init; } = string.Empty;
+    public string MessagingSenderId { get; init; } = string.Empty;
+    public string AppId { get; init; } = string.Empty;
+    public string VapidKey { get; init; } = string.Empty;
+}
