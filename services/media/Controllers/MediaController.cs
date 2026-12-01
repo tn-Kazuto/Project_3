@@ -3,6 +3,7 @@ using System.Text.Json;
 using JamesThew.MediaService.Data;
 using JamesThew.MediaService.DTOs;
 using JamesThew.MediaService.Services;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.DTOs.Common;
 using JamesThew.Shared.Contracts.Events;
 using JamesThew.Shared.Contracts.Messaging;
@@ -14,7 +15,7 @@ namespace JamesThew.MediaService.Controllers;
 
 [ApiController]
 [Route("api/media")]
-[Authorize(Roles = "MEMBER,ADMIN")]
+[Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
 public sealed class MediaController(
     MediaDbContext dbContext,
     CloudinaryUploadProvider cloudinary) : ControllerBase

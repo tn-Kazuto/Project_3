@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using JamesThew.CatalogService.DTOs;
 using JamesThew.CatalogService.Services;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.DTOs.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -49,7 +50,7 @@ public sealed class RecipesController(RecipeCatalogService catalog) : Controller
             isFreeOnly, GetCurrentActor(), cancellationToken, includePreviews));
 
     [HttpGet("my-recipes")]
-    [Authorize(Roles = "MEMBER,ADMIN")]
+    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
     public async Task<IActionResult> GetMyRecipes(CancellationToken cancellationToken)
     {
         var userId = GetCurrentActor().UserId;
@@ -75,7 +76,7 @@ public sealed class RecipesController(RecipeCatalogService catalog) : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "MEMBER,ADMIN")]
+    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
     public async Task<IActionResult> Create([FromBody] CreateRecipeRequest request, CancellationToken cancellationToken)
     {
         var actor = GetCurrentActor();
@@ -87,7 +88,7 @@ public sealed class RecipesController(RecipeCatalogService catalog) : Controller
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "MEMBER,ADMIN")]
+    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] UpdateRecipeRequest request,
@@ -105,7 +106,7 @@ public sealed class RecipesController(RecipeCatalogService catalog) : Controller
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "MEMBER,ADMIN")]
+    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var actor = GetCurrentActor();

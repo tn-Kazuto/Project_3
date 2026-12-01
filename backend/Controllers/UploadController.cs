@@ -1,5 +1,6 @@
 using backend.DTOs;
 using backend.Services.Interfaces;
+using JamesThew.Shared.Contracts.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -86,10 +87,10 @@ namespace backend.Controllers
         }
 
         /// <summary>
-        /// Deletes an uploaded culinary image. Restricted to Admin and Members.
+        /// Deletes an uploaded culinary image. Restricted to Admin, Chef, and Members.
         /// </summary>
         [HttpDelete("{subfolder}/{fileName}")]
-        [Authorize(Roles = "ADMIN,MEMBER")]
+        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
         [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult DeleteImage(string subfolder, string fileName)

@@ -346,6 +346,25 @@ export const RegisterPage = () => {
                     </span>
                   </div>
 
+                  {/* Settlement & Gateway Transparency Note */}
+                  <div
+                    className="p-3 mb-4 small"
+                    style={{
+                      backgroundColor: '#ffffff',
+                      borderLeft: '3px solid var(--dp-color-accent)',
+                      color: 'var(--dp-color-ink-2)',
+                    }}
+                  >
+                    <strong className="text-dark d-block mb-1">
+                      Settlement Destination: Chef James Thew Culinary Atelier (Platform Merchant Treasury)
+                    </strong>
+                    <span>
+                      Simulated Sandbox Gateway (eProject Mode). In live operation, 100% of verified membership
+                      payments settle directly to the platform merchant account; only transaction receipts and
+                      the last 4 card digits are stored in the ledger.
+                    </span>
+                  </div>
+
                   <div className="row g-3">
                     <div className="col-12">
                       <label className="form-label small fw-semibold" htmlFor="pay-name">Cardholder Name *</label>

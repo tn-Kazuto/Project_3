@@ -119,6 +119,8 @@ export const authApi = {
 export const adminUsersApi = {
   getPaged: (params, signal) => api.get('/users/admin', { params, signal }),
   getRevenueStats: (signal) => api.get('/users/admin/revenue', { signal }),
+  updateRole: (userId, role) => api.put(`/users/admin/${userId}/role`, { role }),
+  createChef: (data) => api.post('/users/admin/chefs', data),
 };
 
 export const recipeApi = {

@@ -230,6 +230,35 @@ END;
                 }
             }
 
+            // Seed demo Chef account (idempotent) for Chef Recipe Studio and RBAC verification
+            var demoChef = await context.Users.FirstOrDefaultAsync(u => u.Email == "marco@jamesthew.com");
+            if (demoChef == null)
+            {
+                var chefPassword = string.IsNullOrWhiteSpace(demoMemberPassword)
+                    ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(48))
+                    : ValidateSeedPassword(demoMemberPassword, "Seed:DemoMemberPassword");
+                await context.Users.AddAsync(new User
+                {
+                    Username = "chef.marco",
+                    Email = "marco@jamesthew.com",
+                    FullName = "Chef Marco Bellini",
+                    Phone = "+1-555-0511",
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(chefPassword),
+                    Role = "CHEF",
+                    CreatedAt = DateTime.UtcNow.AddDays(-20),
+                    AvatarUrl = "https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=400&q=80",
+                    IsEmailVerified = true
+                });
+                await context.SaveChangesAsync();
+            }
+            else if (!string.IsNullOrWhiteSpace(demoMemberPassword) && !BCrypt.Net.BCrypt.Verify(demoMemberPassword, demoChef.PasswordHash))
+            {
+                ValidateSeedPassword(demoMemberPassword, "Seed:DemoMemberPassword");
+                demoChef.PasswordHash = BCrypt.Net.BCrypt.HashPassword(demoMemberPassword);
+                context.Users.Update(demoChef);
+                await context.SaveChangesAsync();
+            }
+
             // 2. Seed culinary categories
             if (!await context.Categories.AnyAsync())
             {

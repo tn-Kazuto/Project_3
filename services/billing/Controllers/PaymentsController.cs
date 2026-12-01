@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using JamesThew.BillingService.Services;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.DTOs.Billing;
 using JamesThew.Shared.Contracts.DTOs.Common;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,7 @@ namespace JamesThew.BillingService.Controllers;
 
 [ApiController]
 [Route("api/payments")]
-[Authorize(Roles = "MEMBER,ADMIN")]
+[Authorize(Roles = AppConstants.RoleGroups.AuthenticatedUsers)]
 public sealed class PaymentsController(BillingApplicationService billing) : ControllerBase
 {
     [HttpGet("me")]

@@ -73,5 +73,41 @@ namespace backend.DTOs
         [Required(ErrorMessage = "CVV is required.")]
         public string Cvv { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// Admin request to promote a Member to Chef or revert a Chef back to Member.
+    /// </summary>
+    public class UpdateUserRoleRequest
+    {
+        [Required(ErrorMessage = "Target role is required (CHEF or MEMBER).")]
+        public string Role { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// Admin request to provision a new contributing Chef account without requiring subscription checkout.
+    /// </summary>
+    public class CreateChefRequest
+    {
+        [Required(ErrorMessage = "Username is required.")]
+        [StringLength(50, MinimumLength = 3, ErrorMessage = "Username must be between 3 and 50 characters.")]
+        public string Username { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Full name is required.")]
+        [StringLength(100, ErrorMessage = "Full name cannot exceed 100 characters.")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email is required.")]
+        [EmailAddress(ErrorMessage = "Invalid email address format.")]
+        [StringLength(150)]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required.")]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters long.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Phone(ErrorMessage = "Invalid phone number format.")]
+        [StringLength(20)]
+        public string? Phone { get; set; }
+    }
 }
 

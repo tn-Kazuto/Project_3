@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 
-export const NavLinks = ({ isAdminPage, isAuthenticated, isAdmin, onNavClick }) => {
+export const NavLinks = ({ isAdminPage, isAuthenticated, isAdmin, isChef, onNavClick }) => {
   // When the user is Admin or on the Admin page, only display the Admin Dashboard link
   if (isAdmin || isAdminPage) {
     return (
@@ -31,11 +31,11 @@ export const NavLinks = ({ isAdminPage, isAuthenticated, isAdmin, onNavClick }) 
         </NavLink>
       </li>
 
-      {/* 3. My Recipes & Tips (Member only) */}
+      {/* 3. Chef Studio (Chef) or My Recipes & Tips (Member) */}
       {isAuthenticated && (
         <li className="nav-item">
-          <NavLink to="/my-recipes" className="nav-link" onClick={onNavClick}>
-            My Recipes & Tips
+          <NavLink to={isChef ? '/chef' : '/my-recipes'} className="nav-link" onClick={onNavClick}>
+            {isChef ? 'Chef Studio' : 'My Recipes & Tips'}
           </NavLink>
         </li>
       )}

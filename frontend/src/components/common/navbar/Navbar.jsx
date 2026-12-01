@@ -12,7 +12,7 @@ import { UserMenu } from './UserMenu';
  * - Streamlined Executive layout on Admin pages to prevent horizontal overflow and clutter
  */
 export const Navbar = () => {
-  const { user, token, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, token, isAuthenticated, isAdmin, isChef, logout } = useAuth();
   const [isNavCollapsed, setIsNavCollapsed] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
@@ -65,6 +65,7 @@ export const Navbar = () => {
             isAdminPage={isAdminPage}
             isAuthenticated={isAuthenticated}
             isAdmin={isAdmin}
+            isChef={isChef}
             onNavClick={handleNavClick}
           />
 
@@ -83,6 +84,7 @@ export const Navbar = () => {
                 user={user}
                 isAuthenticated={isAuthenticated}
                 isAdmin={isAdmin}
+                isChef={isChef}
                 onLogout={handleLogout}
                 onNavClick={handleNavClick}
               />

@@ -7,8 +7,31 @@ const formatDate = (value) => {
 };
 
 const getSubscriptionStatus = (account) => {
+  if (account.role === 'CHEF') return 'Chef Access (Complimentary)';
   if (account.role !== 'MEMBER') return 'Not applicable';
   return account.isSubscriptionActive ? 'Active' : 'Expired';
+};
+
+const RoleActionButton = ({ account, onRoleChange, updatingUserId }) => {
+  if (!onRoleChange || account.role === 'ADMIN') return null;
+  const targetRole = account.role === 'CHEF' ? 'MEMBER' : 'CHEF';
+  const isUpdating = updatingUserId === account.userId;
+
+  return (
+    <button
+      type="button"
+      className="btn btn-outline-dark btn-sm font-monospace"
+      style={{ borderRadius: 0, fontSize: '0.75rem' }}
+      disabled={isUpdating}
+      onClick={() => onRoleChange(account, targetRole)}
+    >
+      {isUpdating
+        ? 'Updating…'
+        : account.role === 'CHEF'
+          ? 'Set as Member'
+          : 'Promote to Chef'}
+    </button>
+  );
 };
 
 const MemberDetails = ({ account }) => (
@@ -27,7 +50,15 @@ const MemberDetails = ({ account }) => (
   </>
 );
 
-export const AdminMembersList = ({ accounts, page, pageSize, totalCount, onPageChange }) => {
+export const AdminMembersList = ({
+  accounts,
+  page,
+  pageSize,
+  totalCount,
+  onPageChange,
+  onRoleChange,
+  updatingUserId,
+}) => {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   return (
@@ -36,7 +67,15 @@ export const AdminMembersList = ({ accounts, page, pageSize, totalCount, onPageC
         <table className="table align-middle mb-0">
           <caption className="visually-hidden">Registered accounts and subscription status</caption>
           <thead>
-            <tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Registered</th><th scope="col">Expires</th></tr>
+            <tr>
+              <th scope="col">Account</th>
+              <th scope="col">Role</th>
+              <th scope="col">Plan</th>
+              <th scope="col">Status</th>
+              <th scope="col">Registered</th>
+              <th scope="col">Expires</th>
+              {onRoleChange && <th scope="col" className="text-end">Actions</th>}
+            </tr>
           </thead>
           <tbody>
             {accounts.map((account) => (
@@ -44,6 +83,11 @@ export const AdminMembersList = ({ accounts, page, pageSize, totalCount, onPageC
                 <td><strong>{account.fullName || account.username}</strong><br /><span className="small text-muted">{account.email}</span></td>
                 <td>{account.role}</td><td>{account.subscriptionPlan || '—'}</td><td>{getSubscriptionStatus(account)}</td>
                 <td>{formatDate(account.createdAt)}</td><td>{formatDate(account.subscriptionEnd)}</td>
+                {onRoleChange && (
+                  <td className="text-end">
+                    <RoleActionButton account={account} onRoleChange={onRoleChange} updatingUserId={updatingUserId} />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -55,6 +99,11 @@ export const AdminMembersList = ({ accounts, page, pageSize, totalCount, onPageC
             <h3 className="brand-font h5 mb-1">{account.fullName || account.username}</h3>
             <p className="small text-muted text-break mb-3">{account.email}</p>
             <MemberDetails account={account} />
+            {onRoleChange && account.role !== 'ADMIN' && (
+              <div className="mt-3 pt-2 border-top" style={{ borderColor: 'var(--dp-color-rule)' }}>
+                <RoleActionButton account={account} onRoleChange={onRoleChange} updatingUserId={updatingUserId} />
+              </div>
+            )}
           </article>
         ))}
       </div>

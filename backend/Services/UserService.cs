@@ -2,6 +2,7 @@ using backend.DTOs;
 using backend.Entities;
 using backend.Repositories;
 using backend.Services.EventBus;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.DTOs.Billing;
 using JamesThew.Shared.Contracts.Events;
 using Microsoft.EntityFrameworkCore;
@@ -248,11 +249,14 @@ namespace backend.Services
                 var now = DateTime.UtcNow;
                 if (statusTerm == "ACTIVE")
                 {
-                    query = query.Where(u => u.Role == "ADMIN" || (u.SubscriptionEnd.HasValue && u.SubscriptionEnd.Value > now));
+                    query = query.Where(u =>
+                        u.Role == AppConstants.Roles.Admin ||
+                        u.Role == AppConstants.Roles.Chef ||
+                        (u.SubscriptionEnd.HasValue && u.SubscriptionEnd.Value > now));
                 }
                 else if (statusTerm == "EXPIRED")
                 {
-                    query = query.Where(u => u.Role == "MEMBER" && (!u.SubscriptionEnd.HasValue || u.SubscriptionEnd.Value <= now));
+                    query = query.Where(u => u.Role == AppConstants.Roles.Member && (!u.SubscriptionEnd.HasValue || u.SubscriptionEnd.Value <= now));
                 }
             }
 
@@ -279,43 +283,146 @@ namespace backend.Services
             return ApiResponse<JamesThew.Shared.Contracts.DTOs.Common.PagedResult<UserDto>>.Ok(pagedResult);
         }
 
+        public async Task<ApiResponse<UserDto>> UpdateUserRoleAsync(
+            int targetUserId,
+            int actingAdminId,
+            UpdateUserRoleRequest request)
+        {
+            var normalizedRole = request.Role.Trim().ToUpperInvariant();
+            if (normalizedRole != AppConstants.Roles.Chef && normalizedRole != AppConstants.Roles.Member)
+            {
+                return ApiResponse<UserDto>.Fail("Invalid target role. Only CHEF or MEMBER roles may be assigned.");
+            }
+
+            if (targetUserId == actingAdminId)
+            {
+                return ApiResponse<UserDto>.Fail("FORBIDDEN: Administrators cannot modify their own role.");
+            }
+
+            var userRepo = _uow.Repository<User>();
+            var user = await userRepo.GetByIdAsync(targetUserId);
+            if (user == null)
+            {
+                return ApiResponse<UserDto>.Fail("User account not found.");
+            }
+
+            if (string.Equals(user.Role, AppConstants.Roles.Admin, StringComparison.OrdinalIgnoreCase))
+            {
+                return ApiResponse<UserDto>.Fail("FORBIDDEN: Administrator accounts cannot be reassigned.");
+            }
+
+            user.Role = normalizedRole;
+            userRepo.Update(user);
+            await _uow.SaveChangesAsync();
+
+            return ApiResponse<UserDto>.Ok(MapToDto(user), $"User role updated to {normalizedRole}.");
+        }
+
+        public async Task<ApiResponse<UserDto>> CreateChefAsync(CreateChefRequest request)
+        {
+            var userRepo = _uow.Repository<User>();
+            var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+            var normalizedUsername = request.Username.Trim();
+
+            if (await userRepo.AnyAsync(u => u.Email.ToLower() == normalizedEmail))
+            {
+                return ApiResponse<UserDto>.Fail("An account with this email address already exists.");
+            }
+
+            if (await userRepo.AnyAsync(u => u.Username.ToLower() == normalizedUsername.ToLower()))
+            {
+                return ApiResponse<UserDto>.Fail("Username is already taken. Please choose another.");
+            }
+
+            var chef = new User
+            {
+                Username = normalizedUsername,
+                Email = normalizedEmail,
+                FullName = request.FullName.Trim(),
+                Phone = request.Phone?.Trim(),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+                Role = AppConstants.Roles.Chef,
+                IsEmailVerified = true,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await userRepo.AddAsync(chef);
+            await _uow.SaveChangesAsync();
+
+            return ApiResponse<UserDto>.Ok(MapToDto(chef), "Chef account provisioned successfully.");
+        }
+
         public async Task<ApiResponse<RevenueStatsDto>> GetRevenueStatsAsync()
         {
-            var paymentRepo = _uow.Repository<Payment>();
             var userRepo = _uow.Repository<User>();
-
-            var payments = await paymentRepo.QueryReadOnly()
-                .Where(p => p.Status == "COMPLETED" || p.Status == "SUCCESS")
-                .ToListAsync();
-
-            var totalRevenue = payments.Sum(p => p.Amount);
-
-            var monthlyPayments = payments.Where(p =>
-                string.Equals(p.PlanType, "MONTHLY", StringComparison.OrdinalIgnoreCase)).ToList();
-            var yearlyPayments = payments.Where(p =>
-                string.Equals(p.PlanType, "YEARLY", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(p.PlanType, "ANNUAL", StringComparison.OrdinalIgnoreCase)).ToList();
-
-            var monthlyRevenue = monthlyPayments.Sum(p => p.Amount);
-            var yearlyRevenue = yearlyPayments.Sum(p => p.Amount);
-
-            var users = await userRepo.QueryReadOnly()
-                .Where(u => u.Role == "MEMBER")
+            var members = await userRepo.QueryReadOnly()
+                .Where(u => u.Role == AppConstants.Roles.Member)
                 .ToListAsync();
 
             var now = DateTime.UtcNow;
-            var activeSubscribers = users.Count(u => u.SubscriptionEnd.HasValue && u.SubscriptionEnd.Value > now);
-            var expiredSubscribers = users.Count(u => !u.SubscriptionEnd.HasValue || u.SubscriptionEnd.Value <= now);
-            var totalMembers = users.Count;
+            var activeSubscribers = members.Count(u => u.SubscriptionEnd.HasValue && u.SubscriptionEnd.Value > now);
+            var expiredSubscribers = members.Count(u => !u.SubscriptionEnd.HasValue || u.SubscriptionEnd.Value <= now);
+            var totalMembers = members.Count;
 
-            var recentPayments = await paymentRepo.QueryReadOnly()
-                .Where(p => p.Status == "COMPLETED" || p.Status == "SUCCESS")
+            List<PaymentTransactionDto> completedTransactions;
+            var gatewayMode = "SIMULATED_SANDBOX";
+
+            if (_billingServiceClient.IsEnabled)
+            {
+                try
+                {
+                    var remotePayments = await _billingServiceClient.GetAllPaymentsAsync();
+                    var usersById = await userRepo.QueryReadOnly()
+                        .ToDictionaryAsync(u => u.UserId);
+
+                    gatewayMode = "MICROSERVICES_SIMULATED_SANDBOX";
+                    var completedRemote = remotePayments
+                        .Where(p => string.Equals(p.Status, "COMPLETED", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(p.Status, "SUCCESS", StringComparison.OrdinalIgnoreCase))
+                        .OrderByDescending(p => p.PaymentDateUtc)
+                        .ToList();
+
+                    var usedIds = new HashSet<int>();
+                    completedTransactions = completedRemote.Select((p, idx) =>
+                    {
+                        usersById.TryGetValue(p.UserId, out var owner);
+                        var displayId = p.LegacySourcePaymentId ?? (10000 + idx + 1);
+                        while (!usedIds.Add(displayId))
+                        {
+                            displayId++;
+                        }
+
+                        return new PaymentTransactionDto
+                        {
+                            PaymentId = displayId,
+                            UserId = p.UserId,
+                            UserName = owner?.Username ?? $"Member #{p.UserId}",
+                            FullName = owner?.FullName ?? $"Member #{p.UserId}",
+                            Email = owner?.Email ?? string.Empty,
+                            PlanType = NormalizePlanType(p.PlanType),
+                            Amount = p.Amount,
+                            PaymentDate = p.PaymentDateUtc,
+                            Status = p.Status
+                        };
+                    }).ToList();
+
+                    return ApiResponse<RevenueStatsDto>.Ok(BuildRevenueStatsDto(
+                        completedTransactions, activeSubscribers, expiredSubscribers, totalMembers, gatewayMode));
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogWarning(ex, "Falling back to local Payments ledger while aggregating revenue stats.");
+                }
+            }
+
+            var paymentRepo = _uow.Repository<Payment>();
+            var payments = await paymentRepo.QueryReadOnly()
                 .Include(p => p.User)
+                .Where(p => p.Status == "COMPLETED" || p.Status == "SUCCESS")
                 .OrderByDescending(p => p.PaymentDate)
-                .Take(20)
                 .ToListAsync();
 
-            var recentTransactionDtos = recentPayments.Select(p => new PaymentTransactionDto
+            completedTransactions = payments.Select(p => new PaymentTransactionDto
             {
                 PaymentId = p.PaymentId,
                 UserId = p.UserId,
@@ -328,21 +435,34 @@ namespace backend.Services
                 Status = p.Status
             }).ToList();
 
-            var dto = new RevenueStatsDto
+            return ApiResponse<RevenueStatsDto>.Ok(BuildRevenueStatsDto(
+                completedTransactions, activeSubscribers, expiredSubscribers, totalMembers, gatewayMode));
+        }
+
+        private static RevenueStatsDto BuildRevenueStatsDto(
+            List<PaymentTransactionDto> completedTransactions,
+            int activeSubscribers,
+            int expiredSubscribers,
+            int totalMembers,
+            string gatewayMode)
+        {
+            var monthlyPayments = completedTransactions.Where(p => p.PlanType == "MONTHLY").ToList();
+            var yearlyPayments = completedTransactions.Where(p => p.PlanType == "YEARLY").ToList();
+
+            return new RevenueStatsDto
             {
-                TotalRevenue = totalRevenue,
-                MonthlyRevenue = monthlyRevenue,
-                YearlyRevenue = yearlyRevenue,
-                TotalTransactions = payments.Count,
+                TotalRevenue = completedTransactions.Sum(p => p.Amount),
+                MonthlyRevenue = monthlyPayments.Sum(p => p.Amount),
+                YearlyRevenue = yearlyPayments.Sum(p => p.Amount),
+                TotalTransactions = completedTransactions.Count,
                 MonthlyTransactionsCount = monthlyPayments.Count,
                 YearlyTransactionsCount = yearlyPayments.Count,
                 ActiveSubscribersCount = activeSubscribers,
                 ExpiredSubscribersCount = expiredSubscribers,
                 TotalMembersCount = totalMembers,
-                RecentTransactions = recentTransactionDtos
+                PaymentGatewayMode = gatewayMode,
+                RecentTransactions = completedTransactions.Take(20).ToList()
             };
-
-            return ApiResponse<RevenueStatsDto>.Ok(dto);
         }
 
         private static string NormalizePlanType(string? planType)
@@ -355,7 +475,8 @@ namespace backend.Services
 
         private static UserDto MapToDto(User user)
         {
-            bool isActiveSubscription = user.Role == "ADMIN" ||
+            bool isActiveSubscription = user.Role == AppConstants.Roles.Admin ||
+                user.Role == AppConstants.Roles.Chef ||
                 (user.SubscriptionEnd.HasValue && user.SubscriptionEnd.Value > DateTime.UtcNow);
 
             return new UserDto

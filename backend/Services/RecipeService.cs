@@ -126,7 +126,7 @@ namespace backend.Services
         {
             if (currentUserId == null) return false;
             var normalizedRole = userRole?.Trim().ToUpperInvariant();
-            if (normalizedRole == AppConstants.Roles.Admin) return true;
+            if (normalizedRole == AppConstants.Roles.Admin || normalizedRole == AppConstants.Roles.Chef) return true;
             if (normalizedRole == AppConstants.Roles.Member)
             {
                 var currentUser = await _uow.Repository<User>().GetByIdAsync(currentUserId.Value);
@@ -148,7 +148,7 @@ namespace backend.Services
                 return ApiResponse<RecipeDto>.Fail("Recipe not found.");
             }
 
-            // Content gatekeeping: If recipe is premium and user is not logged in, return a sanitized 30% preview
+            // Content gatekeeping: If recipe is premium and user is not logged in, return a sanitized preview
             if (!recipe.IsFree && currentUserId == null)
             {
                 return ApiResponse<RecipeDto>.Ok(
@@ -156,11 +156,11 @@ namespace backend.Services
                     "PREVIEW: Viewing complimentary 30% access of exclusive recipe.");
             }
 
-            // Membership subscription validity check:
+            // Membership subscription validity check (Admin and Chef bypass paid pass checks):
             if (!recipe.IsFree && currentUserId != null)
             {
                 var normalizedRole = userRole?.Trim().ToUpperInvariant();
-                if (normalizedRole == AppConstants.Roles.Member)
+                if (normalizedRole != AppConstants.Roles.Admin && normalizedRole != AppConstants.Roles.Chef)
                 {
                     var user = await _uow.Repository<User>().GetByIdAsync(currentUserId.Value);
                     var subscriptionEnd = user?.SubscriptionEnd;
@@ -199,8 +199,10 @@ namespace backend.Services
                 return ApiResponse<RecipeDto>.Fail("Selected category does not exist.");
             }
 
-            // Admin can freely toggle IsFree; Members' posts default to members-only (IsFree = false)
-            bool isFree = userRole == AppConstants.Roles.Admin ? request.IsFree : false;
+            var isAdmin = string.Equals(userRole?.Trim(), AppConstants.Roles.Admin, StringComparison.OrdinalIgnoreCase);
+
+            // Admin can freely toggle IsFree; Chef and Member submissions default to members-only (IsFree = false)
+            bool isFree = isAdmin ? request.IsFree : false;
 
             var recipe = new Recipe
             {
@@ -261,8 +263,10 @@ namespace backend.Services
                 return ApiResponse<RecipeDto>.Fail("Recipe not found.");
             }
 
-            // Ownership check: Members can only edit their own recipes; Admin can moderate any recipe
-            if (userRole != AppConstants.Roles.Admin && recipe.AuthorId != currentUserId)
+            var isAdmin = string.Equals(userRole?.Trim(), AppConstants.Roles.Admin, StringComparison.OrdinalIgnoreCase);
+
+            // Ownership check: Chefs and Members can only edit their own recipes; Admin can moderate any recipe
+            if (!isAdmin && recipe.AuthorId != currentUserId)
             {
                 return ApiResponse<RecipeDto>.Fail(
                     "FORBIDDEN: You do not have permission to update recipes authored by another user.");
@@ -286,7 +290,7 @@ namespace backend.Services
             recipe.UpdatedAt = DateTime.UtcNow;
 
             // Only Admin can adjust the IsFree flag
-            if (userRole == AppConstants.Roles.Admin)
+            if (isAdmin)
             {
                 recipe.IsFree = request.IsFree;
             }
@@ -305,8 +309,10 @@ namespace backend.Services
                 return ApiResponse.Fail("Recipe not found.");
             }
 
-            // Ownership check: Members can only delete their own recipes; Admin can moderate/delete any recipe
-            if (userRole != AppConstants.Roles.Admin && recipe.AuthorId != currentUserId)
+            var isAdmin = string.Equals(userRole?.Trim(), AppConstants.Roles.Admin, StringComparison.OrdinalIgnoreCase);
+
+            // Ownership check: Chefs and Members can only delete their own recipes; Admin can moderate/delete any recipe
+            if (!isAdmin && recipe.AuthorId != currentUserId)
             {
                 return ApiResponse.Fail(
                     "FORBIDDEN: You do not have permission to delete recipes authored by another user.");

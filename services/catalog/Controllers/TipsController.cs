@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using JamesThew.CatalogService.DTOs;
 using JamesThew.CatalogService.Services;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.DTOs.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,7 +44,7 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
         Ok(await catalog.GetPagedAsync(page, pageSize, search, GetCurrentActor(), cancellationToken, isFreeOnly, includePreviews));
 
     [HttpGet("my-tips")]
-    [Authorize(Roles = "MEMBER,ADMIN")]
+    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
     public async Task<IActionResult> GetMyTips(CancellationToken cancellationToken)
     {
         var userId = GetCurrentActor().UserId;
@@ -69,7 +70,7 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "MEMBER,ADMIN")]
+    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
     public async Task<IActionResult> Create([FromBody] CreateTipRequest request, CancellationToken cancellationToken)
     {
         var actor = GetCurrentActor();
@@ -81,7 +82,7 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "MEMBER,ADMIN")]
+    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] UpdateTipRequest request,
@@ -99,7 +100,7 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "MEMBER,ADMIN")]
+    [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var actor = GetCurrentActor();

@@ -16,7 +16,7 @@ public sealed class CatalogEntitlementService(
 
     public async Task<SubscriptionAccess> GetAccessAsync(CatalogActor actor, CancellationToken cancellationToken)
     {
-        if (actor.IsAdmin) return SubscriptionAccess.Active;
+        if (actor.IsAdmin || actor.IsChef) return SubscriptionAccess.Active;
         if (!actor.IsMember || actor.UserId is null) return SubscriptionAccess.Inactive;
 
         var userId = actor.UserId.Value;

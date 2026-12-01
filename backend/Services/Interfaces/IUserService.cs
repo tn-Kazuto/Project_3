@@ -17,6 +17,8 @@ namespace backend.Services
             string? search,
             string? role,
             string? subscriptionStatus);
+        Task<ApiResponse<UserDto>> UpdateUserRoleAsync(int targetUserId, int actingAdminId, UpdateUserRoleRequest request);
+        Task<ApiResponse<UserDto>> CreateChefAsync(CreateChefRequest request);
         Task<ApiResponse<RevenueStatsDto>> GetRevenueStatsAsync();
     }
 }

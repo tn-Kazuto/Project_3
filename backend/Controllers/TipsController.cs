@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using backend.DTOs;
 using backend.Services;
+using JamesThew.Shared.Contracts.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -106,7 +107,7 @@ namespace backend.Controllers
         /// Retrieves all tips authored by the logged-in user.
         /// </summary>
         [HttpGet("my-tips")]
-        [Authorize(Roles = "MEMBER,ADMIN")]
+        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
         [ProducesResponseType(typeof(ApiResponse<IEnumerable<TipDto>>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetMyTips()
@@ -122,10 +123,10 @@ namespace backend.Controllers
         }
 
         /// <summary>
-        /// Publishes a new tip. Requires Member or Admin role.
+        /// Publishes a new tip. Requires Member, Chef, or Admin role.
         /// </summary>
         [HttpPost]
-        [Authorize(Roles = "MEMBER,ADMIN")]
+        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
         [ProducesResponseType(typeof(ApiResponse<TipDto>), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -157,10 +158,10 @@ namespace backend.Controllers
 
         /// <summary>
         /// Updates an existing cooking tip.
-        /// Ownership Authorization: Only the author can update their own tip.
+        /// Ownership Authorization: Only the author (or Admin) can update this tip.
         /// </summary>
         [HttpPut("{id:int}")]
-        [Authorize(Roles = "MEMBER,ADMIN")]
+        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
         [ProducesResponseType(typeof(ApiResponse<TipDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -197,10 +198,10 @@ namespace backend.Controllers
 
         /// <summary>
         /// Deletes an existing cooking tip.
-        /// Ownership Authorization: Only the author can delete their own tip.
+        /// Ownership Authorization: Only the author (or Admin) can delete this tip.
         /// </summary>
         [HttpDelete("{id:int}")]
-        [Authorize(Roles = "MEMBER,ADMIN")]
+        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
         [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

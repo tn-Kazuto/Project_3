@@ -157,6 +157,20 @@ public sealed class BillingApplicationService(
                 payment.Status))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<InternalBillingPaymentDto>> GetAllPaymentsAsync(
+        CancellationToken cancellationToken) =>
+        await dbContext.Payments.AsNoTracking()
+            .OrderByDescending(payment => payment.PaymentDateUtc)
+            .Select(payment => new InternalBillingPaymentDto(
+                payment.PaymentId,
+                payment.UserId,
+                payment.PlanType,
+                payment.Amount,
+                payment.PaymentDateUtc,
+                payment.Status,
+                payment.LegacySourcePaymentId))
+            .ToListAsync(cancellationToken);
+
     public async Task ImportLegacyDataAsync(
         LegacyBillingDbContext legacyDbContext,
         CancellationToken cancellationToken)

@@ -5,7 +5,7 @@ namespace backend.Entities
 {
     /// <summary>
     /// Represents a registered user of the James Thew Cooking Website.
-    /// Users can be either Admins (site managers) or Members (subscribers).
+    /// Users can be Admins (site managers), Chefs (contributing culinary creators), or Members (subscribers).
     /// Members must have an active subscription to access premium content.
     /// </summary>
     public class User
@@ -40,7 +40,7 @@ namespace backend.Entities
 
         /// <summary>
         /// User role controlling access level.
-        /// Valid values: "ADMIN" (full site management) or "MEMBER" (subscriber).
+        /// Valid values: "ADMIN" (full site management), "CHEF" (contributing chef), or "MEMBER" (subscriber).
         /// </summary>
         [Required]
         [MaxLength(10)]

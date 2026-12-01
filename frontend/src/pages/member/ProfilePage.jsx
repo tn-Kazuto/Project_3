@@ -354,30 +354,30 @@ export const ProfilePage = () => {
             >
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <span className="roman-numeral" style={{ color: 'var(--dp-color-accent)', fontSize: '0.72rem' }}>
-                  MEMBERSHIP PASS
+                  {profile.role === 'CHEF' ? 'CHEF STUDIO ACCESS' : 'MEMBERSHIP PASS'}
                 </span>
                 <span
                   className={`badge font-monospace`}
                   style={{
-                    backgroundColor: profile.isSubscriptionActive ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)',
-                    color: profile.isSubscriptionActive ? '#4ade80' : '#f87171',
-                    border: `1px solid ${profile.isSubscriptionActive ? '#4ade80' : '#f87171'}`,
+                    backgroundColor: (profile.isSubscriptionActive || profile.role === 'CHEF') ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)',
+                    color: (profile.isSubscriptionActive || profile.role === 'CHEF') ? '#4ade80' : '#f87171',
+                    border: `1px solid ${(profile.isSubscriptionActive || profile.role === 'CHEF') ? '#4ade80' : '#f87171'}`,
                     borderRadius: 0,
                     fontSize: '0.65rem',
                     letterSpacing: '0.1em',
                   }}
                 >
-                  {profile.isSubscriptionActive ? '● ACTIVE' : '● EXPIRED'}
+                  {(profile.isSubscriptionActive || profile.role === 'CHEF') ? '● ACTIVE' : '● EXPIRED'}
                 </span>
               </div>
 
               {/* Plan name */}
               <div className="mb-1">
                 <span className="text-white fw-bold" style={{ fontSize: '1.05rem', fontFamily: 'var(--dp-font-brand)' }}>
-                  {planLabel(profile.subscriptionPlan)}
+                  {profile.role === 'CHEF' ? 'Contributing Chef Pass' : planLabel(profile.subscriptionPlan)}
                 </span>
                 <span className="font-monospace ms-2" style={{ color: 'var(--dp-color-accent)', fontSize: '0.78rem' }}>
-                  {planPrice(profile.subscriptionPlan)}
+                  {profile.role === 'CHEF' ? 'Complimentary' : planPrice(profile.subscriptionPlan)}
                 </span>
               </div>
 
@@ -422,7 +422,7 @@ export const ProfilePage = () => {
                 </div>
               )}
 
-              {profile.role !== 'ADMIN' && (
+              {profile.role !== 'ADMIN' && profile.role !== 'CHEF' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -800,6 +800,18 @@ export const ProfilePage = () => {
                       required
                     />
                   </div>
+                </div>
+
+                <div
+                  className="p-2 mb-3 small font-monospace"
+                  style={{
+                    backgroundColor: 'rgba(182,147,85,0.08)',
+                    borderLeft: '2px solid var(--dp-color-accent)',
+                    color: 'var(--dp-color-on-field-2)',
+                    fontSize: '0.74rem',
+                  }}
+                >
+                  Settlement: Chef James Thew Culinary Atelier · Simulated Sandbox Gateway (ledger &amp; last 4 digits only).
                 </div>
 
                 {/* Actions */}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export const UserMenu = ({ user, isAuthenticated, isAdmin, onLogout, onNavClick }) => {
+export const UserMenu = ({ user, isAuthenticated, isAdmin, isChef, onLogout, onNavClick }) => {
   if (!isAuthenticated) {
     return (
       <div className="d-flex align-items-center gap-2">
@@ -48,6 +48,10 @@ export const UserMenu = ({ user, isAuthenticated, isAdmin, onLogout, onNavClick 
         {isAdmin ? (
           <span className="badge badge-luxury-admin">
             ADMIN
+          </span>
+        ) : isChef ? (
+          <span className="badge badge-luxury-gold">
+            CHEF
           </span>
         ) : (
           <span className="badge badge-luxury-gold">

@@ -239,7 +239,7 @@ public sealed class TipCatalogService(
     }
 
     private async Task<bool> HasFullPremiumAccessAsync(CatalogActor actor, CancellationToken cancellationToken) =>
-        actor.IsAdmin || (actor.IsMember &&
+        actor.IsAdmin || actor.IsChef || (actor.IsMember &&
             await GetPremiumAccessAsync(actor, cancellationToken) == SubscriptionAccess.Active);
 
     private Task<SubscriptionAccess> GetPremiumAccessAsync(CatalogActor actor, CancellationToken cancellationToken) =>
