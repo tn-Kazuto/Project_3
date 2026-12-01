@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { notificationApi } from '../../../services/api';
 
 /**
@@ -257,12 +258,9 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
         onClick={handleToggleNotifDropdown}
         aria-label="Notifications"
         aria-expanded={showNotifDropdown}
-        title="In-App Notifications"
-        style={{ width: 'auto', minWidth: '42px', padding: '0.35rem 0.65rem' }}
+        title="Notifications"
       >
-        <span className="font-monospace fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.08em' }}>
-          NOTICES
-        </span>
+        <Bell size={18} className="luxury-gold-icon" aria-hidden="true" />
         {unreadCount > 0 && (
           <span
             className="luxury-notif-badge position-absolute top-0 start-100 translate-middle"
