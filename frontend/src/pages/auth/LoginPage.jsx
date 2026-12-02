@@ -203,7 +203,7 @@ export const LoginPage = () => {
                       style={{ right: 12, background: 'none', border: 'none', color: 'var(--dp-color-ink-2)' }}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      {showPassword ? <Eye size={16} /> : <EyeOff size={16} />}
                     </button>
                   </div>
                 </div>

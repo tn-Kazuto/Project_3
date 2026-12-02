@@ -6,7 +6,8 @@
 /* Bind token aliases 'Luxury Garamond' and 'Luxury Sans' */
 @font-face {
   font-family: 'Luxury Garamond';
-  src: local('EB Garamond'), local('EBGaramond-Regular');
+  src: local('Cormorant Garamond'), local('CormorantGaramond-Regular'),
+       local('EB Garamond'), local('EBGaramond-Regular');
 }
 
 @font-face {
@@ -72,7 +73,7 @@
   --dp-color-status-low-veil: rgba(239, 68, 68, 0.15);
 
   /* Typography */
-  --dp-typography-serif: "Luxury Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
+  --dp-typography-serif: "Cormorant Garamond", "Cormorant", "Luxury Garamond", "EB Garamond", Georgia, serif;
   --dp-typography-sans: "Luxury Sans", "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --dp-typography-body: 1rem;
   --dp-typography-leading: 1.55;

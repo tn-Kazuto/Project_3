@@ -31,15 +31,23 @@ h1, h2, h3, h4, h5, h6,
 .brand-font,
 .display-1, .display-2, .display-3, .display-4, .display-5, .display-6 {
   font-family: var(--dp-typography-serif);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--dp-color-ink);
-  letter-spacing: -0.015em;
+  letter-spacing: 0.01em;
   overflow-wrap: break-word;
   min-width: 0;
 }
 
-h1, .display-4, .display-5, .display-6 {
-  line-height: 1.05;
+/* Large display titles — Capella-style: light weight, wide tracking */
+.display-1, .display-2, .display-3 {
+  font-weight: 300;
+  letter-spacing: 0.04em;
+}
+
+.display-4, .display-5, .display-6 {
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  line-height: 1.08;
 }
 
 p {

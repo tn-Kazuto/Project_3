@@ -180,7 +180,7 @@ export const RegisterPage = () => {
                         className="btn p-0 position-absolute top-50 translate-middle-y d-flex align-items-center justify-content-center"
                         style={{ right: 10, background: 'none', border: 'none', color: 'var(--dp-color-ink-2)' }}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        {showPassword ? <Eye size={15} /> : <EyeOff size={15} />}
                       </button>
                     </div>
                   </div>
@@ -203,7 +203,7 @@ export const RegisterPage = () => {
                         className="btn p-0 position-absolute top-50 translate-middle-y d-flex align-items-center justify-content-center"
                         style={{ right: 10, background: 'none', border: 'none', color: 'var(--dp-color-ink-2)' }}
                         aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}>
-                        {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        {showConfirmPassword ? <Eye size={15} /> : <EyeOff size={15} />}
                       </button>
                     </div>
                     {formData.confirmPassword && (

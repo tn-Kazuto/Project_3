@@ -19,7 +19,7 @@ export const RecipeHeroPanel = ({ recipe, isPreview, returnTo }) => {
     || Boolean(recipe.videoUrl)
   );
 
-  return (
+  const headerContent = (
     <>
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div className="d-flex flex-wrap align-items-center gap-2">
@@ -67,7 +67,7 @@ export const RecipeHeroPanel = ({ recipe, isPreview, returnTo }) => {
 
       {isPreview && (
         <div
-          className="p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2"
+          className="p-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2"
           role="status"
           style={{ backgroundColor: 'var(--dp-color-ground-2)', borderLeft: '3px solid var(--dp-color-accent)' }}
         >
@@ -87,7 +87,7 @@ export const RecipeHeroPanel = ({ recipe, isPreview, returnTo }) => {
       )}
 
       <div
-        className="d-flex flex-wrap align-items-center gap-3 py-2 px-3 mb-4 small"
+        className="d-flex flex-wrap align-items-center gap-3 py-2 px-3 small"
         style={{ backgroundColor: 'var(--dp-color-ground-2)', border: '1px solid var(--dp-color-panel-line)' }}
       >
         <div>
@@ -112,23 +112,38 @@ export const RecipeHeroPanel = ({ recipe, isPreview, returnTo }) => {
           <strong className="text-dark font-monospace">{recipe.authorName || 'Chef James Thew'}</strong>
         </div>
       </div>
+    </>
+  );
 
-      {(!recipe.videoUrl || isPreview) && (
-        <PreviewRecipeImage
-          src={recipe.imageUrl || FALLBACK_RECIPE_IMAGE}
-          alt={recipe.title}
-          fallbackSrc={CULINARY_SVG_PLACEHOLDER}
-          blurred={isPreview}
-          actionHref={isPreview ? '/register' : null}
-          actionState={isPreview
-            ? { from: returnTo, message: 'Register for a membership ($10/mo or $100/yr) to unlock complete recipes and masterclass videos.' }
-            : undefined}
-          actionLabel="Want to Continue? Register to Unlock →"
-          containerClassName="mb-4"
-          containerStyle={{ maxHeight: '440px', border: '1px solid var(--dp-color-panel-line)', backgroundColor: 'var(--dp-color-ground-2)' }}
-          imgClassName="w-100"
-          imgStyle={{ maxHeight: '440px' }}
-        />
+  return (
+    <>
+      {(!recipe.videoUrl || isPreview) ? (
+        <div className="row g-4 align-items-center mb-4">
+          <div className="col-lg-4">
+            <PreviewRecipeImage
+              src={recipe.imageUrl || FALLBACK_RECIPE_IMAGE}
+              alt={recipe.title}
+              fallbackSrc={CULINARY_SVG_PLACEHOLDER}
+              blurred={isPreview}
+              actionHref={isPreview ? '/register' : null}
+              actionState={isPreview
+                ? { from: returnTo, message: 'Register for a membership ($10/mo or $100/yr) to unlock complete recipes and masterclass videos.' }
+                : undefined}
+              actionLabel="Want to Continue? Register to Unlock →"
+              containerClassName="w-100"
+              containerStyle={{ aspectRatio: '4 / 3', border: '1px solid var(--dp-color-panel-line)', backgroundColor: 'var(--dp-color-ground-2)' }}
+              imgClassName="w-100 h-100"
+              imgStyle={{ objectFit: 'cover', objectPosition: 'center' }}
+            />
+          </div>
+          <div className="col-lg-8">
+            {headerContent}
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4">
+          {headerContent}
+        </div>
       )}
 
       {!isPreview && recipe.videoUrl && <RecipeVideoPlayer recipe={recipe} />}
