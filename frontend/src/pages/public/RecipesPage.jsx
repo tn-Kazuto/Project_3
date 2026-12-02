@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { recipeApi, tipApi, categoryApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { CulinarySkeleton } from '../../components/common/CulinarySkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { PageBanner } from '../../components/common/PageBanner';
 import { PreviewGateCard } from '../../components/common/PreviewGateCard';
-import { PreviewRecipeImage } from '../../components/common/PreviewRecipeImage';
+import { RecipeCard } from '../../components/common/RecipeCard';
 import { AtelierDropdown } from '../../components/common/AtelierDropdown';
 import { splitHalfText } from '../../utils/contentPreview';
-
-const FALLBACK_RECIPE_IMAGE = 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1200&q=80';
-const CULINARY_SVG_PLACEHOLDER = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" fill="none"><rect width="800" height="450" fill="%23242320"/><rect x="30" y="30" width="740" height="390" stroke="%23c5a880" stroke-width="1.5" stroke-dasharray="6 4" fill="none"/><circle cx="400" cy="180" r="44" stroke="%23c5a880" stroke-width="2" fill="%231a1918"/><path d="M380 185C380 170 390 160 400 160C410 160 420 170 420 185H380Z" fill="%23c5a880"/><rect x="375" y="187" width="50" height="4" rx="2" fill="%23c5a880"/><circle cx="400" cy="154" r="4" fill="%23c5a880"/><text x="400" y="270" text-anchor="middle" fill="%23fcfbf7" font-family="serif" font-size="20" letter-spacing="3">CHEF JAMES THEW</text><text x="400" y="300" text-anchor="middle" fill="%23c5a880" font-family="monospace" font-size="12" letter-spacing="4">5-STAR CULINARY ATELIER</text></svg>`;
+import { FALLBACK_RECIPE_IMAGE } from './home/homeData';
 
 const ACCESS_TIER_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -284,7 +282,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
         </div>
 
         {/* Tab Switcher: Recipes vs Tips */}
-        <div className="d-flex gap-2 mt-3 mt-md-0 border p-1" style={{ borderColor: 'var(--dp-color-rule)', backgroundColor: '#ffffff' }}>
+        <div className="d-flex gap-2 mt-3 mt-md-0 border p-1" style={{ borderColor: 'var(--dp-color-rule)', backgroundColor: 'var(--dp-color-surface)' }}>
           <button
             type="button"
             className="btn btn-sm px-4 py-2"
@@ -325,7 +323,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
         {/* Top row: Search + Dropdowns + Count */}
         <div
           className="d-flex align-items-center gap-0"
-          style={{ backgroundColor: '#ffffff', borderBottom: '1px solid var(--dp-color-rule)' }}
+          style={{ backgroundColor: 'var(--dp-color-surface)', borderBottom: '1px solid var(--dp-color-rule)' }}
         >
           {/* Search */}
           <div className="position-relative" style={{ flex: '1 1 240px' }}>
@@ -438,113 +436,34 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
       {loading ? (
         <CulinarySkeleton count={6} />
       ) : loadError ? (
-        <div className="p-4 border text-center" role="alert" style={{ borderColor: 'var(--dp-color-rule)', backgroundColor: '#ffffff' }}>
+        <div className="p-4 border text-center" role="alert" style={{ borderColor: 'var(--dp-color-rule)', backgroundColor: 'var(--dp-color-surface)' }}>
           <h2 className="brand-font h3">The recipes are temporarily unavailable</h2>
           <p className="small text-muted">{loadError}</p>
           <button type="button" className="btn btn-primary" onClick={() => setRetryKey((value) => value + 1)}>Try again</button>
         </div>
       ) : activeTab === 'recipes' ? (
-        /* Recipes Grid */
-        <div className="row g-4">
-          {recipes.length > 0 ? (
-            recipes.map((r) => {
+        /* Recipes Grid — shared RecipeCard */
+        recipes.length > 0 ? (
+          <div className="hp-card-grid">
+            {recipes.map((r) => {
               const isMembersPreview = (!isAuthenticated && !r.isFree) || r.accessLevel === 'PREVIEW';
+              const isRegistrationGate = !isAuthenticated && !r.isFree && r.accessLevel !== 'PREVIEW';
               return (
-              <div key={r.recipeId} className="col-md-6 col-lg-4">
-                <Link
-                  to={!isAuthenticated && !r.isFree && r.accessLevel !== 'PREVIEW'
-                    ? '/register'
-                    : `/recipes/${r.recipeId}`}
-                  state={!isAuthenticated && !r.isFree && r.accessLevel !== 'PREVIEW'
-                    ? { message: 'This members-only recipe is available to registered subscribers.' }
-                    : undefined}
-                  aria-label={`View recipe ${r.title}`}
-                  className="card h-100 p-4 text-decoration-none"
-                  style={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid var(--dp-color-rule)',
-                    borderRadius: 0,
-                    color: 'inherit',
-                  }}
-                >
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <div className="d-flex align-items-center gap-1">
-                      <span className="badge bg-light text-dark border font-monospace">
-                        {r.categoryName}
-                      </span>
-                      {r.contentType === 'VIDEO' && (
-                        <span className="badge font-monospace text-uppercase" style={{ backgroundColor: 'var(--dp-color-accent)', color: '#ffffff', borderRadius: 0 }}>
-                          Video
-                        </span>
-                      )}
-                      {r.contentType === 'TALKSHOW' && (
-                        <span className="badge font-monospace text-uppercase" style={{ backgroundColor: '#2c3e50', color: '#ffffff', borderRadius: 0 }}>
-                          Talkshow
-                        </span>
-                      )}
-                      {r.contentType === 'LIVESHOW' && (
-                        <span className="badge font-monospace text-uppercase" style={{ backgroundColor: '#c0392b', color: '#ffffff', borderRadius: 0 }}>
-                          Live
-                        </span>
-                      )}
-                    </div>
-                    <span
-                      className="badge font-monospace"
-                      style={{
-                        backgroundColor: r.isFree ? '#1b4d3e' : 'var(--dp-color-field)',
-                        color: '#ffffff',
-                        borderRadius: 0,
-                      }}
-                    >
-                      {r.isFree ? 'Free Access' : 'Members Only'}
-                    </span>
-                  </div>
-
-                  <PreviewRecipeImage
-                    src={r.imageUrl || FALLBACK_RECIPE_IMAGE}
-                    alt={r.title}
-                    fallbackSrc={CULINARY_SVG_PLACEHOLDER}
-                    blurred={isMembersPreview}
-                    overlayLabel="EXCLUSIVE"
-                    containerClassName="mb-3"
-                    containerStyle={{ aspectRatio: '16/9', backgroundColor: 'var(--dp-color-ground-2)', border: '1px solid var(--dp-color-panel-line)' }}
-                  />
-
-                  <h4 className="brand-font mb-2 text-dark" style={{ fontSize: '1.35rem' }}>
-                    {r.title}
-                  </h4>
-
-                  <p className="text-muted small mb-3 flex-grow-1" style={{ lineHeight: '1.6', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                    {isMembersPreview
-                      ? 'Members-exclusive — open to view this recipe, then register to unlock the full dish.'
-                      : r.ingredients
-                        ? <><strong className="text-dark">Ingredients:</strong> {r.ingredients.substring(0, 100)}...</>
-                        : 'Open the recipe to see its ingredients and cooking method.'}
-                  </p>
-
-                  <div
-                    className="pt-3 border-top d-flex justify-content-between align-items-center small"
-                    style={{ borderColor: 'var(--dp-color-rule)' }}
-                  >
-                    <div className="d-flex align-items-center gap-3">
-                      <span className="text-muted">
-                        {r.authorName}
-                      </span>
-                      {r.shareCount > 0 && (
-                        <span className="text-muted font-monospace" style={{ fontSize: '0.75rem' }}>
-                          {r.shareCount} shares
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-uppercase fw-semibold gold-underline" style={{ fontSize: '0.75rem', letterSpacing: '0.12em' }}>
-                      <span>View &rarr;</span>
-                    </span>
-                  </div>
-                </Link>
-              </div>
+                <RecipeCard
+                  key={r.recipeId}
+                  recipe={r}
+                  fallbackImage={FALLBACK_RECIPE_IMAGE}
+                  teaser={isMembersPreview}
+                  gated={isRegistrationGate}
+                  gateState={{ message: 'This members-only recipe is available to registered subscribers.' }}
+                  overlayLabel="EXCLUSIVE"
+                  reveal={false}
+                />
               );
-            })
-          ) : (
+            })}
+          </div>
+        ) : (
+          <div className="row">
             <EmptyState
               title="No Repertoire Found"
               message="No recipes match your criteria. Try adjusting your search term or category."
@@ -557,8 +476,8 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                 setFormatFilter('ALL');
               }}
             />
-          )}
-        </div>
+          </div>
+        )
       ) : (
         /* Cooking Tips Grid */
         <div className="row g-4">
@@ -570,7 +489,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                   role="button"
                   tabIndex={0}
                   style={{
-                    backgroundColor: '#ffffff',
+                    backgroundColor: 'var(--dp-color-surface)',
                     border: '1px solid var(--dp-color-rule)',
                     borderRadius: 0,
                     cursor: 'pointer',
@@ -589,8 +508,8 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                       <span
                         className="badge font-monospace"
                         style={{
-                          backgroundColor: t.isFree ? '#1b4d3e' : 'var(--dp-color-field)',
-                          color: '#ffffff',
+                          backgroundColor: t.isFree ? 'var(--dp-color-success)' : 'var(--dp-color-field)',
+                          color: 'var(--dp-color-on-field)',
                           borderRadius: 0,
                         }}
                       >
@@ -685,12 +604,12 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
           >
             <div className="modal-dialog modal-lg modal-dialog-centered">
               <div className="modal-content" style={{ borderRadius: 0, border: '1px solid var(--dp-color-rule)' }}>
-                <div className="modal-header py-3 px-4" style={{ backgroundColor: 'var(--dp-color-field)', color: '#ffffff' }}>
+                <div className="modal-header py-3 px-4" style={{ backgroundColor: 'var(--dp-color-field)', color: 'var(--dp-color-on-field)' }}>
                   <div className="d-flex align-items-center gap-2 flex-wrap">
                     <span className="font-monospace small" style={{ color: 'var(--dp-color-accent)' }}>KITCHEN TECHNIQUE</span>
                     <span
                       className="badge font-monospace"
-                      style={{ backgroundColor: selectedTip.isFree ? '#1b4d3e' : 'var(--dp-color-accent)', borderRadius: 0 }}
+                      style={{ backgroundColor: selectedTip.isFree ? 'var(--dp-color-success)' : 'var(--dp-color-accent)', borderRadius: 0 }}
                     >
                       {selectedTip.isFree ? 'Free Access' : 'Members Only'}
                     </span>

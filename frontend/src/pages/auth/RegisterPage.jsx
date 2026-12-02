@@ -102,7 +102,7 @@ export const RegisterPage = () => {
           <div
             className="p-4 p-md-5"
             style={{
-              backgroundColor: '#ffffff',
+              backgroundColor: 'var(--dp-color-surface)',
               border: '1px solid var(--dp-color-rule)',
             }}
           >
@@ -193,7 +193,7 @@ export const RegisterPage = () => {
                         className="form-control pe-5"
                         style={{
                           ...INPUT_STYLE,
-                          borderColor: passwordMatch ? '#198754' : passwordMismatch ? '#dc3545' : 'var(--dp-color-rule)',
+                          borderColor: passwordMatch ? 'var(--dp-color-success)' : passwordMismatch ? 'var(--dp-color-danger)' : 'var(--dp-color-rule)',
                         }}
                         name="confirmPassword" placeholder="Re-enter password"
                         value={formData.confirmPassword} onChange={handleChange}
@@ -208,7 +208,7 @@ export const RegisterPage = () => {
                     </div>
                     {formData.confirmPassword && (
                       <div id="confirm-hint" className="form-text small mt-1"
-                        style={{ color: passwordMatch ? '#198754' : '#dc3545' }}>
+                        style={{ color: passwordMatch ? 'var(--dp-color-success)' : 'var(--dp-color-danger)' }}>
                         {passwordMatch ? '✓ Passwords match' : '✗ Passwords do not match'}
                       </div>
                     )}
@@ -249,7 +249,7 @@ export const RegisterPage = () => {
                           className="w-100 h-100 p-4 text-start position-relative"
                           style={{
                             backgroundColor: badgeDark ? 'var(--dp-color-field)' : 'var(--dp-color-ground-2)',
-                            border: active ? `2px solid var(--dp-color-accent)` : `1px solid ${badgeDark ? 'rgba(255,255,255,0.1)' : 'var(--dp-color-panel-line)'}`,
+                            border: active ? `2px solid var(--dp-color-accent)` : `1px solid ${badgeDark ? 'var(--dp-color-on-field-rail)' : 'var(--dp-color-panel-line)'}`,
                             borderRadius: 0,
                             cursor: 'pointer',
                             outline: 'none',
@@ -260,7 +260,7 @@ export const RegisterPage = () => {
                           <span
                             className="badge font-monospace mb-3 d-inline-block"
                             style={{
-                              backgroundColor: badgeDark ? 'var(--dp-color-accent)' : 'rgba(0,0,0,0.07)',
+                              backgroundColor: badgeDark ? 'var(--dp-color-accent)' : 'var(--dp-color-overlay-veil)',
                               color: badgeDark ? 'var(--dp-color-field)' : 'var(--dp-color-ink)',
                               borderRadius: 0,
                               fontSize: '0.65rem',
@@ -275,7 +275,7 @@ export const RegisterPage = () => {
                           <div className="d-flex align-items-baseline gap-1 mb-2">
                             <span
                               className="brand-font fw-bold"
-                              style={{ fontSize: '2.2rem', color: badgeDark ? '#fff' : 'var(--dp-color-ink)' }}
+                              style={{ fontSize: '2.2rem', color: badgeDark ? 'var(--dp-color-on-field)' : 'var(--dp-color-ink)' }}
                             >
                               {price}
                             </span>
@@ -298,7 +298,7 @@ export const RegisterPage = () => {
                             {perks.map((p) => (
                               <li key={p} className="d-flex align-items-center gap-2">
                                 <span style={{ color: 'var(--dp-color-accent)', fontWeight: 700, fontSize: '0.75rem' }}>✓</span>
-                                <span style={{ color: badgeDark ? '#fff' : 'var(--dp-color-ink)' }}>{p}</span>
+                                <span style={{ color: badgeDark ? 'var(--dp-color-on-field)' : 'var(--dp-color-ink)' }}>{p}</span>
                               </li>
                             ))}
                           </ul>
@@ -350,7 +350,7 @@ export const RegisterPage = () => {
                   <div
                     className="p-3 mb-4 small"
                     style={{
-                      backgroundColor: '#ffffff',
+                      backgroundColor: 'var(--dp-color-surface)',
                       borderLeft: '3px solid var(--dp-color-accent)',
                       color: 'var(--dp-color-ink-2)',
                     }}

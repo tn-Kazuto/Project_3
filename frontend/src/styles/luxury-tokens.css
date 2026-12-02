@@ -32,6 +32,45 @@
   --dp-color-accent-light: #d2b071;
   --dp-color-rule: #d5cab8;
 
+  /* Semantic accents */
+  --dp-color-success: #1b4d3e;
+  --dp-color-success-soft: #e8efe9;
+  --dp-color-danger: #842029;
+  --dp-color-danger-soft: #f7e9ea;
+  --dp-color-live: #a82315;
+  --dp-color-info: #2c3e50;
+  --dp-color-facebook: #1877f2;
+  --dp-color-surface: #ffffff;
+  --dp-color-surface-muted: #fbf9f5;
+  --dp-color-admin: #8b0000;
+
+  /* Overlays, scrims & field details */
+  --dp-color-overlay-soft: rgba(38, 35, 33, 0.35);
+  --dp-color-overlay: rgba(38, 35, 33, 0.68);
+  --dp-color-overlay-strong: rgba(38, 35, 33, 0.88);
+  --dp-color-overlay-veil: rgba(38, 35, 33, 0.07);
+  --dp-color-scrim: rgba(18, 17, 16, 0.78);
+  --dp-color-field-inset: #2a2826;
+  --dp-color-on-field-veil: rgba(243, 238, 228, 0.05);
+  --dp-color-on-field-line: rgba(243, 238, 228, 0.12);
+  --dp-color-on-field-line-strong: rgba(243, 238, 228, 0.18);
+  --dp-color-on-field-muted: rgba(243, 238, 228, 0.65);
+  --dp-color-on-field-rail: rgba(243, 238, 228, 0.1);
+
+  /* Accent veils */
+  --dp-color-accent-veil: rgba(182, 147, 85, 0.15);
+  --dp-color-accent-hairline: rgba(182, 147, 85, 0.3);
+  --dp-color-accent-wash: rgba(182, 147, 85, 0.08);
+
+  /* Subscription status scale */
+  --dp-color-status-high: #22c55e;
+  --dp-color-status-mid: #f59e0b;
+  --dp-color-status-low: #ef4444;
+  --dp-color-status-high-on-field: #4ade80;
+  --dp-color-status-low-on-field: #f87171;
+  --dp-color-status-high-veil: rgba(34, 197, 94, 0.15);
+  --dp-color-status-low-veil: rgba(239, 68, 68, 0.15);
+
   /* Typography */
   --dp-typography-serif: "Luxury Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
   --dp-typography-sans: "Luxury Sans", "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
@@ -55,16 +94,20 @@
   --dp-spacing-gap-compact: 1rem;
   --dp-spacing-section-block: 6rem;
   --dp-spacing-section-roomy: 7rem;
+  --dp-space-section: clamp(3.5rem, 7vw, 6.5rem);
 
   /* Shape & Borders */
   --dp-radius-control: 0px;
   --dp-border-focus-width: 2px;
   --dp-border-hairline: 1px;
+  --dp-shadow-menu: 0 8px 24px rgba(30, 27, 24, 0.12);
 
   /* Motion */
   --dp-motion-interaction: 150ms;
   --dp-motion-door-content: 600ms;
   --dp-motion-door-delay: 450ms;
   --dp-motion-door-easing: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dp-motion-reveal: 700ms;
+  --dp-motion-reveal-easing: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

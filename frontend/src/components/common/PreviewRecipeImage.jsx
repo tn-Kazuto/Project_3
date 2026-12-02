@@ -48,14 +48,14 @@ export const PreviewRecipeImage = ({
         <div
           className="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3 text-center"
           style={{
-            background: 'linear-gradient(rgba(20, 18, 16, 0.35), rgba(20, 18, 16, 0.68))',
+            background: 'linear-gradient(var(--dp-color-overlay-soft), var(--dp-color-overlay))',
           }}
         >
           {overlayLabel && (
             <span
               className="badge font-monospace text-uppercase px-3 py-2"
               style={{
-                backgroundColor: 'rgba(20, 18, 16, 0.88)',
+                backgroundColor: 'var(--dp-color-overlay-strong)',
                 color: 'var(--dp-color-accent)',
                 border: '1px solid var(--dp-color-accent)',
                 borderRadius: 0,

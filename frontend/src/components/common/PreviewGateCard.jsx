@@ -24,7 +24,7 @@ export const PreviewGateCard = ({
       <div
         className="mt-3 p-3 d-flex flex-column gap-2"
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--dp-color-surface)',
           border: '1px solid var(--dp-color-accent)',
           borderLeft: '3px solid var(--dp-color-accent)',
         }}
