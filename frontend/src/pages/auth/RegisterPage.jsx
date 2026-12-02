@@ -173,7 +173,7 @@ export const RegisterPage = () => {
                     <div className="position-relative">
                       <input id="reg-password" type={showPassword ? 'text' : 'password'}
                         className="form-control pe-5" style={INPUT_STYLE}
-                        name="password" placeholder="Minimum 6 characters"
+                        name="password" placeholder="Min 6 characters"
                         value={formData.password} onChange={handleChange}
                         autoComplete="new-password" required />
                       <button type="button" onClick={() => setShowPassword((v) => !v)}

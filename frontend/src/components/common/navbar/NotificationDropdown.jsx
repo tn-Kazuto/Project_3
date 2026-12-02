@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { notificationApi } from '../../../services/api';
+import { subscribeToNotifications } from '../../../services/realtimeClient';
 import {
   enableWebPushNotifications,
   fetchWebPushConfig,
@@ -115,7 +116,7 @@ const formatNotificationTime = (dateStr) => {
   });
 };
 
-export const NotificationDropdown = ({ isAuthenticated, userId }) => {
+export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
@@ -127,6 +128,8 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
   const [pushStatusHint, setPushStatusHint] = useState('');
   const notifRef = useRef(null);
   const highestSeenIdRef = useRef(null);
+  const seenIdsRef = useRef(new Set());
+  const realtimePendingRef = useRef(new Map());
   const toastTimerRef = useRef(null);
   const unsubscribeForegroundRef = useRef(() => { });
   const navigate = useNavigate();
@@ -139,12 +142,55 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
     }, 8000);
   };
 
+  const handleIncomingRealtimeNotification = (payload) => {
+    if (!payload) return;
+    const incomingId = payload.notificationId;
+    if (incomingId != null) {
+      if (seenIdsRef.current.has(incomingId)) {
+        return;
+      }
+      seenIdsRef.current.add(incomingId);
+      realtimePendingRef.current.set(incomingId, payload);
+      if (highestSeenIdRef.current === null || incomingId > highestSeenIdRef.current) {
+        highestSeenIdRef.current = incomingId;
+      }
+    }
+
+    setNotifications((prev) => {
+      if (incomingId != null && prev.some((item) => item.notificationId === incomingId)) {
+        return prev;
+      }
+      return [payload, ...prev].slice(0, 20);
+    });
+
+    if (!payload.isRead) {
+      setUnreadCount((prev) => prev + 1);
+      showTransientToast(payload);
+    }
+  };
+
   const fetchNotifications = async (detectNewArrival = false) => {
     try {
       const res = await notificationApi.getSummary();
       if (res.data?.success && res.data.data) {
-        const nextUnread = res.data.data.unreadCount || 0;
-        const nextList = res.data.data.recentNotifications || [];
+        const serverUnread = res.data.data.unreadCount || 0;
+        const serverList = res.data.data.recentNotifications || [];
+        const serverIds = new Set(serverList.map((item) => item.notificationId));
+
+        serverList.forEach((item) => {
+          if (item.notificationId != null) {
+            seenIdsRef.current.add(item.notificationId);
+            realtimePendingRef.current.delete(item.notificationId);
+          }
+        });
+
+        const pendingRealtime = Array.from(realtimePendingRef.current.values())
+          .filter((item) => item.notificationId == null || !serverIds.has(item.notificationId))
+          .reverse();
+        const pendingUnreadCount = pendingRealtime.filter((item) => !item.isRead).length;
+        const nextList = [...pendingRealtime, ...serverList].slice(0, 20);
+        const nextUnread = serverUnread + pendingUnreadCount;
+
         setUnreadCount(nextUnread);
         setNotifications(nextList);
 
@@ -208,6 +254,8 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
 
   useEffect(() => {
     highestSeenIdRef.current = null;
+    seenIdsRef.current.clear();
+    realtimePendingRef.current.clear();
     setLiveToast(null);
     if (!isAuthenticated) {
       setUnreadCount(0);
@@ -220,7 +268,22 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
       return undefined;
     }
 
+    let active = true;
+
     fetchNotifications(false);
+
+    const unsubscribeRealtime = subscribeToNotifications({
+      token,
+      onNotification: (payload) => {
+        if (!active) return;
+        handleIncomingRealtimeNotification(payload);
+      },
+      onReconnected: () => {
+        if (active) {
+          fetchNotifications(true);
+        }
+      },
+    });
 
     const pollInterval = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
@@ -236,8 +299,6 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
 
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
-
-    let active = true;
 
     if (isWebPushSupported()) {
       fetchWebPushConfig().then(async (config) => {
@@ -255,6 +316,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
 
     return () => {
       active = false;
+      unsubscribeRealtime();
       unsubscribeForegroundRef.current();
       unsubscribeForegroundRef.current = () => { };
       clearInterval(pollInterval);
@@ -262,7 +324,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, [isAuthenticated, userId]);
+  }, [isAuthenticated, userId, token]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -298,6 +360,9 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
   const handleMarkAllAsRead = async () => {
     try {
       await notificationApi.markAllAsRead();
+      realtimePendingRef.current.forEach((item, key) => {
+        realtimePendingRef.current.set(key, { ...item, isRead: true });
+      });
       setUnreadCount(0);
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch {
@@ -325,6 +390,12 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
     if (!notif.isRead) {
       try {
         await notificationApi.markAsRead(notif.notificationId);
+        if (notif.notificationId != null && realtimePendingRef.current.has(notif.notificationId)) {
+          realtimePendingRef.current.set(notif.notificationId, {
+            ...realtimePendingRef.current.get(notif.notificationId),
+            isRead: true,
+          });
+        }
         setUnreadCount((prev) => Math.max(0, prev - 1));
         setNotifications((prev) =>
           prev.map((n) => (n.notificationId === notif.notificationId ? { ...n, isRead: true } : n))
