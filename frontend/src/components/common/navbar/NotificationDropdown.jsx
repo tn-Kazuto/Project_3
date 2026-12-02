@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { notificationApi } from '../../../services/api';
+import { useFirebaseMessaging } from '../../../hooks/useFirebaseMessaging';
 
 /**
  * Intelligent categorization for 5-star culinary notifications (pure typography, zero icons)
@@ -113,10 +114,37 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [notifFilter, setNotifFilter] = useState('all');
   const [liveToast, setLiveToast] = useState(null);
+  const [copiedToken, setCopiedToken] = useState(false);
   const notifRef = useRef(null);
   const highestSeenIdRef = useRef(null);
   const toastTimerRef = useRef(null);
   const navigate = useNavigate();
+  const {
+    isConfigured: isPushConfigured,
+    fcmToken,
+    permission: pushPermission,
+    lastMessage: pushMessage,
+    error: pushError,
+    loading: pushLoading,
+    enablePushNotifications,
+  } = useFirebaseMessaging();
+
+  useEffect(() => {
+    if (!pushMessage?.notification) return;
+    setLiveToast({
+      notificationId: Date.now(),
+      title: pushMessage.notification.title || 'Chef James Thew',
+      message: pushMessage.notification.body || '',
+      targetUrl: pushMessage.data?.url || '/announcements',
+    });
+  }, [pushMessage]);
+
+  const handleCopyFcmToken = async () => {
+    if (!fcmToken || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(fcmToken);
+    setCopiedToken(true);
+    setTimeout(() => setCopiedToken(false), 2000);
+  };
 
   const fetchNotifications = async (detectNewArrival = false) => {
     try {
@@ -351,6 +379,60 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
                   Unread ({unreadCount})
                 </button>
               </div>
+
+              {isPushConfigured && (
+                <div className="mt-2 pt-2 border-top border-light">
+                  <div className="d-flex justify-content-between align-items-center gap-2">
+                    <span className="font-monospace text-muted" style={{ fontSize: '0.68rem' }}>
+                      PUSH ALERTS: {pushPermission.toUpperCase()}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-dark font-monospace"
+                      style={{ fontSize: '0.68rem', borderRadius: 0 }}
+                      disabled={pushLoading}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        enablePushNotifications();
+                      }}
+                    >
+                      {pushLoading
+                        ? 'Connecting...'
+                        : fcmToken
+                          ? 'Refresh FCM Token'
+                          : pushPermission === 'granted'
+                            ? 'Show FCM Token'
+                            : 'Enable Browser Push'}
+                    </button>
+                  </div>
+                  {fcmToken && (
+                    <div className="input-group input-group-sm mt-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={fcmToken}
+                        aria-label="FCM Registration Token"
+                        className="form-control font-monospace"
+                        style={{ fontSize: '0.68rem', borderRadius: 0 }}
+                        onClick={(e) => e.currentTarget.select()}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-dark font-monospace"
+                        style={{ fontSize: '0.68rem', borderRadius: 0 }}
+                        onClick={handleCopyFcmToken}
+                      >
+                        {copiedToken ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  )}
+                  {pushError && (
+                    <div className="text-danger mt-1" style={{ fontSize: '0.72rem' }}>
+                      {pushError}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Scrollable Notification List */}
