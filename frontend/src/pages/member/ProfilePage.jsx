@@ -26,9 +26,9 @@ const daysRemaining = (endDate) => {
 // green > 30 days, yellow ≤ 30, red ≤ 7
 const progressColor = (remaining) => {
   if (remaining === null) return 'var(--dp-color-accent)';
-  if (remaining <= 7)  return '#ef4444';
-  if (remaining <= 30) return '#f59e0b';
-  return '#22c55e';
+  if (remaining <= 7)  return 'var(--dp-color-status-low)';
+  if (remaining <= 30) return 'var(--dp-color-status-mid)';
+  return 'var(--dp-color-status-high)';
 };
 
 const daysTotal = (startDate, endDate) => {
@@ -52,12 +52,12 @@ const fmt = (d) => d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric'
 const StatusAlert = ({ success, error }) => (
   <>
     {success && (
-      <div className="alert alert-success small py-2 mb-3" style={{ borderRadius: 0 }}>
+      <div className="alert alert-success small py-2 mb-3" role="status" style={{ borderRadius: 0 }}>
         {success}
       </div>
     )}
     {error && (
-      <div className="alert alert-danger small py-2 mb-3" style={{ borderRadius: 0 }}>
+      <div className="alert alert-danger small py-2 mb-3" role="alert" style={{ borderRadius: 0 }}>
         {error}
       </div>
     )}
@@ -262,7 +262,7 @@ export const ProfilePage = () => {
       />
 
       {error && (
-        <div className="alert alert-danger mb-4" style={{ borderRadius: 0 }}>{error}</div>
+        <div className="alert alert-danger mb-4" role="alert" style={{ borderRadius: 0 }}>{error}</div>
       )}
 
       {profile && (
@@ -292,7 +292,7 @@ export const ProfilePage = () => {
                   fontFamily: 'var(--dp-font-brand)',
                   fontWeight: 700,
                   letterSpacing: '0.05em',
-                  border: '3px solid rgba(255,255,255,0.15)',
+                  border: '3px solid var(--dp-color-on-field-line-strong)',
                   flexShrink: 0,
                 }}
                 aria-hidden="true"
@@ -313,8 +313,8 @@ export const ProfilePage = () => {
               <span
                 className="badge font-monospace px-3 py-1"
                 style={{
-                  backgroundColor: profile.role === 'ADMIN' ? '#8b0000' : 'var(--dp-color-accent)',
-                  color: profile.role === 'ADMIN' ? '#fff' : 'var(--dp-color-field)',
+                  backgroundColor: profile.role === 'ADMIN' ? 'var(--dp-color-admin)' : 'var(--dp-color-accent)',
+                  color: profile.role === 'ADMIN' ? 'var(--dp-color-surface)' : 'var(--dp-color-field)',
                   borderRadius: 0,
                   fontSize: '0.7rem',
                   letterSpacing: '0.15em',
@@ -324,7 +324,7 @@ export const ProfilePage = () => {
               </span>
 
               {/* Divider */}
-              <div className="mt-4 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.12)' }} />
+              <div className="mt-4 mb-3" style={{ borderTop: '1px solid var(--dp-color-on-field-line)' }} />
 
               {/* Contact info */}
               <div className="d-flex flex-column gap-2 text-start">
@@ -354,30 +354,30 @@ export const ProfilePage = () => {
             >
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <span className="roman-numeral" style={{ color: 'var(--dp-color-accent)', fontSize: '0.72rem' }}>
-                  MEMBERSHIP PASS
+                  {profile.role === 'CHEF' ? 'CHEF STUDIO ACCESS' : 'MEMBERSHIP PASS'}
                 </span>
                 <span
                   className={`badge font-monospace`}
                   style={{
-                    backgroundColor: profile.isSubscriptionActive ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)',
-                    color: profile.isSubscriptionActive ? '#4ade80' : '#f87171',
-                    border: `1px solid ${profile.isSubscriptionActive ? '#4ade80' : '#f87171'}`,
+                    backgroundColor: (profile.isSubscriptionActive || profile.role === 'CHEF') ? 'var(--dp-color-status-high-veil)' : 'var(--dp-color-status-low-veil)',
+                    color: (profile.isSubscriptionActive || profile.role === 'CHEF') ? 'var(--dp-color-status-high-on-field)' : 'var(--dp-color-status-low-on-field)',
+                    border: `1px solid ${(profile.isSubscriptionActive || profile.role === 'CHEF') ? 'var(--dp-color-status-high-on-field)' : 'var(--dp-color-status-low-on-field)'}`,
                     borderRadius: 0,
                     fontSize: '0.65rem',
                     letterSpacing: '0.1em',
                   }}
                 >
-                  {profile.isSubscriptionActive ? '● ACTIVE' : '● EXPIRED'}
+                  {(profile.isSubscriptionActive || profile.role === 'CHEF') ? '● ACTIVE' : '● EXPIRED'}
                 </span>
               </div>
 
               {/* Plan name */}
               <div className="mb-1">
                 <span className="text-white fw-bold" style={{ fontSize: '1.05rem', fontFamily: 'var(--dp-font-brand)' }}>
-                  {planLabel(profile.subscriptionPlan)}
+                  {profile.role === 'CHEF' ? 'Contributing Chef Pass' : planLabel(profile.subscriptionPlan)}
                 </span>
                 <span className="font-monospace ms-2" style={{ color: 'var(--dp-color-accent)', fontSize: '0.78rem' }}>
-                  {planPrice(profile.subscriptionPlan)}
+                  {profile.role === 'CHEF' ? 'Complimentary' : planPrice(profile.subscriptionPlan)}
                 </span>
               </div>
 
@@ -402,13 +402,13 @@ export const ProfilePage = () => {
               {/* Progress bar */}
               {remaining !== null && (
                 <div className="mb-3">
-                  <div className="d-flex justify-content-between mb-1" style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.65)', fontFamily: 'monospace' }}>
+                  <div className="d-flex justify-content-between mb-1" style={{ fontSize: '0.72rem', color: 'var(--dp-color-on-field-muted)', fontFamily: 'monospace' }}>
                     <span style={{ color: progressColor(remaining) }}>
                       {remaining <= 7 ? '⚠ Expiring very soon' : remaining <= 30 ? '⚠ Expiring soon' : `${remaining} days remaining`}
                     </span>
                     <span>{pct}%</span>
                   </div>
-                  <div style={{ height: 5, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 3 }}>
+                  <div style={{ height: 5, backgroundColor: 'var(--dp-color-on-field-rail)', borderRadius: 3 }}>
                     <div
                       style={{
                         width: `${pct}%`,
@@ -422,7 +422,7 @@ export const ProfilePage = () => {
                 </div>
               )}
 
-              {profile.role !== 'ADMIN' && (
+              {profile.role !== 'ADMIN' && profile.role !== 'CHEF' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -459,12 +459,12 @@ export const ProfilePage = () => {
                   key={key}
                   type="button"
                   style={{
-                    background: activeTab === key ? '#ffffff' : 'var(--dp-color-ground-2)',
+                    background: activeTab === key ? 'var(--dp-color-surface)' : 'var(--dp-color-ground-2)',
                     color: activeTab === key ? 'var(--dp-color-field)' : 'var(--dp-color-ink)',
                     borderTop: `2px solid ${activeTab === key ? 'var(--dp-color-accent)' : 'var(--dp-color-rule)'}`,
                     borderLeft: `1px solid ${activeTab === key ? 'var(--dp-color-rule)' : 'var(--dp-color-rule)'}`,
                     borderRight: `1px solid ${activeTab === key ? 'var(--dp-color-rule)' : 'var(--dp-color-rule)'}`,
-                    borderBottom: activeTab === key ? '1px solid #ffffff' : '1px solid var(--dp-color-rule)',
+                    borderBottom: activeTab === key ? '1px solid var(--dp-color-surface)' : '1px solid var(--dp-color-rule)',
                     borderRadius: 0,
                     letterSpacing: '0.1em',
                     fontFamily: 'monospace',
@@ -487,7 +487,7 @@ export const ProfilePage = () => {
             {/* Tab panel */}
             <div
               style={{
-                backgroundColor: '#ffffff',
+                backgroundColor: 'var(--dp-color-surface)',
                 border: '1px solid var(--dp-color-rule)',
               }}
               className="p-4 p-md-5"
@@ -626,9 +626,9 @@ export const ProfilePage = () => {
                           style={{
                             ...INPUT_STYLE,
                             borderColor: confirmPassword && confirmPassword !== newPassword
-                              ? '#dc3545'
+                              ? 'var(--dp-color-danger)'
                               : confirmPassword && confirmPassword === newPassword
-                              ? '#198754'
+                              ? 'var(--dp-color-success)'
                               : 'var(--dp-color-rule)',
                           }}
                           value={confirmPassword}
@@ -641,7 +641,7 @@ export const ProfilePage = () => {
                           <div
                             id="confirm-hint"
                             className="form-text small"
-                            style={{ color: confirmPassword === newPassword ? '#198754' : '#dc3545' }}
+                            style={{ color: confirmPassword === newPassword ? 'var(--dp-color-success)' : 'var(--dp-color-danger)' }}
                           >
                             {confirmPassword === newPassword ? '✓ Passwords match' : '✗ Passwords do not match'}
                           </div>
@@ -675,7 +675,7 @@ export const ProfilePage = () => {
       {showRenewModal && (
         <div
           className="modal show d-block"
-          style={{ backgroundColor: 'rgba(18,17,16,0.78)', zIndex: 1050 }}
+          style={{ backgroundColor: 'var(--dp-color-scrim)', zIndex: 1050 }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="renew-modal-title"
@@ -694,7 +694,7 @@ export const ProfilePage = () => {
               {/* Modal header */}
               <div
                 className="modal-header d-flex justify-content-between align-items-center p-4 border-bottom"
-                style={{ borderColor: 'rgba(182,147,85,0.3)' }}
+                style={{ borderColor: 'var(--dp-color-accent-hairline)' }}
               >
                 <div>
                   <div className="roman-numeral small mb-1" style={{ color: 'var(--dp-color-accent)' }}>
@@ -733,8 +733,8 @@ export const ProfilePage = () => {
                         onClick={() => { setRenewIdempotencyKey(''); setRenewPlan(key); }}
                         className="w-100 p-3 text-center position-relative"
                         style={{
-                          background: renewPlan === key ? 'rgba(182,147,85,0.15)' : 'transparent',
-                          border: `1px solid ${renewPlan === key ? 'var(--dp-color-accent)' : 'rgba(255,255,255,0.18)'}`,
+                          background: renewPlan === key ? 'var(--dp-color-accent-veil)' : 'transparent',
+                          border: `1px solid ${renewPlan === key ? 'var(--dp-color-accent)' : 'var(--dp-color-on-field-line-strong)'}`,
                           borderRadius: 0,
                           cursor: 'pointer',
                         }}
@@ -766,7 +766,7 @@ export const ProfilePage = () => {
                     <input
                       id={id} type={type}
                       className="form-control font-monospace"
-                      style={{ backgroundColor: '#2a2826', color: '#fff', borderColor: 'rgba(255,255,255,0.18)', borderRadius: 0 }}
+                      style={{ backgroundColor: 'var(--dp-color-field-inset)', color: 'var(--dp-color-on-field)', borderColor: 'var(--dp-color-on-field-line-strong)', borderRadius: 0 }}
                       value={val}
                       onChange={(e) => { setRenewIdempotencyKey(''); set(e.target.value); }}
                       placeholder={ph}
@@ -781,7 +781,7 @@ export const ProfilePage = () => {
                     <input
                       id="rn-expiry" type="text"
                       className="form-control font-monospace"
-                      style={{ backgroundColor: '#2a2826', color: '#fff', borderColor: 'rgba(255,255,255,0.18)', borderRadius: 0 }}
+                      style={{ backgroundColor: 'var(--dp-color-field-inset)', color: 'var(--dp-color-on-field)', borderColor: 'var(--dp-color-on-field-line-strong)', borderRadius: 0 }}
                       value={expiryDate}
                       onChange={(e) => { setRenewIdempotencyKey(''); setExpiryDate(e.target.value); }}
                       placeholder="12/28"
@@ -793,7 +793,7 @@ export const ProfilePage = () => {
                     <input
                       id="rn-cvv" type="password" maxLength={4}
                       className="form-control font-monospace"
-                      style={{ backgroundColor: '#2a2826', color: '#fff', borderColor: 'rgba(255,255,255,0.18)', borderRadius: 0 }}
+                      style={{ backgroundColor: 'var(--dp-color-field-inset)', color: 'var(--dp-color-on-field)', borderColor: 'var(--dp-color-on-field-line-strong)', borderRadius: 0 }}
                       value={cvv}
                       onChange={(e) => { setRenewIdempotencyKey(''); setCvv(e.target.value); }}
                       placeholder="123"
@@ -802,13 +802,25 @@ export const ProfilePage = () => {
                   </div>
                 </div>
 
+                <div
+                  className="p-2 mb-3 small font-monospace"
+                  style={{
+                    backgroundColor: 'var(--dp-color-accent-wash)',
+                    borderLeft: '2px solid var(--dp-color-accent)',
+                    color: 'var(--dp-color-on-field-2)',
+                    fontSize: '0.74rem',
+                  }}
+                >
+                  Settlement: Chef James Thew Culinary Atelier · Simulated Sandbox Gateway (ledger &amp; last 4 digits only).
+                </div>
+
                 {/* Actions */}
-                <div className="d-flex justify-content-end gap-2 pt-3 border-top" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+                <div className="d-flex justify-content-end gap-2 pt-3 border-top" style={{ borderColor: 'var(--dp-color-on-field-rail)' }}>
                   <button
                     type="button"
                     onClick={() => setShowRenewModal(false)}
                     className="btn px-4 font-monospace"
-                    style={{ borderRadius: 0, border: '1px solid rgba(255,255,255,0.2)', color: '#fff', background: 'transparent' }}
+                    style={{ borderRadius: 0, border: '1px solid var(--dp-color-on-field-line-strong)', color: 'var(--dp-color-on-field)', background: 'transparent' }}
                   >
                     Cancel
                   </button>

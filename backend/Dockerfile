@@ -4,6 +4,7 @@ WORKDIR /src
 
 # Copy project files and restore
 COPY ["shared/JamesThew.Shared.Contracts/JamesThew.Shared.Contracts.csproj", "shared/JamesThew.Shared.Contracts/"]
+COPY ["shared/JamesThew.Shared.Messaging/JamesThew.Shared.Messaging.csproj", "shared/JamesThew.Shared.Messaging/"]
 COPY ["backend/backend.csproj", "backend/"]
 RUN dotnet restore "backend/backend.csproj"
 

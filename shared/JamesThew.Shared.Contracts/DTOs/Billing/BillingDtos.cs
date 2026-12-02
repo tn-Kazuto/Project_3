@@ -64,6 +64,15 @@ public sealed record BillingPaymentDto(
     DateTime PaymentDate,
     string Status);
 
+public sealed record InternalBillingPaymentDto(
+    Guid PaymentId,
+    int UserId,
+    string PlanType,
+    decimal Amount,
+    DateTime PaymentDateUtc,
+    string Status,
+    int? LegacySourcePaymentId);
+
 public sealed class PaymentChargeRequest
 {
     [Range(1, int.MaxValue)]

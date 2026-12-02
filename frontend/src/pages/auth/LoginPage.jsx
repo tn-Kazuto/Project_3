@@ -10,9 +10,17 @@ export const LoginPage = () => {
   const [error, setError]                     = useState('');
   const [loading, setLoading]                 = useState(false);
 
-  const { login }   = useAuth();
+  const { login, isAuthenticated, isAdmin, isChef } = useAuth();
   const navigate    = useNavigate();
   const location    = useLocation();
+
+  React.useEffect(() => {
+    if (isAuthenticated && isAdmin) {
+      navigate('/admin', { replace: true });
+    } else if (isAuthenticated && isChef) {
+      navigate('/chef', { replace: true });
+    }
+  }, [isAuthenticated, isAdmin, isChef, navigate]);
 
   const returnLocation = location.state?.from;
   const from =
@@ -33,7 +41,10 @@ export const LoginPage = () => {
     try {
       const res = await login(emailOrUsername, password);
       if (res.success) {
-        navigate(from, { replace: true });
+        const role = res.user?.role;
+        const fallbackTarget = role === 'ADMIN' ? '/admin' : role === 'CHEF' ? '/chef' : '/';
+        const target = returnLocation && returnLocation.pathname !== '/' ? from : fallbackTarget;
+        navigate(target, { replace: true });
       } else {
         setError(res.message || 'Invalid credentials. Please verify your password.');
       }
@@ -68,7 +79,7 @@ export const LoginPage = () => {
             style={{
               backgroundColor: 'var(--dp-color-field)',
               borderRight: '1px solid var(--dp-color-accent)',
-              backgroundImage: 'linear-gradient(rgba(28,26,23,0.72), rgba(28,26,23,0.88)), url("https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80")',
+              backgroundImage: 'linear-gradient(var(--dp-color-overlay), var(--dp-color-overlay-strong)), url("https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80")',
               backgroundSize: 'cover',
               backgroundPosition: 'center',
             }}
@@ -88,7 +99,7 @@ export const LoginPage = () => {
               className="p-4"
               style={{
                 borderLeft: '3px solid var(--dp-color-accent)',
-                backgroundColor: 'rgba(255,255,255,0.05)',
+                backgroundColor: 'var(--dp-color-on-field-veil)',
               }}
             >
               <p
@@ -129,7 +140,7 @@ export const LoginPage = () => {
           {/* ── RIGHT: login form ───────────────────────────────────── */}
           <div
             className="col-lg-7 d-flex align-items-center justify-content-center p-4 p-md-5"
-            style={{ backgroundColor: '#ffffff' }}
+            style={{ backgroundColor: 'var(--dp-color-surface)' }}
           >
             <div style={{ width: '100%', maxWidth: 420 }}>
 

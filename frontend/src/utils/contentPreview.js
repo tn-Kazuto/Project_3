@@ -1,5 +1,5 @@
 /**
- * Utilities for slicing culinary recipes and tips to a 50% complimentary preview
+ * Utilities for slicing culinary recipes and tips to a 30% complimentary access
  * for unregistered visitors on the frontend.
  */
 
@@ -33,7 +33,7 @@ const truncateBlurredTeaser = (rawText, maxChars = 65) => {
 };
 
 /**
- * Splits a single block of text roughly in half at a natural sentence or word boundary.
+ * Splits a single block of text to roughly 30% at a natural sentence or word boundary.
  */
 export const splitHalfText = (rawText) => {
   const text = String(rawText || '').trim();
@@ -43,12 +43,12 @@ export const splitHalfText = (rawText) => {
 
   const sentences = text.split(/(?<=[.!?])\s+/).filter((s) => s.length > 0);
   if (sentences.length >= 2) {
-    const halfSentenceCount = Math.max(1, Math.floor(sentences.length / 2));
-    const visibleText = sentences.slice(0, halfSentenceCount).join(' ');
-    const hiddenTeaser = truncateBlurredTeaser(sentences.slice(halfSentenceCount).join(' '));
-    // Only use sentence split if visible portion stays reasonably near half (20% - 75%)
+    const visibleSentenceCount = Math.max(1, Math.ceil(sentences.length * 0.3));
+    const visibleText = sentences.slice(0, visibleSentenceCount).join(' ');
+    const hiddenTeaser = truncateBlurredTeaser(sentences.slice(visibleSentenceCount).join(' '));
+    // Only use sentence split if visible portion stays reasonably near 30% (15% - 60%)
     const ratio = visibleText.length / text.length;
-    if (ratio >= 0.2 && ratio <= 0.75) {
+    if (ratio >= 0.15 && ratio <= 0.6) {
       return { visibleText, hiddenTeaser, hasMore: true };
     }
   }
@@ -58,7 +58,7 @@ export const splitHalfText = (rawText) => {
     return { visibleText: text, hiddenTeaser: '', hasMore: false };
   }
 
-  const targetCharIndex = Math.ceil(text.length * 0.5);
+  const targetCharIndex = Math.ceil(text.length * 0.3);
   let charCount = 0;
   let splitWordIndex = 1;
 
@@ -70,7 +70,7 @@ export const splitHalfText = (rawText) => {
 
   // Ensure at least 1 word remains hidden when there are 2+ words
   if (splitWordIndex >= words.length) {
-    splitWordIndex = words.length - 1;
+    splitWordIndex = Math.max(1, words.length - 1);
   }
 
   return {
@@ -81,7 +81,7 @@ export const splitHalfText = (rawText) => {
 };
 
 /**
- * Truncates an array of recipe items (ingredients or steps) to 50% when preview mode is active.
+ * Truncates an array of recipe items (ingredients or steps) to 30% when preview mode is active.
  */
 export const buildHalfPreview = (items, isPreview) => {
   const normalized = Array.isArray(items) ? items : [];
@@ -95,7 +95,7 @@ export const buildHalfPreview = (items, isPreview) => {
   }
 
   if (normalized.length >= 2) {
-    const visibleCount = Math.max(1, Math.ceil(normalized.length * 0.5));
+    const visibleCount = Math.max(1, Math.ceil(normalized.length * 0.3));
     return {
       visibleItems: normalized.slice(0, visibleCount),
       hiddenTeaser: normalized[visibleCount] ? truncateBlurredTeaser(normalized[visibleCount]) : null,
@@ -104,7 +104,7 @@ export const buildHalfPreview = (items, isPreview) => {
     };
   }
 
-  // Single-item/single-paragraph fallback: split the text itself in half
+  // Single-item/single-paragraph fallback: split the text itself to 30%
   const { visibleText, hiddenTeaser, hasMore } = splitHalfText(normalized[0]);
   return {
     visibleItems: [visibleText],

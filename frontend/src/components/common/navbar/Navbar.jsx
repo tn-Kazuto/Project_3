@@ -12,12 +12,12 @@ import { UserMenu } from './UserMenu';
  * - Streamlined Executive layout on Admin pages to prevent horizontal overflow and clutter
  */
 export const Navbar = () => {
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, token, isAuthenticated, isAdmin, isChef, logout } = useAuth();
   const [isNavCollapsed, setIsNavCollapsed] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isAdminPage = location.pathname.startsWith('/admin');
+  const isAdminPage = location.pathname.startsWith('/admin') || isAdmin;
 
   const handleLogout = () => {
     logout();
@@ -45,7 +45,7 @@ export const Navbar = () => {
     <nav className="navbar navbar-expand-lg navbar-light luxury-navbar sticky-top">
       <div className="container-fluid px-3 px-md-4 px-xl-5">
         {/* Brand Logo */}
-        <NavBrand isAdminPage={isAdminPage} onNavClick={handleNavClick} />
+        <NavBrand isAdminPage={isAdminPage} isChef={isChef} onNavClick={handleNavClick} />
 
         {/* Mobile Toggle Button */}
         <button
@@ -65,6 +65,7 @@ export const Navbar = () => {
             isAdminPage={isAdminPage}
             isAuthenticated={isAuthenticated}
             isAdmin={isAdmin}
+            isChef={isChef}
             onNavClick={handleNavClick}
           />
 
@@ -75,6 +76,7 @@ export const Navbar = () => {
               <NotificationDropdown
                 isAuthenticated={isAuthenticated}
                 userId={user?.userId}
+                token={token}
               />
 
               {/* User Profile Pill or Login/Register buttons */}
@@ -82,6 +84,7 @@ export const Navbar = () => {
                 user={user}
                 isAuthenticated={isAuthenticated}
                 isAdmin={isAdmin}
+                isChef={isChef}
                 onLogout={handleLogout}
                 onNavClick={handleNavClick}
               />

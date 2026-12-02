@@ -31,3 +31,14 @@ public sealed class NotificationImportMarker
     public string ImportKey { get; set; } = string.Empty;
     public DateTime CompletedAt { get; set; }
 }
+
+/// <summary>Registered FCM device token belonging to an authenticated user across Web or Android.</summary>
+public sealed class NotificationDeviceToken
+{
+    public int DeviceTokenId { get; set; }
+    public int UserId { get; set; }
+    public string Token { get; set; } = string.Empty;
+    public string Platform { get; set; } = "WEB";
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
+}

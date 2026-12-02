@@ -89,9 +89,26 @@ public sealed class BillingApplicationService(
             Status = "COMPLETED",
             IdempotencyKey = idempotencyKey
         };
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var contact = await dbContext.SubscriberContacts.FindAsync([request.UserId], cancellationToken);
+        if (contact is null)
+        {
+            dbContext.SubscriberContacts.Add(new BillingSubscriberContact
+            {
+                UserId = request.UserId,
+                Email = normalizedEmail,
+                UpdatedAtUtc = now
+            });
+        }
+        else
+        {
+            contact.Email = normalizedEmail;
+            contact.UpdatedAtUtc = now;
+        }
+
         var activationEvent = new SubscriptionActivatedEvent(
             request.UserId,
-            request.Email.Trim().ToLowerInvariant(),
+            normalizedEmail,
             plan,
             amount,
             startsAt,
@@ -100,7 +117,7 @@ public sealed class BillingApplicationService(
         var outboxMessage = new BillingOutboxMessage
         {
             OutboxMessageId = Guid.NewGuid(),
-            RoutingKey = "subscription.activated",
+            RoutingKey = JamesThew.Shared.Contracts.Messaging.MessagingConstants.RoutingKeys.SubscriptionActivated,
             Payload = JsonSerializer.Serialize(activationEvent),
             CreatedAtUtc = now
         };
@@ -138,6 +155,20 @@ public sealed class BillingApplicationService(
                 payment.Amount,
                 payment.PaymentDateUtc,
                 payment.Status))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<InternalBillingPaymentDto>> GetAllPaymentsAsync(
+        CancellationToken cancellationToken) =>
+        await dbContext.Payments.AsNoTracking()
+            .OrderByDescending(payment => payment.PaymentDateUtc)
+            .Select(payment => new InternalBillingPaymentDto(
+                payment.PaymentId,
+                payment.UserId,
+                payment.PlanType,
+                payment.Amount,
+                payment.PaymentDateUtc,
+                payment.Status,
+                payment.LegacySourcePaymentId))
             .ToListAsync(cancellationToken);
 
     public async Task ImportLegacyDataAsync(

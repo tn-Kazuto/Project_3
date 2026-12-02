@@ -1,164 +1,98 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export const HomeCompetitiveArenaSection = ({ contests, announcements }) => {
+const formatDate = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString();
+};
+
+export const HomeCompetitiveArenaSection = ({ contests = [], announcements = [], loading = false }) => {
   return (
     <section
-      className="field-charcoal py-5 position-relative overflow-hidden"
-      style={{
-        backgroundColor: 'var(--dp-color-field)',
-        color: 'var(--dp-color-on-field)',
-        borderTop: '1px solid var(--dp-color-accent)',
-        backgroundImage: 'linear-gradient(rgba(26, 25, 24, 0.92), rgba(26, 25, 24, 0.95)), url("https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1600&q=80")',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
+      className="hp-section hp-section--dark hp-arena field-charcoal"
+      aria-labelledby="home-contests"
     >
-      <div className="container py-lg-4">
-        {/* Contests Header */}
-        <div className="row g-5 align-items-center mb-5">
-          <div className="col-lg-5">
+      <div className="container">
+        <div className="hp-arena__grid">
+          <div data-reveal>
             <div className="roman-numeral mb-2" style={{ color: 'var(--dp-color-accent)' }}>
               IV &middot; COMPETITIVE ARENA
             </div>
-            <h2 className="brand-font display-6 mb-3 text-white">Culinary Contests</h2>
-            <p style={{ color: 'var(--dp-color-on-field-2)', lineHeight: '1.75' }}>
-              Competitive culinary challenges open to members and guests. Submit your original dishes to be judged by Chef James Thew.
+            <h2 id="home-contests" className="hp-title hp-title--light hp-section__title">
+              Culinary Contests
+            </h2>
+            <p className="hp-lead hp-lead--light" style={{ marginTop: '1rem' }}>
+              Competitive culinary challenges open to members and guests. Submit your original dishes
+              to be judged by Chef James Thew.
             </p>
             <Link
               to="/contests"
-              className="btn btn-warning text-white fw-bold px-4 py-3 mt-2"
-              style={{
-                backgroundColor: 'var(--dp-color-accent)',
-                borderColor: 'var(--dp-color-accent)',
-                letterSpacing: '0.16em',
-                borderRadius: 0,
-              }}
+              className="btn btn-warning text-white fw-bold px-4 mt-3"
+              style={{ letterSpacing: '0.16em' }}
             >
               Explore All Competitions
             </Link>
           </div>
 
-          <div className="col-lg-7">
-            <div className="d-flex flex-column gap-3">
-              {contests.length > 0 ? (
-                contests.map((c) => (
-                  <div
-                    key={c.contestId}
-                    className="p-4 atelier-card-hover"
-                    style={{
-                      backgroundColor: 'var(--dp-color-field-deep)',
-                      border: '1px solid var(--dp-color-field-line)',
-                    }}
-                  >
-                    <div className="d-flex justify-content-between align-items-start mb-2">
-                      <span
-                        className="badge text-white font-monospace"
-                        style={{
-                          backgroundColor: 'var(--dp-color-accent)',
-                          borderRadius: 0,
-                        }}
-                      >
-                        {c.contestType} CONTEST
-                      </span>
-                      <span className="badge bg-success font-monospace" style={{ borderRadius: 0 }}>
-                        Active Now
-                      </span>
-                    </div>
-                    <h4 className="brand-font mb-2 text-white" style={{ fontSize: '1.35rem' }}>
-                      {c.title}
-                    </h4>
-                    <p className="small mb-3" style={{ color: 'var(--dp-color-on-field-2)' }}>
-                      {c.description}
-                    </p>
-                    <div
-                      className="d-flex justify-content-between align-items-center pt-3 small"
-                      style={{ borderTop: '1px solid var(--dp-color-field-line)' }}
-                    >
-                      <span style={{ color: 'var(--dp-color-on-field-2)' }}>
-                        Deadline: {new Date(c.endDate).toLocaleDateString()}
-                      </span>
-                      <Link
-                        to={`/contests/${c.contestId}`}
-                        className="btn btn-sm btn-outline-light px-3"
-                        style={{
-                          borderColor: 'var(--dp-color-accent)',
-                          letterSpacing: '0.12em',
-                          borderRadius: 0,
-                        }}
-                      >
-                        Submit Entry
-                      </Link>
-                    </div>
+          <div className="hp-contest-list" data-reveal>
+            {loading ? (
+              <div className="hp-arena__ghost" role="status">Preparing the competitive arena…</div>
+            ) : contests.length > 0 ? (
+              contests.map((contest) => (
+                <article className="hp-contest-card" key={contest.contestId}>
+                  <div className="hp-contest-card__top">
+                    <span className="hp-chip hp-chip--gold">{contest.contestType} Contest</span>
+                    <span className="hp-chip hp-chip--live">Active Now</span>
                   </div>
-                ))
-              ) : (
-                <div
-                  className="p-4 text-center"
-                  style={{
-                    backgroundColor: 'var(--dp-color-field-deep)',
-                    border: '1px solid var(--dp-color-field-line)',
-                    color: 'var(--dp-color-on-field-2)',
-                  }}
-                >
-                  New contests will be announced soon by Chef James.
-                </div>
-              )}
-            </div>
+                  <h3 className="hp-contest-card__title">{contest.title}</h3>
+                  <p className="hp-contest-card__desc">{contest.description}</p>
+                  <div className="hp-contest-card__foot">
+                    <span>Deadline: {formatDate(contest.endDate)}</span>
+                    <Link to={`/contests/${contest.contestId}`} className="hp-link hp-link--light">
+                      Submit Entry
+                    </Link>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <div className="hp-arena__ghost" role="status">
+                New contests will be announced soon by Chef James.
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Announcements / Hall of Fame */}
-        <div className="pt-4 border-top" style={{ borderColor: 'var(--dp-color-field-line)' }}>
-          <div className="d-flex justify-content-between align-items-end mb-4">
+        <div className="hp-arena__divider">
+          <div className="hp-section__head" data-reveal>
             <div>
               <div className="roman-numeral mb-1" style={{ color: 'var(--dp-color-accent)' }}>
                 V &middot; HALL OF FAME
               </div>
-              <h3 className="brand-font text-white m-0" style={{ fontSize: '1.75rem' }}>
+              <h3 className="hp-title hp-title--light" style={{ fontSize: '1.85rem' }}>
                 Contest Winner Announcements
               </h3>
             </div>
-            <Link
-              to="/announcements"
-              className="text-uppercase fw-semibold small gold-underline d-inline-flex align-items-center gap-2"
-              style={{ letterSpacing: '0.16em', color: 'var(--dp-color-on-field)' }}
-            >
-              <span>All Announcements</span>
+            <Link to="/announcements" className="hp-link hp-link--light">
+              All Announcements
             </Link>
           </div>
 
-          <div className="row g-4">
+          <div className="hp-gazette-grid">
             {announcements.length > 0 ? (
-              announcements.map((a) => (
-                <div key={a.announcementId} className="col-md-6">
-                  <div
-                    className="p-4 h-100 atelier-card-hover"
-                    style={{
-                      backgroundColor: 'var(--dp-color-field-deep)',
-                      border: '1px solid var(--dp-color-field-line)',
-                    }}
-                  >
-                    <div className="d-flex align-items-center gap-2 mb-2" style={{ color: 'var(--dp-color-accent)' }}>
-                      <span className="text-uppercase small fw-bold" style={{ letterSpacing: '0.14em' }}>
-                        Winner Declaration
-                      </span>
-                    </div>
-                    <h4 className="brand-font mb-2 text-white" style={{ fontSize: '1.25rem' }}>
-                      {a.title}
-                    </h4>
-                    <p className="small mb-3" style={{ color: 'var(--dp-color-on-field-2)' }}>
-                      {a.content}
-                    </p>
-                    <div className="small font-monospace" style={{ color: 'var(--dp-color-on-field-2)', opacity: 0.8 }}>
-                      Published: {new Date(a.publishedAt).toLocaleDateString()}
-                    </div>
+              announcements.map((announcement) => (
+                <article className="hp-gazette-card" key={announcement.announcementId} data-reveal>
+                  <span className="hp-gazette-card__tag">Winner Declaration</span>
+                  <h4 className="hp-gazette-card__title">{announcement.title}</h4>
+                  <p className="hp-gazette-card__body">{announcement.content}</p>
+                  <div className="hp-gazette-card__date">
+                    Published: {formatDate(announcement.publishedAt)}
                   </div>
-                </div>
+                </article>
               ))
             ) : (
-              <div className="col-12 text-center py-4" style={{ color: 'var(--dp-color-on-field-2)' }}>
-                Check back soon for latest contest winners!
+              <div className="hp-arena__ghost" role="status">
+                Check back soon for the latest contest winners!
               </div>
             )}
           </div>
@@ -167,3 +101,5 @@ export const HomeCompetitiveArenaSection = ({ contests, announcements }) => {
     </section>
   );
 };
+
+export default HomeCompetitiveArenaSection;

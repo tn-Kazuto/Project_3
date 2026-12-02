@@ -21,6 +21,8 @@ builder.Services.AddScoped<LegacyNotificationImporter>();
 builder.Services.AddScoped<NotificationApplicationService>();
 builder.Services.AddScoped<NotificationEventProcessor>();
 builder.Services.AddSingleton<IEmailDispatcher, EmailDispatcher>();
+builder.Services.AddSingleton<IFirebaseMessagingTransport, FirebaseAdminMessagingTransport>();
+builder.Services.AddSingleton<IFirebasePushDispatcher, FirebasePushDispatcher>();
 builder.Services.AddSingleton<NotificationWorkerStatus>();
 builder.Services.AddHostedService<RabbitMqNotificationWorker>();
 builder.Services.AddControllers();
@@ -62,6 +64,29 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
     await dbContext.Database.EnsureCreatedAsync();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            IF COL_LENGTH(N'dbo.NotificationRecipients', N'Role') IS NULL
+            BEGIN
+                ALTER TABLE dbo.NotificationRecipients
+                ADD Role nvarchar(20) NOT NULL CONSTRAINT DF_NotificationRecipients_Role DEFAULT N'MEMBER';
+            END;
+            IF OBJECT_ID(N'dbo.NotificationDeviceTokens', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.NotificationDeviceTokens (
+                    DeviceTokenId int IDENTITY(1,1) NOT NULL CONSTRAINT PK_NotificationDeviceTokens PRIMARY KEY,
+                    UserId int NOT NULL,
+                    Token nvarchar(512) NOT NULL,
+                    Platform nvarchar(20) NOT NULL,
+                    CreatedAtUtc datetime2 NOT NULL,
+                    UpdatedAtUtc datetime2 NOT NULL
+                );
+                CREATE UNIQUE INDEX IX_NotificationDeviceTokens_Token ON dbo.NotificationDeviceTokens (Token);
+                CREATE INDEX IX_NotificationDeviceTokens_UserId_Platform ON dbo.NotificationDeviceTokens (UserId, Platform);
+            END;
+            """);
+    }
     var importer = scope.ServiceProvider.GetRequiredService<LegacyNotificationImporter>();
     await importer.ImportAsync(CancellationToken.None);
     scope.ServiceProvider.GetRequiredService<NotificationWorkerStatus>().LegacyImportReady = true;
@@ -78,5 +103,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<NotificationsHub>("/hub/notifications");
+app.MapHub<ContestLiveHub>("/hub/contests");
 
 app.Run();

@@ -1,7 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { notificationApi } from '../../../services/api';
-import { useFirebaseMessaging } from '../../../hooks/useFirebaseMessaging';
+import { subscribeToNotifications } from '../../../services/realtimeClient';
+import {
+  enableWebPushNotifications,
+  fetchWebPushConfig,
+  getWebPushPermission,
+  isWebPushSupported,
+  subscribeForegroundWebPush,
+} from '../../../services/firebaseMessaging';
 
 /**
  * Intelligent categorization for 5-star culinary notifications (pure typography, zero icons)
@@ -72,8 +80,8 @@ const parseUtcDate = (dateStr) => {
   if (!dateStr) return null;
   const normalized =
     typeof dateStr === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(dateStr) &&
-    !/([zZ]|[+-]\d{2}:?\d{2})$/.test(dateStr)
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(dateStr) &&
+      !/([zZ]|[+-]\d{2}:?\d{2})$/.test(dateStr)
       ? `${dateStr}Z`
       : dateStr;
   const date = new Date(normalized);
@@ -108,50 +116,81 @@ const formatNotificationTime = (dateStr) => {
   });
 };
 
-export const NotificationDropdown = ({ isAuthenticated, userId }) => {
+export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [notifFilter, setNotifFilter] = useState('all');
   const [liveToast, setLiveToast] = useState(null);
-  const [copiedToken, setCopiedToken] = useState(false);
+  const [pushAvailable, setPushAvailable] = useState(false);
+  const [pushPermission, setPushPermission] = useState(() => getWebPushPermission());
+  const [pushEnabling, setPushEnabling] = useState(false);
+  const [pushStatusHint, setPushStatusHint] = useState('');
   const notifRef = useRef(null);
   const highestSeenIdRef = useRef(null);
+  const seenIdsRef = useRef(new Set());
+  const realtimePendingRef = useRef(new Map());
   const toastTimerRef = useRef(null);
+  const unsubscribeForegroundRef = useRef(() => { });
   const navigate = useNavigate();
-  const {
-    isConfigured: isPushConfigured,
-    fcmToken,
-    permission: pushPermission,
-    lastMessage: pushMessage,
-    error: pushError,
-    loading: pushLoading,
-    enablePushNotifications,
-  } = useFirebaseMessaging();
 
-  useEffect(() => {
-    if (!pushMessage?.notification) return;
-    setLiveToast({
-      notificationId: Date.now(),
-      title: pushMessage.notification.title || 'Chef James Thew',
-      message: pushMessage.notification.body || '',
-      targetUrl: pushMessage.data?.url || '/announcements',
+  const showTransientToast = (toastItem) => {
+    setLiveToast(toastItem);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setLiveToast(null);
+    }, 8000);
+  };
+
+  const handleIncomingRealtimeNotification = (payload) => {
+    if (!payload) return;
+    const incomingId = payload.notificationId;
+    if (incomingId != null) {
+      if (seenIdsRef.current.has(incomingId)) {
+        return;
+      }
+      seenIdsRef.current.add(incomingId);
+      realtimePendingRef.current.set(incomingId, payload);
+      if (highestSeenIdRef.current === null || incomingId > highestSeenIdRef.current) {
+        highestSeenIdRef.current = incomingId;
+      }
+    }
+
+    setNotifications((prev) => {
+      if (incomingId != null && prev.some((item) => item.notificationId === incomingId)) {
+        return prev;
+      }
+      return [payload, ...prev].slice(0, 20);
     });
-  }, [pushMessage]);
 
-  const handleCopyFcmToken = async () => {
-    if (!fcmToken || !navigator.clipboard) return;
-    await navigator.clipboard.writeText(fcmToken);
-    setCopiedToken(true);
-    setTimeout(() => setCopiedToken(false), 2000);
+    if (!payload.isRead) {
+      setUnreadCount((prev) => prev + 1);
+      showTransientToast(payload);
+    }
   };
 
   const fetchNotifications = async (detectNewArrival = false) => {
     try {
       const res = await notificationApi.getSummary();
       if (res.data?.success && res.data.data) {
-        const nextUnread = res.data.data.unreadCount || 0;
-        const nextList = res.data.data.recentNotifications || [];
+        const serverUnread = res.data.data.unreadCount || 0;
+        const serverList = res.data.data.recentNotifications || [];
+        const serverIds = new Set(serverList.map((item) => item.notificationId));
+
+        serverList.forEach((item) => {
+          if (item.notificationId != null) {
+            seenIdsRef.current.add(item.notificationId);
+            realtimePendingRef.current.delete(item.notificationId);
+          }
+        });
+
+        const pendingRealtime = Array.from(realtimePendingRef.current.values())
+          .filter((item) => item.notificationId == null || !serverIds.has(item.notificationId))
+          .reverse();
+        const pendingUnreadCount = pendingRealtime.filter((item) => !item.isRead).length;
+        const nextList = [...pendingRealtime, ...serverList].slice(0, 20);
+        const nextUnread = serverUnread + pendingUnreadCount;
+
         setUnreadCount(nextUnread);
         setNotifications(nextList);
 
@@ -168,30 +207,83 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
           );
           highestSeenIdRef.current = maxId;
           if (newestUnread) {
-            setLiveToast(newestUnread);
-            if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-            toastTimerRef.current = setTimeout(() => {
-              setLiveToast(null);
-            }, 8000);
+            showTransientToast(newestUnread);
+            return true;
           }
         }
       }
     } catch {
       // Non-blocking fallback
     }
+    return false;
+  };
+
+  const handleForegroundPush = async (payload) => {
+    const foundNewNotification = await fetchNotifications(true);
+    if (foundNewNotification) return;
+
+    const title = payload?.notification?.title || payload?.data?.title;
+    const message = payload?.notification?.body || payload?.data?.message;
+    if (!title && !message) return;
+
+    const rawTarget = payload?.data?.targetUrl || payload?.fcmOptions?.link || '';
+    const safeTarget =
+      typeof rawTarget === 'string' && rawTarget.startsWith('/') && !rawTarget.startsWith('//')
+        ? rawTarget
+        : '';
+    showTransientToast({
+      notificationId: payload?.data?.notificationId || Date.now(),
+      title: title || 'Chef James Thew',
+      message: message || 'You have a new culinary update.',
+      targetUrl: safeTarget,
+      isRead: true,
+    });
+  };
+
+  const attachForegroundPushListener = async (isActive = () => true) => {
+    unsubscribeForegroundRef.current();
+    const unsub = await subscribeForegroundWebPush((payload) => {
+      void handleForegroundPush(payload);
+    });
+    if (!isActive()) {
+      unsub();
+      return;
+    }
+    unsubscribeForegroundRef.current = unsub;
   };
 
   useEffect(() => {
     highestSeenIdRef.current = null;
+    seenIdsRef.current.clear();
+    realtimePendingRef.current.clear();
     setLiveToast(null);
     if (!isAuthenticated) {
       setUnreadCount(0);
       setNotifications([]);
       setShowNotifDropdown(false);
+      setPushAvailable(false);
+      setPushStatusHint('');
+      unsubscribeForegroundRef.current();
+      unsubscribeForegroundRef.current = () => { };
       return undefined;
     }
 
+    let active = true;
+
     fetchNotifications(false);
+
+    const unsubscribeRealtime = subscribeToNotifications({
+      token,
+      onNotification: (payload) => {
+        if (!active) return;
+        handleIncomingRealtimeNotification(payload);
+      },
+      onReconnected: () => {
+        if (active) {
+          fetchNotifications(true);
+        }
+      },
+    });
 
     const pollInterval = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
@@ -208,13 +300,31 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
+    if (isWebPushSupported()) {
+      fetchWebPushConfig().then(async (config) => {
+        if (!active || !config) return;
+        setPushAvailable(true);
+        const currentPermission = getWebPushPermission();
+        setPushPermission(currentPermission);
+        if (currentPermission === 'granted') {
+          await enableWebPushNotifications({ askPermission: false });
+          if (!active) return;
+          await attachForegroundPushListener(() => active);
+        }
+      });
+    }
+
     return () => {
+      active = false;
+      unsubscribeRealtime();
+      unsubscribeForegroundRef.current();
+      unsubscribeForegroundRef.current = () => { };
       clearInterval(pollInterval);
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, [isAuthenticated, userId]);
+  }, [isAuthenticated, userId, token]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -250,6 +360,9 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
   const handleMarkAllAsRead = async () => {
     try {
       await notificationApi.markAllAsRead();
+      realtimePendingRef.current.forEach((item, key) => {
+        realtimePendingRef.current.set(key, { ...item, isRead: true });
+      });
       setUnreadCount(0);
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch {
@@ -257,10 +370,32 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
     }
   };
 
+  const handleEnableBrowserPush = async (e) => {
+    e.stopPropagation();
+    setPushEnabling(true);
+    setPushStatusHint('');
+    const result = await enableWebPushNotifications({ askPermission: true });
+    setPushPermission(getWebPushPermission());
+    if (result.ok) {
+      await attachForegroundPushListener();
+    } else if (result.reason === 'denied') {
+      setPushStatusHint('Notifications are blocked in your browser settings.');
+    } else if (result.reason !== 'default') {
+      setPushStatusHint('Could not activate browser alerts right now.');
+    }
+    setPushEnabling(false);
+  };
+
   const handleNotificationClick = async (notif) => {
     if (!notif.isRead) {
       try {
         await notificationApi.markAsRead(notif.notificationId);
+        if (notif.notificationId != null && realtimePendingRef.current.has(notif.notificationId)) {
+          realtimePendingRef.current.set(notif.notificationId, {
+            ...realtimePendingRef.current.get(notif.notificationId),
+            isRead: true,
+          });
+        }
         setUnreadCount((prev) => Math.max(0, prev - 1));
         setNotifications((prev) =>
           prev.map((n) => (n.notificationId === notif.notificationId ? { ...n, isRead: true } : n))
@@ -285,12 +420,9 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
         onClick={handleToggleNotifDropdown}
         aria-label="Notifications"
         aria-expanded={showNotifDropdown}
-        title="In-App Notifications"
-        style={{ width: 'auto', minWidth: '42px', padding: '0.35rem 0.65rem' }}
+        title="Notifications"
       >
-        <span className="font-monospace fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.08em' }}>
-          NOTICES
-        </span>
+        <Bell size={18} className="luxury-gold-icon" aria-hidden="true" />
         {unreadCount > 0 && (
           <span
             className="luxury-notif-badge position-absolute top-0 start-100 translate-middle"
@@ -380,58 +512,34 @@ export const NotificationDropdown = ({ isAuthenticated, userId }) => {
                 </button>
               </div>
 
-              {isPushConfigured && (
-                <div className="mt-2 pt-2 border-top border-light">
-                  <div className="d-flex justify-content-between align-items-center gap-2">
-                    <span className="font-monospace text-muted" style={{ fontSize: '0.68rem' }}>
-                      PUSH ALERTS: {pushPermission.toUpperCase()}
-                    </span>
+              {pushAvailable && (
+                <div
+                  className="d-flex align-items-center justify-content-between gap-2 mt-2 pt-2 border-top"
+                  style={{ borderColor: 'var(--dp-color-panel-line)' }}
+                >
+                  <span className="font-monospace text-muted" style={{ fontSize: '0.68rem', letterSpacing: '0.06em' }}>
+                    {pushPermission === 'granted'
+                      ? 'BROWSER PUSH ACTIVE'
+                      : pushPermission === 'denied'
+                        ? 'BROWSER PUSH BLOCKED'
+                        : 'ALERTS WHEN TAB IS CLOSED'}
+                  </span>
+                  {pushPermission !== 'granted' && pushPermission !== 'denied' && (
                     <button
                       type="button"
-                      className="btn btn-sm btn-outline-dark font-monospace"
-                      style={{ fontSize: '0.68rem', borderRadius: 0 }}
-                      disabled={pushLoading}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        enablePushNotifications();
-                      }}
+                      className="btn luxury-notif-mark-all"
+                      onClick={handleEnableBrowserPush}
+                      disabled={pushEnabling}
                     >
-                      {pushLoading
-                        ? 'Connecting...'
-                        : fcmToken
-                          ? 'Refresh FCM Token'
-                          : pushPermission === 'granted'
-                            ? 'Show FCM Token'
-                            : 'Enable Browser Push'}
+                      {pushEnabling ? 'Activating…' : 'Enable Push'}
                     </button>
-                  </div>
-                  {fcmToken && (
-                    <div className="input-group input-group-sm mt-2">
-                      <input
-                        type="text"
-                        readOnly
-                        value={fcmToken}
-                        aria-label="FCM Registration Token"
-                        className="form-control font-monospace"
-                        style={{ fontSize: '0.68rem', borderRadius: 0 }}
-                        onClick={(e) => e.currentTarget.select()}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-dark font-monospace"
-                        style={{ fontSize: '0.68rem', borderRadius: 0 }}
-                        onClick={handleCopyFcmToken}
-                      >
-                        {copiedToken ? 'Copied' : 'Copy'}
-                      </button>
-                    </div>
-                  )}
-                  {pushError && (
-                    <div className="text-danger mt-1" style={{ fontSize: '0.72rem' }}>
-                      {pushError}
-                    </div>
                   )}
                 </div>
+              )}
+              {pushStatusHint && (
+                <p className="mb-0 mt-1 text-danger" style={{ fontSize: '0.72rem' }}>
+                  {pushStatusHint}
+                </p>
               )}
             </div>
 

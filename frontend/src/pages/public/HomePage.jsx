@@ -1,22 +1,30 @@
 import React, { useState, useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
 import { recipeApi, contestApi, announcementApi } from '../../services/api';
 import { useOptionalAuth } from '../../context/AuthContext';
+import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { HomePrologueSection } from './home/HomePrologueSection';
 import { HomePanoramaBanner } from './home/HomePanoramaBanner';
 import { HomeMasterclassesSection } from './home/HomeMasterclassesSection';
 import { HomeRepertoireSection } from './home/HomeRepertoireSection';
 import { HomeCompetitiveArenaSection } from './home/HomeCompetitiveArenaSection';
 import { HomeWeekendAcademySection } from './home/HomeWeekendAcademySection';
+import './home/home-experience.css';
 
 const FALLBACK_RECIPE_IMAGE = 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1200&q=80';
 
 export const HomePage = () => {
-  const { isAuthenticated } = useOptionalAuth();
+  const { isAuthenticated, isAdmin } = useOptionalAuth();
+
+  // If logged in as Admin, redirect immediately to Admin Dashboard
+  if (isAuthenticated && isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
   const [recipes, setRecipes] = useState([]);
   const [memberPreviews, setMemberPreviews] = useState([]);
   const [contests, setContests] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
-  const [, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
@@ -59,10 +67,20 @@ export const HomePage = () => {
     };
   }, [isAuthenticated]);
 
+  const revealRevision =
+    recipes.length + memberPreviews.length + contests.length + announcements.length + (loading ? 0 : 1);
+  useScrollReveal(revealRevision);
+
+  const featuredRecipe = recipes[0] || null;
+
   return (
     <div className="luxury-homepage">
       {/* ── SECTION I: ARCHITECTURAL HERO & 5-STAR DINING SALONS ── */}
-      <HomePrologueSection fallbackImage={FALLBACK_RECIPE_IMAGE} />
+      <HomePrologueSection
+        fallbackImage={FALLBACK_RECIPE_IMAGE}
+        featuredRecipe={featuredRecipe}
+        loading={loading}
+      />
 
       {/* ── CINEMATIC ATELIER PANORAMA BANNER & QUOTE ── */}
       <HomePanoramaBanner />
@@ -76,10 +94,15 @@ export const HomePage = () => {
         memberPreviews={memberPreviews}
         isAuthenticated={isAuthenticated}
         fallbackImage={FALLBACK_RECIPE_IMAGE}
+        loading={loading}
       />
 
       {/* ── SECTION IV & V: CHARCOAL FIELD – CONTESTS & HALL OF FAME ── */}
-      <HomeCompetitiveArenaSection contests={contests} announcements={announcements} />
+      <HomeCompetitiveArenaSection
+        contests={contests}
+        announcements={announcements}
+        loading={loading}
+      />
 
       {/* ── WEEKEND CULINARY ACADEMY (MEMBERSHIP & LIVE MASTERCLASSES) ── */}
       <HomeWeekendAcademySection fallbackImage={FALLBACK_RECIPE_IMAGE} />

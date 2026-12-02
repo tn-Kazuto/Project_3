@@ -1,7 +1,10 @@
+using System.Text.Json;
 using JamesThew.CommunityService.Data;
 using JamesThew.CommunityService.DTOs;
 using JamesThew.CommunityService.Models;
 using JamesThew.Shared.Contracts.DTOs.Common;
+using JamesThew.Shared.Contracts.Events;
+using JamesThew.Shared.Contracts.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace JamesThew.CommunityService.Services;
@@ -34,8 +37,33 @@ public sealed class CommunityApplicationService(CommunityDbContext dbContext)
             CreatedAt = DateTime.UtcNow
         };
 
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
         dbContext.Feedbacks.Add(feedback);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        dbContext.OutboxMessages.Add(new CommunityOutboxMessage
+        {
+            OutboxMessageId = Guid.NewGuid(),
+            RoutingKey = MessagingConstants.RoutingKeys.FeedbackSubmitted,
+            Payload = JsonSerializer.Serialize(new FeedbackSubmittedEvent(
+                feedback.FeedbackId,
+                feedback.RecipeId,
+                feedback.UserId,
+                feedback.SenderName,
+                feedback.Rating,
+                feedback.CreatedAt)),
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return ApiResponse<FeedbackDto>.Ok(MapFeedback(feedback, includePrivateDetails: true),
             "Feedback submitted successfully. Thank you!");
     }
@@ -147,8 +175,26 @@ public sealed class CommunityApplicationService(CommunityDbContext dbContext)
             return ApiResponse<string?>.Fail("Feedback entry not found.");
         }
 
+        var now = DateTime.UtcNow;
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
         dbContext.Feedbacks.Remove(feedback);
+        dbContext.OutboxMessages.Add(new CommunityOutboxMessage
+        {
+            OutboxMessageId = Guid.NewGuid(),
+            RoutingKey = MessagingConstants.RoutingKeys.FeedbackDeleted,
+            Payload = JsonSerializer.Serialize(new FeedbackDeletedEvent(feedback.FeedbackId, feedback.RecipeId, now)),
+            CreatedAtUtc = now
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return ApiResponse<string?>.Ok(null, "Feedback deleted successfully.");
     }
 
@@ -158,15 +204,36 @@ public sealed class CommunityApplicationService(CommunityDbContext dbContext)
         string? channel,
         CancellationToken cancellationToken)
     {
+        var normalizedChannel = NormalizeShareChannel(channel);
+        var now = DateTime.UtcNow;
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
         dbContext.ShareLogs.Add(new ShareLogRecord
         {
             RecipeId = recipeId,
             UserId = userId,
-            Channel = NormalizeShareChannel(channel),
-            SharedAtUtc = DateTime.UtcNow
+            Channel = normalizedChannel,
+            SharedAtUtc = now
         });
         await dbContext.SaveChangesAsync(cancellationToken);
+
         var total = await GetShareCountValueAsync(recipeId, cancellationToken);
+        dbContext.OutboxMessages.Add(new CommunityOutboxMessage
+        {
+            OutboxMessageId = Guid.NewGuid(),
+            RoutingKey = MessagingConstants.RoutingKeys.RecipeShared,
+            Payload = JsonSerializer.Serialize(new RecipeSharedEvent(recipeId, userId, normalizedChannel, total, now)),
+            CreatedAtUtc = now
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return ApiResponse<int>.Ok(total, "Share count incremented successfully.");
     }
 

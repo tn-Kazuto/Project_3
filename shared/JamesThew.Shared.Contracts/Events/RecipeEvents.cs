@@ -14,6 +14,7 @@ public record RecipePublishedEvent(
 );
 
 /// <summary>
+/// <summary>
 /// Sự kiện Pub/Sub (Fanout) quảng bá khi Đầu bếp James Thew đăng công thức mới cho toàn bộ hội viên trả phí
 /// </summary>
 public record ChefRecipePublishedEvent(
@@ -23,6 +24,17 @@ public record ChefRecipePublishedEvent(
     string ChefName,
     bool IsFree,
     string ContentType,
+    int AuthorId,
+    DateTime PublishedAt
+);
+
+/// <summary>
+/// Event emitted when a culinary tip is published.
+/// </summary>
+public record TipPublishedEvent(
+    int TipId,
+    string Title,
+    bool IsFree,
     int AuthorId,
     DateTime PublishedAt
 );

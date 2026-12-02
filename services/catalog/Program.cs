@@ -24,10 +24,14 @@ builder.Services.AddHttpClient<BillingEntitlementClient>((services, client) =>
 });
 builder.Services.AddSingleton<RedisCatalogCache>();
 builder.Services.AddSingleton<CatalogEventPublisher>();
+builder.Services.AddScoped<CatalogEntitlementService>();
+builder.Services.AddScoped<CatalogEventProcessor>();
 builder.Services.AddScoped<RecipeCatalogService>();
 builder.Services.AddScoped<TipCatalogService>();
 builder.Services.AddScoped<CatalogLookupService>();
 builder.Services.AddScoped<CatalogLegacyImporter>();
+builder.Services.AddHostedService<CatalogOutboxPublisher>();
+builder.Services.AddHostedService<CatalogSyncConsumerWorker>();
 builder.Services.AddControllers();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options => options.TokenValidationParameters = new TokenValidationParameters
@@ -49,6 +53,43 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
     await dbContext.Database.EnsureCreatedAsync();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.CatalogOutboxMessages', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.CatalogOutboxMessages (
+                    OutboxMessageId uniqueidentifier NOT NULL PRIMARY KEY,
+                    RoutingKey nvarchar(150) NOT NULL,
+                    Payload nvarchar(max) NOT NULL,
+                    CreatedAtUtc datetime2 NOT NULL,
+                    PublishedAtUtc datetime2 NULL,
+                    AttemptCount int NOT NULL DEFAULT 0,
+                    LastError nvarchar(1000) NULL
+                );
+                CREATE INDEX IX_CatalogOutboxMessages_PublishedAtUtc_CreatedAtUtc
+                    ON dbo.CatalogOutboxMessages (PublishedAtUtc, CreatedAtUtc);
+            END;
+            IF OBJECT_ID(N'dbo.CatalogProcessedEvents', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.CatalogProcessedEvents (
+                    EventId nvarchar(200) NOT NULL PRIMARY KEY,
+                    RoutingKey nvarchar(150) NOT NULL,
+                    ProcessedAtUtc datetime2 NOT NULL
+                );
+            END;
+            IF OBJECT_ID(N'dbo.UserEntitlementProjections', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.UserEntitlementProjections (
+                    UserId int NOT NULL PRIMARY KEY,
+                    PlanType nvarchar(20) NOT NULL,
+                    IsActive bit NOT NULL,
+                    EndDateUtc datetime2 NOT NULL,
+                    UpdatedAtUtc datetime2 NOT NULL
+                );
+            END;
+            """);
+    }
     await scope.ServiceProvider.GetRequiredService<CatalogLegacyImporter>()
         .ImportAsync(CancellationToken.None);
 }

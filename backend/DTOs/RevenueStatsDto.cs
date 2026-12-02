@@ -38,6 +38,16 @@ namespace backend.DTOs
         /// <summary>Yearly plan unit price ($100.00).</summary>
         public decimal YearlyPlanPrice { get; set; } = 100.00m;
 
+        /// <summary>Destination merchant account receiving all settled subscription funds.</summary>
+        public string SettlementAccountName { get; set; } = "Chef James Thew Culinary Atelier (Platform Merchant Treasury)";
+
+        /// <summary>Active payment processing mode (e.g., SIMULATED_SANDBOX or MICROSERVICES_SIMULATED_SANDBOX).</summary>
+        public string PaymentGatewayMode { get; set; } = "SIMULATED_SANDBOX";
+
+        /// <summary>Human-readable explanation of where subscription funds flow and what the database stores.</summary>
+        public string SettlementPolicy { get; set; } =
+            "100% of verified membership payments settle to the Platform Merchant Account (Chef James Thew); SQL Server stores ledger receipts and card last 4 digits only.";
+
         /// <summary>Audit list of recent membership transactions.</summary>
         public List<PaymentTransactionDto> RecentTransactions { get; set; } = new();
     }

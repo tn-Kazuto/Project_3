@@ -16,4 +16,7 @@ public interface IBillingServiceClient
         RenewSubscriptionRequest request,
         string idempotencyKey,
         CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<InternalBillingPaymentDto>> GetAllPaymentsAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<InternalBillingPaymentDto>>(Array.Empty<InternalBillingPaymentDto>());
 }

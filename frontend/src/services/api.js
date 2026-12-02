@@ -119,6 +119,8 @@ export const authApi = {
 export const adminUsersApi = {
   getPaged: (params, signal) => api.get('/users/admin', { params, signal }),
   getRevenueStats: (signal) => api.get('/users/admin/revenue', { signal }),
+  updateRole: (userId, role) => api.put(`/users/admin/${userId}/role`, { role }),
+  createChef: (data) => api.post('/users/admin/chefs', data),
 };
 
 export const recipeApi = {
@@ -189,6 +191,14 @@ export const notificationApi = {
   getUnreadCount: () => api.get('/notifications/unread-count'),
   markAsRead: (id) => api.put(`/notifications/${id}/read`),
   markAllAsRead: () => api.put('/notifications/read-all'),
+  getPushConfig: () => api.get('/notifications/push-config'),
+  registerDeviceToken: (token, platform = 'WEB') =>
+    api.post('/notifications/device-tokens', { token, platform }),
+  unregisterDeviceToken: (token, authToken = null) =>
+    api.delete('/notifications/device-tokens', {
+      params: { token },
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+    }),
 };
 
 export const mediaApi = {

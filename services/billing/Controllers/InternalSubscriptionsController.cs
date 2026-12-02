@@ -41,6 +41,21 @@ public sealed class InternalSubscriptionsController(
         }
     }
 
+    [HttpGet("payments")]
+    public async Task<IActionResult> GetPayments(
+        [FromHeader(Name = "X-Service-Key")] string? serviceKey,
+        CancellationToken cancellationToken)
+    {
+        var configuredServiceKey = configuration["Billing:ServiceKey"];
+        if (string.IsNullOrWhiteSpace(configuredServiceKey) || !HasValidServiceKey(serviceKey, configuredServiceKey))
+        {
+            return Unauthorized(ApiResponse<IReadOnlyList<InternalBillingPaymentDto>>.Fail("Service authentication failed."));
+        }
+
+        var payments = await billing.GetAllPaymentsAsync(cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<InternalBillingPaymentDto>>.Ok(payments));
+    }
+
     private static bool HasValidServiceKey(string? suppliedKey, string configuredKey)
     {
         if (string.IsNullOrEmpty(suppliedKey)) return false;

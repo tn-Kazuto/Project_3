@@ -12,6 +12,7 @@ export const ContestVotingModal = ({
   submittingVote,
   voteMessage,
   onOpenSubmitModal,
+  liveVoteFeedActive = false,
 }) => {
   if (!selectedContestForVoting) return null;
 
@@ -67,6 +68,19 @@ export const ContestVotingModal = ({
                 <span className="badge bg-dark font-monospace" style={{ borderRadius: 0 }}>
                   {votingEntries.length} Entries
                 </span>
+                {liveVoteFeedActive && (
+                  <span
+                    className="badge font-monospace text-uppercase"
+                    style={{
+                      backgroundColor: 'var(--dp-color-accent)',
+                      color: 'var(--dp-color-field)',
+                      borderRadius: 0,
+                      letterSpacing: '0.08em',
+                    }}
+                  >
+                    Live Tally
+                  </span>
+                )}
               </div>
 
               <button

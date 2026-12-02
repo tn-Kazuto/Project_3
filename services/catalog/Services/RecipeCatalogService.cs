@@ -13,9 +13,12 @@ public sealed class RecipeCatalogService(
     CatalogDbContext dbContext,
     BillingEntitlementClient entitlementClient,
     RedisCatalogCache cache,
-    CatalogEventPublisher eventPublisher)
+    CatalogEventPublisher? eventPublisher = null,
+    CatalogEntitlementService? entitlementService = null)
 {
     private const int CacheTtlSeconds = 60;
+    private readonly CatalogEntitlementService _entitlementService =
+        entitlementService ?? new CatalogEntitlementService(dbContext, entitlementClient, cache);
 
     public async Task<ApiResponse<IEnumerable<RecipeDto>>> GetAllAsync(
         string? search,
@@ -123,7 +126,7 @@ public sealed class RecipeCatalogService(
             {
                 return ApiResponse<RecipeDto>.Ok(
                     MapToPreviewDto(recipe),
-                    "PREVIEW: Viewing complimentary 50% preview of exclusive recipe.");
+                    "PREVIEW: Viewing complimentary 30% access of exclusive recipe.");
             }
 
             var access = await GetPremiumAccessAsync(actor, cancellationToken);
@@ -185,7 +188,7 @@ public sealed class RecipeCatalogService(
         await dbContext.SaveChangesAsync(cancellationToken);
         recipe.Category = category;
         await cache.InvalidateAsync(cancellationToken);
-        if (actor.IsAdmin)
+        if ((actor.IsAdmin || actor.IsChef) && eventPublisher is not null)
         {
             var chefName = string.IsNullOrWhiteSpace(recipe.AuthorName) || recipe.AuthorName == "Unknown"
                 ? "Chef James Thew"
@@ -264,7 +267,7 @@ public sealed class RecipeCatalogService(
         CatalogActor actor,
         CancellationToken cancellationToken)
     {
-        if (actor.IsAdmin) return true;
+        if (actor.IsAdmin || actor.IsChef) return true;
         if (actor.IsMember)
         {
             return await GetPremiumAccessAsync(actor, cancellationToken) == SubscriptionAccess.Active;
@@ -274,11 +277,7 @@ public sealed class RecipeCatalogService(
     }
 
     private Task<SubscriptionAccess> GetPremiumAccessAsync(CatalogActor actor, CancellationToken cancellationToken) =>
-        actor.IsAdmin
-            ? Task.FromResult(SubscriptionAccess.Active)
-            : actor.IsMember
-                ? entitlementClient.GetAccessAsync(actor.AuthorizationHeader, cancellationToken)
-                : Task.FromResult(SubscriptionAccess.Inactive);
+        _entitlementService.GetAccessAsync(actor, cancellationToken);
 
     private IQueryable<RecipeRecord> BuildQuery(
         string? search,

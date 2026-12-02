@@ -396,6 +396,7 @@ namespace backend.Services
         private static UserDto MapToUserDto(User user)
         {
             bool isActiveSubscription = user.Role == AppConstants.Roles.Admin ||
+                user.Role == AppConstants.Roles.Chef ||
                 (user.SubscriptionEnd.HasValue && user.SubscriptionEnd.Value > DateTime.UtcNow);
 
             return new UserDto

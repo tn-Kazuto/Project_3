@@ -482,3 +482,10 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Firebase credentials & runtime configs (keep secrets out of git)
+firebase-service-account*.json
+**/firebase-service-account*.json
+google-services.json
+**/google-services.json
+frontend/public/firebase-config.json

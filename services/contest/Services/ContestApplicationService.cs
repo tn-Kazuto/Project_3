@@ -1,7 +1,10 @@
+using System.Text.Json;
 using JamesThew.ContestService.Data;
 using JamesThew.ContestService.DTOs;
 using JamesThew.ContestService.Models;
 using JamesThew.Shared.Contracts.DTOs.Common;
+using JamesThew.Shared.Contracts.Events;
+using JamesThew.Shared.Contracts.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
 
@@ -416,19 +419,38 @@ public sealed class ContestApplicationService(
         VoteIdentity identity,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, cancellationToken)
+            : null;
         var entry = await dbContext.Entries.FirstAsync(item => item.EntryId == entryId, cancellationToken);
         if (await HasAlreadyVotedAsync(entryId, userId, identity.VoterKey, identity.VoterIpOrEmail, cancellationToken))
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (transaction is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
             return AlreadyVoted();
         }
 
+        var now = DateTime.UtcNow;
         entry.VoteCount++;
         dbContext.Votes.Add(CreateVote(entryId, userId, identity));
+        dbContext.OutboxMessages.Add(new ContestOutboxMessage
+        {
+            RoutingKey = MessagingConstants.RoutingKeys.ContestVoteCasted,
+            Payload = JsonSerializer.Serialize(new ContestVoteCastedEvent(
+                entry.ContestId,
+                entryId,
+                entry.VoteCount,
+                now)),
+            CreatedAtUtc = now
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
         return ApiResponse<ContestVoteResultDto>.Ok(new ContestVoteResultDto
         {
             EntryId = entryId,

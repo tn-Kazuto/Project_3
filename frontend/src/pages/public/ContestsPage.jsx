@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { contestApi } from '../../services/api';
+import { subscribeToContestVotes } from '../../services/realtimeClient';
 import { useAuth } from '../../context/AuthContext';
 import { CulinarySkeleton } from '../../components/common/CulinarySkeleton';
 import { PageBanner } from '../../components/common/PageBanner';
@@ -40,6 +41,7 @@ export const ContestsPage = () => {
   const [activeVoteEntry, setActiveVoteEntry] = useState(null);
   const [guestVoteEmail, setGuestVoteEmail] = useState('');
   const [submittingVote, setSubmittingVote] = useState(false);
+  const [liveVoteFeedActive, setLiveVoteFeedActive] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -152,6 +154,33 @@ export const ContestsPage = () => {
       setSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    const contestId = selectedContestForVoting?.contestId;
+    if (!contestId) {
+      setLiveVoteFeedActive(false);
+      return undefined;
+    }
+
+    return subscribeToContestVotes({
+      contestId,
+      onStatusChange: setLiveVoteFeedActive,
+      onVoteUpdated: ({ contestId: eventContestId, entryId, totalVotes }) => {
+        if (eventContestId !== contestId) return;
+        setVotingEntries((prev) => {
+          const updated = prev.map((item) =>
+            item.entryId === entryId
+              ? { ...item, voteCount: Math.max(item.voteCount || 0, totalVotes) }
+              : item
+          );
+          if (!sortVotesDescending) {
+            return updated;
+          }
+          return [...updated].sort((a, b) => (b.voteCount || 0) - (a.voteCount || 0));
+        });
+      },
+    });
+  }, [selectedContestForVoting?.contestId, sortVotesDescending]);
 
   const handleOpenVotingModal = async (contest) => {
     setSelectedContestForVoting(contest);
@@ -309,6 +338,7 @@ export const ContestsPage = () => {
         submittingVote={submittingVote}
         voteMessage={voteMessage}
         onOpenSubmitModal={handleOpenSubmitModal}
+        liveVoteFeedActive={liveVoteFeedActive}
       />
 
       {/* Guest Email Verification for Voting Modal */}

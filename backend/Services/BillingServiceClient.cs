@@ -57,6 +57,30 @@ public sealed class BillingServiceClient : IBillingServiceClient
             Cvv = request.Cvv
         }, idempotencyKey, cancellationToken);
 
+    public async Task<IReadOnlyList<InternalBillingPaymentDto>> GetAllPaymentsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsEnabled || string.IsNullOrWhiteSpace(_serviceKey))
+        {
+            return Array.Empty<InternalBillingPaymentDto>();
+        }
+
+        using var message = new HttpRequestMessage(HttpMethod.Get, "/internal/subscriptions/payments");
+        message.Headers.TryAddWithoutValidation("X-Service-Key", _serviceKey);
+
+        using var response = await _httpClient.SendAsync(message, cancellationToken);
+        var envelope = await response.Content.ReadFromJsonAsync<JamesThew.Shared.Contracts.DTOs.Common.ApiResponse<IReadOnlyList<InternalBillingPaymentDto>>>(
+            cancellationToken: cancellationToken);
+        if (!response.IsSuccessStatusCode || envelope?.Success != true || envelope.Data is null)
+        {
+            throw new BillingServiceException(
+                envelope?.Message ?? "Unable to retrieve billing payment ledger.",
+                response.StatusCode);
+        }
+
+        return envelope.Data;
+    }
+
     private async Task<BillingSubscriptionDto> SendAsync(
         BillingCheckoutRequest request,
         string idempotencyKey,

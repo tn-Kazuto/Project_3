@@ -13,7 +13,8 @@ import javax.inject.Singleton
 @Singleton
 class AuthRepository @Inject constructor(
     private val authApi: AuthApiService,
-    private val tokenManager: TokenManager
+    private val tokenManager: TokenManager,
+    private val pushTokenRepository: PushTokenRepository
 ) {
     val tokenFlow: Flow<String?> = tokenManager.tokenFlow
     val roleFlow: Flow<String?> = tokenManager.roleFlow
@@ -29,6 +30,7 @@ class AuthRepository @Inject constructor(
                     role = data.user.role,
                     username = data.user.username
                 )
+                pushTokenRepository.syncCurrentDeviceToken()
                 NetworkResult.Success(data)
             } else {
                 val errorMsg = body?.message ?: body?.errors?.firstOrNull() ?: "Đăng nhập thất bại"
@@ -40,6 +42,7 @@ class AuthRepository @Inject constructor(
     }
 
     suspend fun logout() {
+        pushTokenRepository.unregisterCurrentDeviceToken()
         tokenManager.clearAuth()
     }
 

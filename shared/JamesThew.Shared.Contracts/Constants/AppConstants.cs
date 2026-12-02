@@ -8,8 +8,27 @@ public static class AppConstants
     public static class Roles
     {
         public const string Admin = "ADMIN";
+        public const string Chef = "CHEF";
         public const string Member = "MEMBER";
         public const string Guest = "GUEST";
+    }
+
+    public static class RoleGroups
+    {
+        /// <summary>Roles permitted to author and manage their own culinary recipes and media.</summary>
+        public const string ContentCreators = "ADMIN,CHEF,MEMBER";
+
+        /// <summary>Roles permitted to author and manage culinary tips (Chef accounts focus exclusively on recipes).</summary>
+        public const string TipCreators = "ADMIN,MEMBER";
+
+        /// <summary>All authenticated roles with full access to member-only culinary repertoire.</summary>
+        public const string FullRepertoireAccess = "ADMIN,CHEF,MEMBER";
+
+        /// <summary>All authenticated roles with personal profile and account billing history access.</summary>
+        public const string AuthenticatedUsers = "ADMIN,CHEF,MEMBER";
+
+        /// <summary>Editorial roles whose published recipes broadcast VIP alerts.</summary>
+        public const string EditorialChefs = "ADMIN,CHEF";
     }
 
     public static class Plans

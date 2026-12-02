@@ -25,6 +25,7 @@
   </Folder>
   <Folder Name="/shared/">
     <Project Path="shared/JamesThew.Shared.Contracts/JamesThew.Shared.Contracts.csproj" />
+    <Project Path="shared/JamesThew.Shared.Messaging/JamesThew.Shared.Messaging.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/backend.tests/backend.tests.csproj" />

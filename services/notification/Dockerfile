@@ -2,6 +2,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /src
 
 COPY ["shared/JamesThew.Shared.Contracts/JamesThew.Shared.Contracts.csproj", "shared/JamesThew.Shared.Contracts/"]
+COPY ["shared/JamesThew.Shared.Messaging/JamesThew.Shared.Messaging.csproj", "shared/JamesThew.Shared.Messaging/"]
 COPY ["services/notification/JamesThew.NotificationService.csproj", "services/notification/"]
 RUN dotnet restore "services/notification/JamesThew.NotificationService.csproj"
 

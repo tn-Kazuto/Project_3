@@ -229,6 +229,36 @@ export const AdminRevenueMetrics = () => {
         {/* 4. Success State */}
         {loadState === 'success' && stats && (
           <>
+            {/* Settlement Destination Banner */}
+            <div
+              className="p-3 mb-4 border d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2"
+              style={{
+                backgroundColor: 'var(--dp-color-ground-2)',
+                borderColor: 'var(--dp-color-panel-line)',
+                borderLeft: '3px solid var(--dp-color-accent)',
+              }}
+            >
+              <div className="small">
+                <span className="font-monospace text-uppercase fw-semibold text-dark d-block" style={{ fontSize: '0.72rem', letterSpacing: '0.08em' }}>
+                  Settlement Destination &middot; {stats.settlementAccountName || 'Chef James Thew Culinary Atelier (Platform Merchant Treasury)'}
+                </span>
+                <span className="text-muted">
+                  {stats.settlementPolicy || '100% of verified membership payments settle to the Platform Merchant Account; SQL Server stores ledger receipts and card last 4 digits only.'}
+                </span>
+              </div>
+              <span
+                className="badge font-monospace align-self-start align-self-md-center"
+                style={{
+                  backgroundColor: 'var(--dp-color-field)',
+                  color: 'var(--dp-color-accent)',
+                  borderRadius: 0,
+                  fontSize: '0.68rem',
+                }}
+              >
+                {stats.paymentGatewayMode || 'SIMULATED_SANDBOX'}
+              </span>
+            </div>
+
             {/* KPI Cards Row */}
             <div className="row g-3 mb-4">
               {/* Gross Revenue (Featured Charcoal) */}

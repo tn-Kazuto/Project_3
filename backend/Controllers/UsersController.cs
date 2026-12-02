@@ -178,6 +178,82 @@ namespace backend.Controllers
             var result = await _userService.GetRevenueStatsAsync();
             return Ok(result);
         }
+
+        /// <summary>
+        /// Updates an existing account role between MEMBER and CHEF. Restricted to Admin.
+        /// </summary>
+        [HttpPut("admin/{id:int}/role")]
+        [Authorize(Roles = AppConstants.Roles.Admin)]
+        [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateUserRole(int id, [FromBody] UpdateUserRoleRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage)
+                    .ToList();
+                return BadRequest(ApiResponse<UserDto>.Fail("Validation failed", errors));
+            }
+
+            var actingAdminId = GetCurrentUserId();
+            if (actingAdminId == null)
+            {
+                return Unauthorized(ApiResponse<UserDto>.Fail("Unauthorized access."));
+            }
+
+            var result = await _userService.UpdateUserRoleAsync(id, actingAdminId.Value, request);
+            if (!result.Success)
+            {
+                if (result.Message.Contains("FORBIDDEN", StringComparison.OrdinalIgnoreCase))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, result);
+                }
+                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                {
+                    return NotFound(result);
+                }
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Provisions a new contributing Chef account without requiring subscription payment. Restricted to Admin.
+        /// </summary>
+        [HttpPost("admin/chefs")]
+        [Authorize(Roles = AppConstants.Roles.Admin)]
+        [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> CreateChef([FromBody] CreateChefRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage)
+                    .ToList();
+                return BadRequest(ApiResponse<UserDto>.Fail("Validation failed", errors));
+            }
+
+            var result = await _userService.CreateChefAsync(request);
+            if (!result.Success)
+            {
+                if (result.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase) ||
+                    result.Message.Contains("already taken", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Conflict(result);
+                }
+                return BadRequest(result);
+            }
+
+            return StatusCode(StatusCodes.Status201Created, result);
+        }
     }
 }
 

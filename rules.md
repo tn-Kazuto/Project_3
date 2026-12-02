@@ -18,7 +18,7 @@
 
    * Frontend: **Razor Views (`.cshtml`)**, HTML5, CSS3, **Bootstrap 5**, và JavaScript / jQuery (`jquery-validation-unobtrusive`).
 
-   * Xác thực & Phân quyền: **ASP.NET Core Cookie Authentication** (hoặc ASP.NET Core Identity) kết hợp phân quyền theo Role (`Admin`, `Member`).
+   * Xác thực & Phân quyền: **ASP.NET Core Cookie Authentication** (hoặc ASP.NET Core Identity) kết hợp phân quyền theo Role (`Admin`, `Chef`, `Member`).
 
 2. **Cấu trúc phân tầng (Layered MVC Structure):**
 
@@ -36,15 +36,17 @@
 
 Mọi tính năng được viết ra bắt buộc phải tuân thủ 100% các quy tắc nghiệp vụ từ SRS dưới đây:
 
-### Rule 1: Ma trận Phân quyền (3 Roles)
+### Rule 1: Ma trận Phân quyền (4 Roles)
 
-Hệ thống chỉ tồn tại 3 nhóm đối tượng sử dụng với quyền hạn tách biệt:
+Hệ thống tồn tại 4 nhóm đối tượng sử dụng với quyền hạn tách biệt:
 
-1. **`Admin` (Mr. James Thew):** Chủ sở hữu hệ thống, có toàn quyền quản trị nội dung, cuộc thi, thông báo và phản hồi.
+1. **`Admin` (Mr. James Thew):** Chủ sở hữu hệ thống, có toàn quyền quản trị nội dung, cuộc thi, thông báo, phản hồi, thống kê doanh thu và cấp/thu hồi vai trò `Chef`.
 
-2. **`Member` (Registered User):** Người dùng đã đăng ký tài khoản **VÀ** đã hoàn tất thanh toán gói cước còn hiệu lực.
+2. **`Chef` (Contributing / Resident Chef):** Đầu bếp cộng tác do `Admin` tạo hoặc nâng cấp quyền; **chỉ tập trung tạo, xem, sửa, xóa công thức (`Recipe`)** của chính mình (kèm upload ảnh/video) và xem toàn bộ công thức/mẹo (cả Free lẫn Members-Only) mà **không cần thanh toán gói cước**. Không tạo `Tips` và không có quyền quản trị hệ thống (`Contests`, `Announcements`, `Feedbacks`, quản lý user hay xem doanh thu).
 
-3. **`Guest` (General User):** Người dùng chưa đăng nhập.
+3. **`Member` (Registered User):** Người dùng đã đăng ký tài khoản **VÀ** đã hoàn tất thanh toán gói cước còn hiệu lực.
+
+4. **`Guest` (General User):** Người dùng chưa đăng nhập.
 
 ### Rule 2: Đăng ký Thành viên bắt buộc kèm Thanh toán (Registration & Subscription)
 
@@ -54,7 +56,9 @@ Hệ thống chỉ tồn tại 3 nhóm đối tượng sử dụng với quyền
 
   * **Yearly Subscription:** \$100 USD (Hiệu lực 365 ngày).
 
-* **Xử lý kỹ thuật:** Quá trình lưu bản ghi `User` và bản ghi `Payment` trong `AccountController.Register` bắt buộc phải nằm trong một **Database Transaction (`BeginTransactionAsync`)**. Nếu thanh toán thất bại, không được tạo tài khoản `Member`.
+* **Dòng tiền & Đối soát (Settlement & Ledger):** Toàn bộ khoản thu đăng ký/gia hạn gói thành viên đi qua cổng thanh toán (Mock Gateway trong phạm vi eProject, hoặc Stripe/PayOS/VNPay ở môi trường thực tế) để chuyển về **tài khoản thụ hưởng của chủ nền tảng (Chef James Thew — Platform Merchant Treasury)**. Cơ sở dữ liệu (`Payments`) chỉ lưu sổ cái giao dịch (biên lai, số tiền, trạng thái, 4 số cuối thẻ) phục vụ cấp quyền thành viên và thống kê doanh thu Admin, **tuyệt đối không** lưu số thẻ đầy đủ hay mã CVV.
+
+* **Xử lý kỹ thuật:** Quá trình lưu bản ghi `User` và bản ghi `Payment` trong `AccountController.Register` bắt buộc phải nằm trong một **Database Transaction (`BeginTransactionAsync`)** (hoặc Saga/Idempotency qua Billing & Payment Service). Nếu thanh toán thất bại, không được kích hoạt tài khoản `Member`.
 
 ### Rule 3: Quyền Truy cập Công thức (Recipes) & Mẹo (Tips)
 
@@ -62,13 +66,13 @@ Hệ thống chỉ tồn tại 3 nhóm đối tượng sử dụng với quyền
 
   * Chỉ được xem và tìm kiếm các Recipes và Tips có cờ `IsFree == true`.
 
-  * Mọi câu truy vấn LINQ cho Guest bắt buộc có điều kiện `.Where(x => x.IsFree == true)`.
+  * Mọi câu truy vấn LINQ cho Guest bắt buộc có điều kiện `.Where(x => x.IsFree == true)` (hoặc bản xem trước preview theo giới hạn nội dung đã cắt lọc).
 
-  * Nếu Guest truy cập trực tiếp qua URL vào một bài viết có `IsFree == false`, hệ thống phải chặn lại và chuyển hướng về trang `Login / Register` kèm thông báo yêu cầu đăng ký thành viên.
+  * Nếu Guest truy cập trực tiếp qua URL vào một bài viết có `IsFree == false`, hệ thống phải giới hạn nội dung hoặc yêu cầu đăng ký thành viên để xem đầy đủ.
 
-* **Đối với `Member` và `Admin`:**
+* **Đối với `Member` (còn hạn), `Chef` và `Admin`:**
 
-  * Được xem và tìm kiếm **toàn bộ** Recipes và Tips trên website (bao gồm cả bài Free, bài Member-only của ông James và bài do các thành viên khác đăng tải).
+  * Được xem và tìm kiếm **toàn bộ** Recipes và Tips trên website (bao gồm cả bài Free, bài Member-only của ông James, bài của các Chef cộng tác và bài do các thành viên khác đăng tải).
 
 ### Rule 4: Quyền Đăng tải, Chỉnh sửa & Xóa Nội dung (Content Ownership)
 
@@ -78,7 +82,15 @@ Hệ thống chỉ tồn tại 3 nhóm đối tượng sử dụng với quyền
 
   * Khi đăng hoặc sửa Recipe/Tip, Admin là **người duy nhất** có tùy chọn đánh dấu bài viết là **Free (`IsFree = true`)** hoặc **Members Only (`IsFree = false`)**.
 
-  * Admin được quyền Xem, Cập nhật (Update) hoặc Xóa (Delete) các Recipes và Tips do chính ông đăng tải.
+  * Admin được quyền Xem, Cập nhật (Update) hoặc Xóa (Delete) các Recipes và Tips trên hệ thống (bao gồm cả kiểm duyệt nội dung cộng đồng).
+
+* **Quyền của `Chef` (Đầu bếp cộng tác):**
+
+  * Chỉ được quyền tạo (Upload/Publish), xem, sửa và xóa các **Recipes** của chính mình (`entity.AuthorId == currentUserId`) mà **không cần mua gói cước thành viên** (không tạo `Tips`).
+
+  * Bài viết do `Chef` tạo mặc định ở trạng thái **Members Only (`IsFree = false`)** để phục vụ thành viên trả phí; chỉ `Admin` mới có quyền bật cờ `IsFree = true`. Nếu cố tình gọi POST/PUT/DELETE vào bài của người khác hoặc vào API tạo Tip, trả về `403 ForbidResult`.
+
+  * Không có quyền truy cập các chức năng quản trị của `Admin` (quản lý cuộc thi, chấm giải, phản hồi, thống kê doanh thu, quản lý người dùng).
 
 * **Quyền của `Member`:**
 
@@ -110,7 +122,7 @@ Hệ thống chỉ tồn tại 3 nhóm đối tượng sử dụng với quyền
 
 ### Rule 7: Quy tắc Trang Hồ sơ (User Profile)
 
-* Cả `Admin` và `Member` khi vào trang **User Profile** đều phải thấy thông tin hồ sơ của mình và **có thể chỉnh sửa hồ sơ ngay trên cùng trang đó** (không tách sang trang chỉnh sửa riêng biệt nếu không cần thiết, ưu tiên dùng Form trực tiếp trên trang Profile).
+* Cả `Admin`, `Chef` và `Member` khi vào trang **User Profile** đều phải thấy thông tin hồ sơ của mình và **có thể chỉnh sửa hồ sơ ngay trên cùng trang đó** (không tách sang trang chỉnh sửa riêng biệt nếu không cần thiết, ưu tiên dùng Form trực tiếp trên trang Profile).
 
 ### Rule 8: Quy tắc Trang Hỏi Đáp (FAQ's)
 
@@ -139,6 +151,9 @@ File `Views/Shared/_Layout.cshtml` phải kiểm tra trạng thái đăng nhập
 
 * **Menu khi đăng nhập là `Member`:**
   `Home Page` | `User Profile` | `Recipes & Tips (All)` | `My Submissions (Send/Manage Recipes & Tips)` | `Contests` | `Announcements` | `Feedback` | `FAQ's` | `Logout`
+
+* **Menu khi đăng nhập là `Chef`:**
+  `Chef Studio (/chef - Recipes Only)` | `User Profile` | `Logout` (tối giản như Admin để đầu bếp tập trung tạo công thức)
 
 * **Menu khi đăng nhập là `Admin` (Mr. James):**
   `Home Page` | `User Profile` | `All Recipes & Tips` | `Manage My Recipes & Tips (Upload Free/Paid)` | `Manage Contests & Entries` | `Manage Announcements` | `View All Feedbacks` | `FAQ's` | `Logout`
@@ -225,7 +240,7 @@ File `Views/Shared/_Layout.cshtml` phải kiểm tra trạng thái đăng nhập
 | ORM | Entity Framework Core 10 (Code First) | Migrations bắt buộc, Database-per-service |
 | CSDL & Cache | Microsoft SQL Server + Redis Cache | Polyglot Persistence, Redis cho Read Cache & Vote |
 | Event Broker | RabbitMQ / Apache Kafka (MassTransit) | Choreography Saga, Transactional Outbox Pattern |
-| Xác thực & Phân quyền | JWT Bearer Authentication + Gateway Claims | Claim-based RBAC (`ADMIN`, `MEMBER`, `GUEST`) |
+| Xác thực & Phân quyền | JWT Bearer Authentication + Gateway Claims | Claim-based RBAC (`ADMIN`, `CHEF`, `MEMBER`, `GUEST`) |
 | Frontend | React 19 SPA (Vite 8) + React Router v7 | Modern Hooks, Functional Components, Strict Mode |
 | Thiết kế UI | Luxury Architectural Theme (Bootstrap 5.3 + CSS) | Gam màu 5 sao: Alabaster, Charcoal, Gold `#b69355` |
 | Gọi API | Axios (Instance dùng chung có JWT Interceptor) | Giao tiếp tập trung qua API Gateway (Port 8000) |
@@ -335,17 +350,17 @@ Controllers ──► Services ──► Repositories ──► ApplicationDbCon
 
 | Mã | Quy tắc | Nơi thực thi |
 | :--- | :--- | :--- |
-| **R-01 Gatekeeping** | Guest và Member hết hạn chỉ thấy bản ghi `is_free = true`; áp dụng cho **danh sách, tìm kiếm, chi tiết**, lọc ngay trong truy vấn | `ContentAccessService` (một nơi duy nhất) |
-| **R-02 Hạn gói** | Quyền Member = vai trò Member **và** `subscription_end >= UtcNow`, **đọc từ DB** mỗi lần, không tin claim trong token | `ContentAccessService` |
-| **R-03 Ownership** | Sửa/xóa bài chỉ khi `author_id == userId` lấy từ token; Admin cũng chỉ sửa/xóa bài của chính mình | Service của Recipe/Tip |
-| **R-04 Cờ `is_free`** | Chỉ Admin đặt/đổi; Member gửi lên thì **bỏ qua**; bài Member mặc định Members-only | Service + DTO tách riêng cho Member/Admin |
-| **R-05 Đăng ký + thanh toán** | Thanh toán thành công mới tạo User; tạo `Users` + `Payments` trong **một transaction**; lỗi thì rollback + hoàn tiền mock | `AuthService`/`RegistrationService` |
-| **R-06 Giá gói** | $10/30 ngày, $100/365 ngày, tra từ bảng giá trên server | `PaymentService` |
-| **R-07 Idempotency** | Dùng `idempotencyKey` + UNIQUE `transaction_ref` để chống tạo trùng | `RegistrationService` |
+| **R-01 Gatekeeping** | Guest và Member hết hạn chỉ thấy bản ghi `is_free = true` (hoặc preview cắt lọc); `Chef` và `Admin` xem toàn bộ; lọc ngay trong truy vấn | `ContentAccessService` / `CatalogEntitlementService` |
+| **R-02 Hạn gói** | Quyền Member = vai trò Member **và** `subscription_end >= UtcNow`, **đọc từ DB** mỗi lần; riêng `Chef` và `Admin` có quyền xem VIP miễn phí không phụ thuộc hạn gói | `ContentAccessService` / `CatalogEntitlementService` |
+| **R-03 Ownership** | Sửa/xóa bài chỉ khi `author_id == userId` lấy từ token (hoặc `Admin` kiểm duyệt); `Chef` & `Member` chỉ sửa/xóa bài của chính mình | Service của Recipe/Tip |
+| **R-04 Cờ `is_free`** | Chỉ Admin đặt/đổi; `Chef` và `Member` gửi lên thì **bỏ qua** (mặc định Members-only) | Service + DTO |
+| **R-05 Đăng ký + thanh toán** | Thanh toán thành công mới kích hoạt Member; tạo `Users` + `Payments` trong **một transaction** (hoặc Saga + Idempotency); lỗi thì rollback; dòng tiền chuyển về **Platform Merchant Treasury (Chef James Thew)** | `AuthService` / `BillingApplicationService` |
+| **R-06 Giá gói** | $10/30 ngày, $100/365 ngày, tra từ bảng giá trên server | `PaymentService` / `BillingApplicationService` |
+| **R-07 Idempotency** | Dùng `idempotencyKey` + UNIQUE `transaction_ref` để chống tạo trùng | `RegistrationService` / `BillingApplicationService` |
 | **R-08 Contest** | Chỉ nhận bài khi `ACTIVE` và trong `start_date`–`end_date`; loại RECIPE bắt buộc có Ingredients + Cooking Procedure | `ContestService` |
 | **R-09 Guest được thi/góp ý** | `user_id` nullable; Guest bắt buộc có tên + email | `ContestService`, `FeedbackService` |
 | **R-10 Người thắng** | Mỗi Contest tối đa 1 người thắng; chỉ chọn khi đã hết hạn; bài phải thuộc Contest; đổi người thắng cần xác nhận | `ContestService` (+ chỉ mục DB) |
-| **R-11 Admin** | Tài khoản Admin chỉ được seed; **KHÔNG** có endpoint nào tạo Admin | `DbInitializer` |
+| **R-11 Admin & Chef** | Tài khoản Admin chỉ được seed; **KHÔNG** có endpoint tự tạo Admin; chỉ `Admin` được tạo hoặc nâng/hạ vai trò `Chef` | `DbInitializer`, `UsersController` |
 | **R-12 FAQ** | Đúng 7 câu hỏi bắt buộc theo `display_order` | `DbInitializer` |
 
 ---
@@ -364,10 +379,15 @@ Controllers ──► Services ──► Repositories ──► ApplicationDbCon
 | Controller | Endpoint chính | Quyền |
 | :--- | :--- | :--- |
 | `AuthController` | `POST register`, `POST login`, `POST logout` | Anonymous (logout cần đăng nhập) |
-| `UserController` | `GET/PUT me`, `PUT me/password` | Member, Admin |
-| `RecipeController` / `TipController` | `GET` list/search/detail | Anonymous (**có gatekeeping**) |
-| | `POST`, `PUT {id}`, `DELETE {id}`, `GET mine` | Member, Admin (+ ownership) |
+| `UserController` | `GET/PUT profile`, `POST change-password` | Member, Chef, Admin |
+| | `PUT admin/{id}/role`, `POST admin/chefs`, `GET admin/revenue` | **Admin** |
+| `RecipeController` | `GET` list/search/detail | Anonymous (**có gatekeeping**) |
+| | `POST`, `PUT {id}`, `DELETE {id}`, `GET my-recipes` | Member, Chef, Admin (+ ownership) |
 | | Đổi `is_free` | Chỉ Admin |
+| `TipController` | `GET` list/search/detail | Anonymous (**có gatekeeping**) |
+| | `POST`, `PUT {id}`, `DELETE {id}`, `GET my-tips` | Member, Admin (+ ownership) |
+| | Đổi `is_free` | Chỉ Admin |
+| `MediaController` / `UploadController` | Tạo upload ticket / xóa media | Member, Chef, Admin |
 | `CategoryController` | `GET` | Anonymous |
 | | Quản trị danh mục | Admin |
 | `ContestController` | `GET` list/detail | Anonymous |
@@ -413,7 +433,7 @@ Controllers ──► Services ──► Repositories ──► ApplicationDbCon
    - Dùng cookie thì **PHẢI** bật chống CSRF cho request thay đổi dữ liệu (anti-forgery token hoặc `SameSite=Strict` + kiểm tra `Origin`).
    - Nếu nhóm chọn JWT qua header `Authorization`: access token ngắn hạn, lưu **trong bộ nhớ**, refresh qua cookie HttpOnly. Đổi quyết định thì **cập nhật mục này**.
 3. Claims tối thiểu: `userId`, `role`. **Hạn gói không đặt làm nguồn sự thật trong token.**
-4. Vai trò dùng enum/hằng số (`Roles.Admin`, `Roles.Member`), **không viết chuỗi "Admin" rải rác**.
+4. Vai trò dùng enum/hằng số (`AppConstants.Roles.Admin`, `AppConstants.Roles.Chef`, `AppConstants.Roles.Member`, `AppConstants.Roles.Guest`), **không viết chuỗi "Admin"/"Chef" rải rác**.
 5. Lấy `userId` qua một abstraction duy nhất (`ICurrentUser`), không đọc claim ở nhiều nơi.
 6. CORS: chỉ cho phép origin của frontend đã khai báo, bật credentials khi dùng cookie; **cấm** `AllowAnyOrigin` kèm credentials.
 7. Khóa tạm tài khoản sau 5 lần đăng nhập sai; thông báo đăng nhập thất bại chung chung.

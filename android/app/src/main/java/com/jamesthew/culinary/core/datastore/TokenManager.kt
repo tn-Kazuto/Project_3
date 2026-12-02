@@ -21,6 +21,7 @@ class TokenManager @Inject constructor(
         private val KEY_TOKEN = stringPreferencesKey("jwt_token")
         private val KEY_ROLE = stringPreferencesKey("user_role")
         private val KEY_USERNAME = stringPreferencesKey("username")
+        private val KEY_FCM_TOKEN = stringPreferencesKey("fcm_token")
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { prefs ->
@@ -41,6 +42,22 @@ class TokenManager @Inject constructor(
 
     suspend fun getToken(): String? {
         return tokenFlow.firstOrNull()
+    }
+
+    suspend fun saveFcmToken(fcmToken: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_FCM_TOKEN] = fcmToken
+        }
+    }
+
+    suspend fun getFcmToken(): String? {
+        return context.dataStore.data.map { prefs -> prefs[KEY_FCM_TOKEN] }.firstOrNull()
+    }
+
+    suspend fun clearFcmToken() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(KEY_FCM_TOKEN)
+        }
     }
 
     suspend fun clearAuth() {

@@ -100,7 +100,7 @@ namespace backend.Services
         {
             if (currentUserId == null) return false;
             var normalizedRole = userRole?.Trim().ToUpperInvariant();
-            if (normalizedRole == AppConstants.Roles.Admin) return true;
+            if (normalizedRole == AppConstants.Roles.Admin || normalizedRole == AppConstants.Roles.Chef) return true;
             if (normalizedRole == AppConstants.Roles.Member)
             {
                 var currentUser = await _uow.Repository<User>().GetByIdAsync(currentUserId.Value);
@@ -120,19 +120,19 @@ namespace backend.Services
                 return ApiResponse<TipDto>.Fail("Tip not found.");
             }
 
-            // Content gatekeeping: If tip is premium and user is guest, return sanitized 50% preview
+            // Content gatekeeping: If tip is premium and user is guest, return sanitized 30% preview
             if (!tip.IsFree && currentUserId == null)
             {
                 return ApiResponse<TipDto>.Ok(
                     MapToPreviewDto(tip),
-                    "PREVIEW: Viewing complimentary 50% preview of exclusive tip.");
+                    "PREVIEW: Viewing complimentary 30% access of exclusive tip.");
             }
 
-            // Subscription expiration check for MEMBER role:
+            // Subscription expiration check (Admin and Chef bypass paid pass checks):
             if (!tip.IsFree && currentUserId != null)
             {
                 var normalizedRole = userRole?.Trim().ToUpperInvariant();
-                if (normalizedRole == AppConstants.Roles.Member)
+                if (normalizedRole != AppConstants.Roles.Admin && normalizedRole != AppConstants.Roles.Chef)
                 {
                     var user = await _uow.Repository<User>().GetByIdAsync(currentUserId.Value);
                     var subscriptionEnd = user?.SubscriptionEnd;
@@ -162,7 +162,8 @@ namespace backend.Services
         public async Task<ApiResponse<TipDto>> CreateAsync(
             CreateTipRequest request, int currentUserId, string userRole)
         {
-            bool isFree = userRole == AppConstants.Roles.Admin ? request.IsFree : false;
+            var isAdmin = string.Equals(userRole?.Trim(), AppConstants.Roles.Admin, StringComparison.OrdinalIgnoreCase);
+            bool isFree = isAdmin ? request.IsFree : false;
 
             var tip = new Tip
             {
@@ -192,8 +193,10 @@ namespace backend.Services
                 return ApiResponse<TipDto>.Fail("Tip not found.");
             }
 
-            // Ownership check: Members can only update their own tips; Admin can moderate any tip
-            if (userRole != AppConstants.Roles.Admin && tip.AuthorId != currentUserId)
+            var isAdmin = string.Equals(userRole?.Trim(), AppConstants.Roles.Admin, StringComparison.OrdinalIgnoreCase);
+
+            // Ownership check: Chefs and Members can only update their own tips; Admin can moderate any tip
+            if (!isAdmin && tip.AuthorId != currentUserId)
             {
                 return ApiResponse<TipDto>.Fail(
                     "FORBIDDEN: You do not have permission to update tips authored by another user.");
@@ -204,7 +207,7 @@ namespace backend.Services
             tip.VideoUrl = request.VideoUrl?.Trim();
             tip.UpdatedAt = DateTime.UtcNow;
 
-            if (userRole == AppConstants.Roles.Admin)
+            if (isAdmin)
             {
                 tip.IsFree = request.IsFree;
             }
@@ -223,8 +226,10 @@ namespace backend.Services
                 return ApiResponse.Fail("Tip not found.");
             }
 
-            // Ownership check: Members can only delete their own tips; Admin can moderate any tip
-            if (userRole != AppConstants.Roles.Admin && tip.AuthorId != currentUserId)
+            var isAdmin = string.Equals(userRole?.Trim(), AppConstants.Roles.Admin, StringComparison.OrdinalIgnoreCase);
+
+            // Ownership check: Chefs and Members can only delete their own tips; Admin can moderate any tip
+            if (!isAdmin && tip.AuthorId != currentUserId)
             {
                 return ApiResponse.Fail(
                     "FORBIDDEN: You do not have permission to delete tips authored by another user.");

@@ -105,5 +105,6 @@ public sealed record CatalogActor(
     string? AuthorizationHeader)
 {
     public bool IsAdmin => string.Equals(Role, "ADMIN", StringComparison.OrdinalIgnoreCase);
+    public bool IsChef => string.Equals(Role, "CHEF", StringComparison.OrdinalIgnoreCase);
     public bool IsMember => string.Equals(Role, "MEMBER", StringComparison.OrdinalIgnoreCase);
 }

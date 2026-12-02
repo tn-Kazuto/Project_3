@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="FirebaseAdmin" Version="3.7.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
@@ -16,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\shared\JamesThew.Shared.Contracts\JamesThew.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\shared\JamesThew.Shared.Messaging\JamesThew.Shared.Messaging.csproj" />
   </ItemGroup>
 
 </Project>

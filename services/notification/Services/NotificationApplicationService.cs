@@ -11,7 +11,8 @@ namespace JamesThew.NotificationService.Services;
 /// <summary>Reads and updates the notification center for authenticated users.</summary>
 public sealed class NotificationApplicationService(
     NotificationDbContext dbContext,
-    IHubContext<NotificationsHub> hubContext)
+    IHubContext<NotificationsHub> hubContext,
+    IFirebasePushDispatcher? pushDispatcher = null)
 {
     /// <summary>Returns the user's notifications, newest first.</summary>
     public async Task<ApiResponse<IEnumerable<NotificationDto>>> GetAllAsync(int userId, CancellationToken cancellationToken)
@@ -98,7 +99,76 @@ public sealed class NotificationApplicationService(
             : $"{unread.Count} notifications marked as read.");
     }
 
-    /// <summary>Persists notifications before broadcasting them to connected SignalR clients.</summary>
+    /// <summary>Registers or transfers ownership of an FCM device token for the authenticated user.</summary>
+    public async Task<ApiResponse<bool>> RegisterDeviceTokenAsync(
+        int userId,
+        RegisterDeviceTokenRequest request,
+        CancellationToken cancellationToken)
+    {
+        var token = request.Token?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 512)
+        {
+            return ApiResponse<bool>.Fail("A valid device token (1-512 characters) is required.");
+        }
+
+        var platform = (request.Platform ?? "WEB").Trim().ToUpperInvariant();
+        if (platform is not ("WEB" or "ANDROID"))
+        {
+            return ApiResponse<bool>.Fail("Platform must be either WEB or ANDROID.");
+        }
+
+        var now = DateTime.UtcNow;
+        var existing = await dbContext.DeviceTokens
+            .FirstOrDefaultAsync(device => device.Token == token, cancellationToken);
+
+        if (existing is null)
+        {
+            dbContext.DeviceTokens.Add(new NotificationDeviceToken
+            {
+                UserId = userId,
+                Token = token,
+                Platform = platform,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            });
+        }
+        else
+        {
+            existing.UserId = userId;
+            existing.Platform = platform;
+            existing.UpdatedAtUtc = now;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return ApiResponse<bool>.Ok(true, "Device push token registered.");
+    }
+
+    /// <summary>Removes an FCM device token belonging to the authenticated user (used on logout).</summary>
+    public async Task<ApiResponse<bool>> UnregisterDeviceTokenAsync(
+        int userId,
+        string? rawToken,
+        CancellationToken cancellationToken)
+    {
+        var token = rawToken?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return ApiResponse<bool>.Fail("Device token is required.");
+        }
+
+        var matches = await dbContext.DeviceTokens
+            .Where(device => device.UserId == userId && device.Token == token)
+            .ToListAsync(cancellationToken);
+
+        if (matches.Count > 0)
+        {
+            dbContext.DeviceTokens.RemoveRange(matches);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return ApiResponse<bool>.Ok(true, "Device push token removed.");
+    }
+
+    /// <summary>Persists notifications before broadcasting them via SignalR and Firebase FCM.</summary>
     public async Task PersistAndPushAsync(IEnumerable<NotificationRecord> notifications, CancellationToken cancellationToken)
     {
         var additions = notifications.ToList();
@@ -114,6 +184,11 @@ public sealed class NotificationApplicationService(
         {
             await hubContext.Clients.Group(notification.UserId.ToString())
                 .SendAsync("notificationReceived", ToDto(notification), cancellationToken);
+        }
+
+        if (pushDispatcher is not null)
+        {
+            await pushDispatcher.DispatchAsync(additions, cancellationToken);
         }
     }
 

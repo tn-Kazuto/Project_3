@@ -1,5 +1,6 @@
 using System.Text;
 using JamesThew.MediaService.Data;
+using JamesThew.MediaService.Messaging;
 using JamesThew.MediaService.Services;
 using JamesThew.Shared.Contracts.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -15,6 +16,7 @@ var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "JamesThewClient";
 
 builder.Services.AddDbContext<MediaDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddSingleton<CloudinaryUploadProvider>();
+builder.Services.AddHostedService<MediaOutboxPublisher>();
 builder.Services.AddControllers();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -39,6 +41,25 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
     await dbContext.Database.EnsureCreatedAsync();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.MediaOutboxMessages', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.MediaOutboxMessages (
+                    OutboxMessageId uniqueidentifier NOT NULL PRIMARY KEY,
+                    RoutingKey nvarchar(150) NOT NULL,
+                    Payload nvarchar(max) NOT NULL,
+                    CreatedAtUtc datetime2 NOT NULL,
+                    PublishedAtUtc datetime2 NULL,
+                    AttemptCount int NOT NULL DEFAULT 0,
+                    LastError nvarchar(1000) NULL
+                );
+                CREATE INDEX IX_MediaOutboxMessages_PublishedAtUtc_CreatedAtUtc
+                    ON dbo.MediaOutboxMessages (PublishedAtUtc, CreatedAtUtc);
+            END;
+            """);
+    }
 }
 
 app.MapGet("/health", async (MediaDbContext dbContext, CancellationToken cancellationToken) =>

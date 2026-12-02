@@ -9,6 +9,7 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
     public DbSet<NotificationRecord> Notifications => Set<NotificationRecord>();
     public DbSet<NotificationRecipient> Recipients => Set<NotificationRecipient>();
     public DbSet<NotificationImportMarker> ImportMarkers => Set<NotificationImportMarker>();
+    public DbSet<NotificationDeviceToken> DeviceTokens => Set<NotificationDeviceToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -42,6 +43,16 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
             entity.ToTable("NotificationImportMarkers");
             entity.HasKey(marker => marker.ImportKey);
             entity.Property(marker => marker.ImportKey).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<NotificationDeviceToken>(entity =>
+        {
+            entity.ToTable("NotificationDeviceTokens");
+            entity.HasKey(device => device.DeviceTokenId);
+            entity.Property(device => device.Token).HasMaxLength(512).IsRequired();
+            entity.Property(device => device.Platform).HasMaxLength(20).IsRequired();
+            entity.HasIndex(device => device.Token).IsUnique();
+            entity.HasIndex(device => new { device.UserId, device.Platform });
         });
     }
 }

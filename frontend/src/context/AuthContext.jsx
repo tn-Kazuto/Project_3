@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authApi } from '../services/api';
+import { unregisterCurrentWebPushToken } from '../services/firebaseMessaging';
 
 const AuthContext = createContext(null);
 
@@ -54,6 +55,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    const activeToken = localStorage.getItem('jamesthew_token');
+    void unregisterCurrentWebPushToken(activeToken);
     localStorage.removeItem('jamesthew_token');
     setToken(null);
     setUser(null);

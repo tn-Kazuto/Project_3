@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 
 /**
  * Displays a recipe image with an optional luxury blur and lock overlay
- * when the visitor is viewing a 50% members-only preview.
+ * when the visitor is viewing exclusive members-only content.
  */
 export const PreviewRecipeImage = ({
   src,
   alt,
   fallbackSrc,
   blurred = false,
-  overlayLabel = 'EXCLUSIVE · PREVIEW 50%',
+  overlayLabel = 'EXCLUSIVE',
   actionHref = null,
   actionState = undefined,
   actionLabel = 'Want to Continue? Register to Unlock →',
@@ -48,22 +48,24 @@ export const PreviewRecipeImage = ({
         <div
           className="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3 text-center"
           style={{
-            background: 'linear-gradient(rgba(20, 18, 16, 0.35), rgba(20, 18, 16, 0.68))',
+            background: 'linear-gradient(var(--dp-color-overlay-soft), var(--dp-color-overlay))',
           }}
         >
-          <span
-            className="badge font-monospace text-uppercase px-3 py-2"
-            style={{
-              backgroundColor: 'rgba(20, 18, 16, 0.88)',
-              color: 'var(--dp-color-accent)',
-              border: '1px solid var(--dp-color-accent)',
-              borderRadius: 0,
-              letterSpacing: '0.12em',
-              fontSize: '0.7rem',
-            }}
-          >
-            {overlayLabel}
-          </span>
+          {overlayLabel && (
+            <span
+              className="badge font-monospace text-uppercase px-3 py-2"
+              style={{
+                backgroundColor: 'var(--dp-color-overlay-strong)',
+                color: 'var(--dp-color-accent)',
+                border: '1px solid var(--dp-color-accent)',
+                borderRadius: 0,
+                letterSpacing: '0.12em',
+                fontSize: '0.7rem',
+              }}
+            >
+              {overlayLabel}
+            </span>
+          )}
 
           {actionHref && (
             <Link

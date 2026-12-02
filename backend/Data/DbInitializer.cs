@@ -230,6 +230,35 @@ END;
                 }
             }
 
+            // Seed demo Chef account (idempotent) for Chef Recipe Studio and RBAC verification
+            var demoChef = await context.Users.FirstOrDefaultAsync(u => u.Email == "marco@jamesthew.com");
+            if (demoChef == null)
+            {
+                var chefPassword = string.IsNullOrWhiteSpace(demoMemberPassword)
+                    ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(48))
+                    : ValidateSeedPassword(demoMemberPassword, "Seed:DemoMemberPassword");
+                await context.Users.AddAsync(new User
+                {
+                    Username = "chef.marco",
+                    Email = "marco@jamesthew.com",
+                    FullName = "Chef Marco Bellini",
+                    Phone = "+1-555-0511",
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(chefPassword),
+                    Role = "CHEF",
+                    CreatedAt = DateTime.UtcNow.AddDays(-20),
+                    AvatarUrl = "https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=400&q=80",
+                    IsEmailVerified = true
+                });
+                await context.SaveChangesAsync();
+            }
+            else if (!string.IsNullOrWhiteSpace(demoMemberPassword) && !BCrypt.Net.BCrypt.Verify(demoMemberPassword, demoChef.PasswordHash))
+            {
+                ValidateSeedPassword(demoMemberPassword, "Seed:DemoMemberPassword");
+                demoChef.PasswordHash = BCrypt.Net.BCrypt.HashPassword(demoMemberPassword);
+                context.Users.Update(demoChef);
+                await context.SaveChangesAsync();
+            }
+
             // 2. Seed culinary categories
             if (!await context.Categories.AnyAsync())
             {
@@ -611,6 +640,88 @@ END;
                 }
 
                 if (hasNewRecipes)
+                {
+                    await context.SaveChangesAsync();
+                }
+            }
+
+            // 4.2 Ensure Demo Chef Signature Recipes Exist (idempotent)
+            var seededChef = await context.Users.FirstOrDefaultAsync(u => u.Email == "marco@jamesthew.com");
+            if (seededChef != null && catJuices != null && catVeg != null && catNonVeg != null && catItalian != null)
+            {
+                var chefCatalog = new List<Recipe>
+                {
+                    new()
+                    {
+                        AuthorId = seededChef.UserId,
+                        CategoryId = catItalian.CategoryId,
+                        Title = "Chef Marco's Florentine Saffron Ravioli with Brown Butter & Crispy Sage",
+                        Ingredients = "300g Italian Tipo 00 Flour\n3 Pasture-Raised Farm Eggs\n250g Fresh Sheep Milk Ricotta (drained overnight)\n60g Aged Parmigiano Reggiano DOP (grated)\n1 Pinch Sardinian Saffron Threads\n80g Cultured Unsalted Butter\n12 Fresh Garden Sage Leaves\nFlaky Sea Salt & Freshly Grated Nutmeg",
+                        CookingProcedure = "1. Steep saffron threads in 1 tablespoon warm water for 15 minutes; knead with Tipo 00 flour and eggs into a golden, satin-smooth pasta dough and rest 40 minutes.\n2. Whisk drained ricotta with Parmigiano Reggiano, toasted nutmeg, and sea salt into a piped mousse.\n3. Roll pasta sheets paper-thin, pipe 15g filling mounds along the bottom edge, brush edges lightly with water, fold, and seal tightly to expel air pockets.\n4. Gently poach ravioli in salted simmering water for 3 minutes until buoyant.\n5. Meanwhile, foam cultured butter in a warm skillet until nutty hazelnut brown (beurre noisette) and fry sage leaves until crisp.\n6. Glaze ravioli gently in the brown butter emulsion with 2 tablespoons of pasta cooking water and plate on warmed stoneware.",
+                        ImageUrl = "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1200&q=80",
+                        IsFree = false,
+                        ContentType = "VIDEO",
+                        VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                        ThumbnailUrl = "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=600&q=80",
+                        ShareCount = 28,
+                        CreatedAt = DateTime.UtcNow.AddDays(-3)
+                    },
+                    new()
+                    {
+                        AuthorId = seededChef.UserId,
+                        CategoryId = catNonVeg.CategoryId,
+                        Title = "Amalfi Lemon & Herb-Brined Veal Osso Buco with Bone Marrow Gremolata",
+                        Ingredients = "4 Cross-Cut Milk-Fed Veal Shanks (4cm thick, tied)\n200ml Dry Trebbiano White Wine\n400ml Rich Roasted Veal Stock\n2 Finely Diced Carrots, 2 Celery Stalks, 1 Yellow Onion\n3 Sprigs Lemon Thyme & 2 Bay Leaves\nGremolata: Zest of 2 Amalfi Lemons, 1 Bunch Flat-Leaf Parsley (minced), 1 Grated Garlic Clove\nOlive Oil, Sea Salt & Cracked Pepper",
+                        CookingProcedure = "1. Pat veal shanks bone-dry, season generously, and dust lightly in seasoned flour.\n2. Sear in a heavy enameled Dutch oven with olive oil until deeply caramelized on both flat surfaces; transfer to tray.\n3. Sweat classic soffritto (onion, carrot, celery) in the rendered fond for 10 minutes until sweet and golden.\n4. Deglaze with Trebbiano white wine, reducing by two-thirds, then nestle shanks upright and add hot veal stock with thyme and bay.\n5. Cover tightly and braise in a 160°C oven for 2 hours 15 minutes until fork-tender while marrow stays intact.\n6. Finish tableside with bright Amalfi lemon-parsley gremolata to cut through the gelatinous braising jus.",
+                        ImageUrl = "https://images.unsplash.com/photo-1518492104633-130d0cc84637?auto=format&fit=crop&w=1200&q=80",
+                        IsFree = false,
+                        ContentType = "ARTICLE",
+                        ThumbnailUrl = "https://images.unsplash.com/photo-1518492104633-130d0cc84637?auto=format&fit=crop&w=600&q=80",
+                        ShareCount = 19,
+                        CreatedAt = DateTime.UtcNow.AddDays(-2)
+                    },
+                    new()
+                    {
+                        AuthorId = seededChef.UserId,
+                        CategoryId = catVeg.CategoryId,
+                        Title = "Charred Heirloom Artichokes alla Romana with Preserved Lemon & Pecorino Mint Aioli",
+                        Ingredients = "6 Young Violetto Roman Artichokes (trimmed)\n1 Lemon (halved for acidulated water)\n1 Bunch Wild Roman Mint (Mentuccia)\n2 Crushed Garlic Cloves\n120ml Extra Virgin Umbrian Olive Oil\n100ml Dry White Vermouth\n40g Aged Pecorino Romano Shavings\nSea Salt & Tellicherry Black Pepper",
+                        CookingProcedure = "1. Trim tough outer leaves and peel fibrous stems cleanly, resting trimmed artichokes immediately in lemon water.\n2. Pound Roman mint, garlic, flaky salt, and olive oil in a mortar into an aromatic herb paste and pack gently into each artichoke heart.\n3. Stand artichokes tightly stem-side up inside a narrow heavy cocotte with olive oil, white vermouth, and 80ml water.\n4. Braise gently covered over low flame for 28 minutes until tender when pierced at the base, then uncover and sear cut surfaces crisp.\n5. Crown with lemon-infused mint emulsion and shaved Pecorino Romano.",
+                        ImageUrl = "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80",
+                        IsFree = false,
+                        ContentType = "TALKSHOW",
+                        VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                        ThumbnailUrl = "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80",
+                        ShareCount = 22,
+                        CreatedAt = DateTime.UtcNow.AddDays(-1)
+                    },
+                    new()
+                    {
+                        AuthorId = seededChef.UserId,
+                        CategoryId = catJuices.CategoryId,
+                        Title = "Mediterranean Bergamot, White Peach & Basil Botanical Nectar",
+                        Ingredients = "3 Ripe White Peaches (pitted)\n1 Calabrian Bergamot Orange (juice & microplaned zest)\n1 Yellow Bell Pepper (cored)\n8 Sweet Genovese Basil Leaves\n150ml Chilled Spring Water\n10ml Acacia Honey\nClear Artisanal Ice Sphere",
+                        CookingProcedure = "1. Chill white peaches and yellow pepper at 4°C before extraction.\n2. Cold-press yellow pepper slowly followed by white peach wedges, wrapping Genovese basil leaves tightly between pieces to extract bright green aromatics.\n3. Whisk in freshly pressed bergamot juice and dissolved acacia honey until balanced.\n4. Double-strain through chilled fine-mesh chinois over a hand-cut clear ice sphere and perfume glass rim with fresh bergamot zest.",
+                        ImageUrl = "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=1200&q=80",
+                        IsFree = false,
+                        ContentType = "ARTICLE",
+                        ThumbnailUrl = "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80",
+                        ShareCount = 14,
+                        CreatedAt = DateTime.UtcNow.AddHours(-6)
+                    }
+                };
+
+                bool hasNewChefRecipes = false;
+                foreach (var chefItem in chefCatalog)
+                {
+                    if (!await context.Recipes.AnyAsync(r => r.Title == chefItem.Title))
+                    {
+                        context.Recipes.Add(chefItem);
+                        hasNewChefRecipes = true;
+                    }
+                }
+
+                if (hasNewChefRecipes)
                 {
                     await context.SaveChangesAsync();
                 }

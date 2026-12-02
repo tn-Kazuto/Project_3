@@ -1,128 +1,72 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CULINARY_SVG_PLACEHOLDER } from './homeData';
-import { PreviewRecipeImage } from '../../../components/common/PreviewRecipeImage';
+import { RecipeCard } from '../../../components/common/RecipeCard';
 
-const HomeRecipeCard = ({ recipe, fallbackImage, isPreviewTeaser = false }) => (
-  <div className="col-md-4">
-    <div
-      className="card h-100 p-4 atelier-card-hover"
-      style={{
-        backgroundColor: '#ffffff',
-        border: isPreviewTeaser ? '1px solid var(--dp-color-accent)' : '1px solid var(--dp-color-rule)',
-        borderRadius: 0,
-      }}
-    >
-      <div className="d-flex justify-content-between align-items-center mb-3 gap-1 flex-wrap">
-        <span className="badge bg-light text-dark border font-monospace">
-          {recipe.categoryName}
-        </span>
-        <span
-          className="badge font-monospace"
-          style={{
-            backgroundColor: recipe.isFree ? '#1b4d3e' : 'var(--dp-color-field)',
-            color: '#ffffff',
-            borderRadius: 0,
-          }}
-        >
-          {recipe.isFree ? 'Free Access' : 'Members Only'}
-        </span>
-      </div>
-
-      <PreviewRecipeImage
-        src={recipe.imageUrl || fallbackImage || CULINARY_SVG_PLACEHOLDER}
-        alt={recipe.title}
-        fallbackSrc={CULINARY_SVG_PLACEHOLDER}
-        blurred={isPreviewTeaser}
-        overlayLabel="MEMBERS EXCLUSIVE"
-        containerClassName="mb-3"
-        containerStyle={{ aspectRatio: '16/9', backgroundColor: 'var(--dp-color-ground-2)', border: '1px solid var(--dp-color-panel-line)' }}
-      />
-
-      <h4 className="brand-font mb-2" style={{ fontSize: '1.35rem' }}>
-        {recipe.title}
-      </h4>
-
-      <p className="small mb-4 line-clamp-2" style={{ color: 'var(--dp-color-ink-2)' }}>
-        {isPreviewTeaser
-          ? 'Members-exclusive recipe — open to read a preview, then register to unlock the full dish.'
-          : `${(recipe.ingredients || '').substring(0, 100)}...`}
-      </p>
-
-      <div
-        className="mt-auto pt-3 d-flex justify-content-between align-items-center small"
-        style={{ borderTop: '1px solid var(--dp-color-rule)' }}
-      >
-        <span style={{ color: 'var(--dp-color-ink-2)' }}>By {recipe.authorName}</span>
-        <Link
-          to={`/recipes/${recipe.recipeId}`}
-          className="text-uppercase fw-semibold gold-underline"
-          style={{ fontSize: '0.75rem', letterSpacing: '0.12em' }}
-        >
-          View Recipe &rarr;
-        </Link>
-      </div>
-    </div>
+const CardSkeleton = () => (
+  <div className="hp-skeleton-card" aria-hidden="true">
+    <div className="culinary-skeleton-block" style={{ aspectRatio: '16 / 10' }} />
+    <div className="culinary-skeleton-block hp-skeleton-line" style={{ width: '70%' }} />
+    <div className="culinary-skeleton-block hp-skeleton-line" style={{ width: '45%' }} />
+    <div className="culinary-skeleton-block hp-skeleton-line" style={{ width: '88%' }} />
   </div>
 );
 
-export const HomeRepertoireSection = ({ recipes, memberPreviews = [], isAuthenticated = false, fallbackImage }) => {
+export const HomeRepertoireSection = ({
+  recipes,
+  memberPreviews = [],
+  isAuthenticated = false,
+  fallbackImage,
+  loading = false,
+}) => {
   return (
-    <section className="py-5" style={{ backgroundColor: 'var(--dp-color-ground)' }}>
-      <div className="container py-lg-4">
-        <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3 border-bottom pb-3" style={{ borderColor: 'var(--dp-color-rule)' }}>
+    <section className="hp-section" style={{ backgroundColor: 'var(--dp-color-ground)' }} aria-labelledby="home-free-recipes">
+      <div className="container">
+        <div className="hp-section__head" data-reveal>
           <div>
             <div className="roman-numeral mb-1">III &middot; REPERTOIRE</div>
-            <h2 className="brand-font display-6 m-0">Latest Free Recipes</h2>
+            <h2 id="home-free-recipes" className="hp-title hp-section__title">Latest Free Recipes</h2>
           </div>
-          <Link
-            to="/recipes"
-            className="text-uppercase fw-semibold small gold-underline d-inline-flex align-items-center gap-2"
-            style={{ letterSpacing: '0.16em', color: 'var(--dp-color-ink)' }}
-          >
-            <span>Explore All Recipes</span>
-          </Link>
+          <Link to="/recipes" className="hp-link">Explore All Recipes</Link>
         </div>
 
-        <div className="row g-4">
-          {recipes.length > 0 ? (
-            recipes.map((r) => (
-              <HomeRecipeCard key={r.recipeId} recipe={r} fallbackImage={fallbackImage} />
-            ))
-          ) : (
-            <div className="col-12 text-center py-5" style={{ color: 'var(--dp-color-ink-2)' }}>
-              <p className="mb-0">No recipes posted yet. Be the first to share your culinary creation!</p>
-            </div>
-          )}
-        </div>
+        {loading ? (
+          <div className="hp-card-grid">
+            {[0, 1, 2].map((key) => <CardSkeleton key={key} />)}
+          </div>
+        ) : recipes.length > 0 ? (
+          <div className="hp-card-grid">
+            {recipes.map((recipe) => (
+              <RecipeCard key={recipe.recipeId} recipe={recipe} fallbackImage={fallbackImage} />
+            ))}
+          </div>
+        ) : (
+          <div className="hp-empty" role="status">
+            <p>No recipes posted yet. Be the first to share your culinary creation!</p>
+            <Link to="/recipes" className="hp-link">Browse the library</Link>
+          </div>
+        )}
 
         {memberPreviews.length > 0 && (
-          <div className="mt-5 pt-4">
-            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3 border-bottom pb-3" style={{ borderColor: 'var(--dp-color-rule)' }}>
+          <div style={{ marginTop: 'clamp(2.5rem, 6vw, 4.5rem)' }}>
+            <div className="hp-section__head" data-reveal>
               <div>
                 <div className="roman-numeral mb-1" style={{ color: 'var(--dp-color-accent)' }}>
                   MEMBERS ATELIER &middot; EXCLUSIVE VAULT
                 </div>
-                <h3 className="brand-font h2 m-0">
+                <h3 className="hp-title hp-section__title" style={{ fontSize: 'clamp(1.8rem, 3.6vw, 2.6rem)' }}>
                   Exclusive Member Recipes
                 </h3>
               </div>
-              <Link
-                to="/recipes"
-                className="text-uppercase fw-semibold small gold-underline d-inline-flex align-items-center gap-2"
-                style={{ letterSpacing: '0.16em', color: 'var(--dp-color-ink)' }}
-              >
-                <span>Explore Member Recipes</span>
-              </Link>
+              <Link to="/recipes" className="hp-link">Explore Member Recipes</Link>
             </div>
 
-            <div className="row g-4">
-              {memberPreviews.map((r) => (
-                <HomeRecipeCard
-                  key={r.recipeId}
-                  recipe={r}
+            <div className="hp-card-grid">
+              {memberPreviews.map((recipe) => (
+                <RecipeCard
+                  key={recipe.recipeId}
+                  recipe={recipe}
                   fallbackImage={fallbackImage}
-                  isPreviewTeaser={!isAuthenticated || r.accessLevel === 'PREVIEW'}
+                  teaser={!isAuthenticated || recipe.accessLevel === 'PREVIEW'}
                 />
               ))}
             </div>
@@ -132,3 +76,5 @@ export const HomeRepertoireSection = ({ recipes, memberPreviews = [], isAuthenti
     </section>
   );
 };
+
+export default HomeRepertoireSection;

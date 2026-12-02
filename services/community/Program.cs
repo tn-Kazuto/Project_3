@@ -1,5 +1,6 @@
 using System.Text;
 using JamesThew.CommunityService.Data;
+using JamesThew.CommunityService.Messaging;
 using JamesThew.CommunityService.Services;
 using JamesThew.Shared.Contracts.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -16,6 +17,7 @@ var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "JamesThewClient";
 builder.Services.AddDbContext<CommunityDbContext>(options => options.UseSqlServer(communityConnection));
 builder.Services.AddScoped<CommunityApplicationService>();
 builder.Services.AddScoped<CommunityLegacyImporter>();
+builder.Services.AddHostedService<CommunityOutboxPublisher>();
 builder.Services.AddControllers();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options => options.TokenValidationParameters = new TokenValidationParameters
@@ -37,6 +39,25 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<CommunityDbContext>();
     await dbContext.Database.EnsureCreatedAsync();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.CommunityOutboxMessages', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.CommunityOutboxMessages (
+                    OutboxMessageId uniqueidentifier NOT NULL PRIMARY KEY,
+                    RoutingKey nvarchar(150) NOT NULL,
+                    Payload nvarchar(max) NOT NULL,
+                    CreatedAtUtc datetime2 NOT NULL,
+                    PublishedAtUtc datetime2 NULL,
+                    AttemptCount int NOT NULL DEFAULT 0,
+                    LastError nvarchar(1000) NULL
+                );
+                CREATE INDEX IX_CommunityOutboxMessages_PublishedAtUtc_CreatedAtUtc
+                    ON dbo.CommunityOutboxMessages (PublishedAtUtc, CreatedAtUtc);
+            END;
+            """);
+    }
     await scope.ServiceProvider.GetRequiredService<CommunityLegacyImporter>()
         .ImportAsync(CancellationToken.None);
 }

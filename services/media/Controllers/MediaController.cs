@@ -1,8 +1,12 @@
 using System.Security.Claims;
+using System.Text.Json;
 using JamesThew.MediaService.Data;
 using JamesThew.MediaService.DTOs;
 using JamesThew.MediaService.Services;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.DTOs.Common;
+using JamesThew.Shared.Contracts.Events;
+using JamesThew.Shared.Contracts.Messaging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +15,7 @@ namespace JamesThew.MediaService.Controllers;
 
 [ApiController]
 [Route("api/media")]
-[Authorize(Roles = "MEMBER,ADMIN")]
+[Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
 public sealed class MediaController(
     MediaDbContext dbContext,
     CloudinaryUploadProvider cloudinary) : ControllerBase
@@ -105,11 +109,27 @@ public sealed class MediaController(
             return BadRequest(ApiResponse<CompletedUploadResponse>.Fail("Upload response could not be verified."));
         }
 
-        ticket.CompletedAtUtc = DateTime.UtcNow;
+        var completedAt = DateTime.UtcNow;
+        ticket.CompletedAtUtc = completedAt;
         ticket.UploadedBytes = request.Bytes;
         ticket.Format = request.Format.ToLowerInvariant();
         ticket.Version = request.Version;
         ticket.SecureUrl = cloudinary.BuildSecureUrl(ticket, ticket.Format, request.Version);
+
+        dbContext.OutboxMessages.Add(new MediaOutboxMessage
+        {
+            OutboxMessageId = Guid.NewGuid(),
+            RoutingKey = MessagingConstants.RoutingKeys.MediaUploaded,
+            Payload = JsonSerializer.Serialize(new MediaUploadedEvent(
+                ticket.TicketId,
+                ticket.UserId,
+                ticket.ResourceType,
+                ticket.Format,
+                ticket.UploadedBytes.Value,
+                ticket.SecureUrl,
+                completedAt)),
+            CreatedAtUtc = completedAt
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return Ok(ApiResponse<CompletedUploadResponse>.Ok(ToResponse(ticket), "Upload completed."));
