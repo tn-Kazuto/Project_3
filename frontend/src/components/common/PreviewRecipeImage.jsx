@@ -62,7 +62,7 @@ export const PreviewRecipeImage = ({
               fontSize: '0.7rem',
             }}
           >
-            🔒 {overlayLabel}
+            {overlayLabel}
           </span>
 
           {actionHref && (
