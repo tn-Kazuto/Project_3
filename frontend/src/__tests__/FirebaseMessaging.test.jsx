@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const mockInitializeApp = vi.fn(() => ({ name: '[DEFAULT]' }));
 const mockGetApps = vi.fn(() => []);
@@ -24,6 +24,13 @@ vi.mock('firebase/messaging', () => ({
 describe('Firebase Messaging Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('VITE_FIREBASE_API_KEY', 'AIzaTestKey123');
+    vi.stubEnv('VITE_FIREBASE_AUTH_DOMAIN', 'jamesthew-test.firebaseapp.com');
+    vi.stubEnv('VITE_FIREBASE_PROJECT_ID', 'jamesthew-test');
+    vi.stubEnv('VITE_FIREBASE_STORAGE_BUCKET', 'jamesthew-test.appspot.com');
+    vi.stubEnv('VITE_FIREBASE_MESSAGING_SENDER_ID', '1234567890');
+    vi.stubEnv('VITE_FIREBASE_APP_ID', '1:1234567890:web:abcdef');
+    vi.stubEnv('VITE_FIREBASE_VAPID_KEY', 'BVapidTestPublicKey123');
     mockGetApps.mockReturnValue([]);
     mockIsSupported.mockResolvedValue(true);
     mockGetToken.mockResolvedValue('mock-fcm-token-123');
@@ -43,6 +50,10 @@ describe('Firebase Messaging Service', () => {
         register: vi.fn(async () => ({ scope: '/' })),
       },
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it('reports configured when Vite Firebase env vars are loaded', async () => {
