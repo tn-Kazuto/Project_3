@@ -3,10 +3,9 @@ package com.jamesthew.culinary.data.repository
 import com.jamesthew.culinary.core.datastore.TokenManager
 import com.jamesthew.culinary.core.network.NetworkResult
 import com.jamesthew.culinary.data.remote.api.AuthApiService
-import com.jamesthew.culinary.data.remote.model.AuthResponseDto
-import com.jamesthew.culinary.data.remote.model.LoginRequest
-import com.jamesthew.culinary.data.remote.model.UserDto
+import com.jamesthew.culinary.data.remote.model.*
 import kotlinx.coroutines.flow.Flow
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,11 +32,33 @@ class AuthRepository @Inject constructor(
                 pushTokenRepository.syncCurrentDeviceToken()
                 NetworkResult.Success(data)
             } else {
-                val errorMsg = body?.message ?: body?.errors?.firstOrNull() ?: "Đăng nhập thất bại"
+                val errorMsg = body?.message ?: body?.errors?.firstOrNull() ?: "Invalid credentials."
                 NetworkResult.Error(errorMsg, response.code())
             }
         } catch (e: Exception) {
-            NetworkResult.Error(e.localizedMessage ?: "Lỗi kết nối máy chủ")
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun register(request: RegisterRequest): NetworkResult<AuthResponseDto> {
+        return try {
+            val response = authApi.register(request)
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.success && body.data != null) {
+                val data = body.data
+                tokenManager.saveAuth(
+                    token = data.token,
+                    role = data.user.role,
+                    username = data.user.username
+                )
+                pushTokenRepository.syncCurrentDeviceToken()
+                NetworkResult.Success(data)
+            } else {
+                val errorMsg = body?.message ?: body?.errors?.firstOrNull() ?: "Registration failed."
+                NetworkResult.Error(errorMsg, response.code())
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
         }
     }
 
@@ -53,11 +74,67 @@ class AuthRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.success && body.data != null) {
                 NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(body?.message ?: "Không thể lấy thông tin người dùng")
+                NetworkResult.Error(body?.message ?: "Unable to fetch user session.")
             }
         } catch (e: Exception) {
-            NetworkResult.Error(e.localizedMessage ?: "Lỗi kết nối")
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun updateProfile(fullName: String, phone: String?): NetworkResult<UserDto> {
+        return try {
+            val response = authApi.updateProfile(UpdateProfileRequest(fullName, phone))
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.success && body.data != null) {
+                NetworkResult.Success(body.data)
+            } else {
+                NetworkResult.Error(body?.message ?: "Unable to update profile.")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun changePassword(currentPassword: String, newPassword: String): NetworkResult<Boolean> {
+        return try {
+            val response = authApi.changePassword(ChangePasswordRequest(currentPassword, newPassword))
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.success) {
+                NetworkResult.Success(true)
+            } else {
+                NetworkResult.Error(body?.message ?: "Unable to change password.")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun renewSubscription(request: RenewSubscriptionRequest): NetworkResult<UserDto> {
+        return try {
+            val idempotencyKey = UUID.randomUUID().toString()
+            val response = authApi.renewSubscription(idempotencyKey, request)
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.success && body.data != null) {
+                NetworkResult.Success(body.data)
+            } else {
+                NetworkResult.Error(body?.message ?: "Subscription renewal failed.")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun getAdminRevenue(): NetworkResult<RevenueStatsDto> {
+        return try {
+            val response = authApi.getAdminRevenue()
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.success && body.data != null) {
+                NetworkResult.Success(body.data)
+            } else {
+                NetworkResult.Error(body?.message ?: "Unable to load revenue stats.")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
         }
     }
 }
-
