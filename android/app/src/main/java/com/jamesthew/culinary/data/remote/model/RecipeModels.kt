@@ -9,14 +9,30 @@ data class RecipeDto(
     @SerializedName("categoryId") val categoryId: Int,
     @SerializedName("categoryName") val categoryName: String,
     @SerializedName("title") val title: String,
+    @SerializedName("ingredients") val ingredients: String = "",
+    @SerializedName("cookingProcedure") val cookingProcedure: String = "",
+    @SerializedName("imageUrl") val imageUrl: String?,
+    @SerializedName("thumbnailUrl") val thumbnailUrl: String? = null,
+    @SerializedName("isFree") val isFree: Boolean,
+    @SerializedName("contentType") val contentType: String = "ARTICLE",
+    @SerializedName("videoUrl") val videoUrl: String?,
+    @SerializedName("shareCount") val shareCount: Int = 0,
+    @SerializedName("feedbackCount") val feedbackCount: Int = 0
+) {
+    val coverImageUrl: String?
+        get() = imageUrl?.takeIf { it.isNotBlank() } ?: thumbnailUrl?.takeIf { it.isNotBlank() }
+}
+
+data class CreateRecipeRequest(
+    @SerializedName("categoryId") val categoryId: Int,
+    @SerializedName("title") val title: String,
     @SerializedName("ingredients") val ingredients: String,
     @SerializedName("cookingProcedure") val cookingProcedure: String,
-    @SerializedName("imageUrl") val imageUrl: String?,
-    @SerializedName("isFree") val isFree: Boolean,
-    @SerializedName("contentType") val contentType: String,
-    @SerializedName("videoUrl") val videoUrl: String?,
-    @SerializedName("shareCount") val shareCount: Int,
-    @SerializedName("feedbackCount") val feedbackCount: Int
+    @SerializedName("imageUrl") val imageUrl: String? = null,
+    @SerializedName("thumbnailUrl") val thumbnailUrl: String? = null,
+    @SerializedName("videoUrl") val videoUrl: String? = null,
+    @SerializedName("contentType") val contentType: String = "ARTICLE",
+    @SerializedName("isFree") val isFree: Boolean = false
 )
 
 data class CategoryDto(
@@ -25,3 +41,114 @@ data class CategoryDto(
     @SerializedName("description") val description: String?
 )
 
+data class TipDto(
+    @SerializedName("tipId") val tipId: Int,
+    @SerializedName("title") val title: String,
+    @SerializedName("content") val content: String = "",
+    @SerializedName("authorName") val authorName: String = "Chef James Thew",
+    @SerializedName("categoryName") val categoryName: String? = null,
+    @SerializedName("isFree") val isFree: Boolean = true,
+    @SerializedName("createdAt") val createdAt: String? = null
+)
+
+data class CreateTipRequest(
+    @SerializedName("title") val title: String,
+    @SerializedName("content") val content: String,
+    @SerializedName("isFree") val isFree: Boolean = true
+)
+
+data class ContestDto(
+    @SerializedName("contestId") val contestId: Int,
+    @SerializedName("title") val title: String,
+    @SerializedName("description") val description: String = "",
+    @SerializedName("contestType") val contestType: String = "RECIPE",
+    @SerializedName("startDate") val startDate: String? = null,
+    @SerializedName("endDate") val endDate: String? = null,
+    @SerializedName("isActive") val isActive: Boolean = true,
+    @SerializedName("entryCount") val entryCount: Int = 0
+)
+
+data class SubmitContestEntryRequest(
+    @SerializedName("title") val title: String,
+    @SerializedName("ingredients") val ingredients: String? = null,
+    @SerializedName("cookingProcedure") val cookingProcedure: String? = null,
+    @SerializedName("tipContent") val tipContent: String? = null,
+    @SerializedName("guestName") val guestName: String? = null,
+    @SerializedName("guestEmail") val guestEmail: String? = null
+)
+
+data class ContestEntryDto(
+    @SerializedName("entryId") val entryId: Int,
+    @SerializedName("contestId") val contestId: Int = 0,
+    @SerializedName("title") val title: String,
+    @SerializedName("authorName") val authorName: String? = null,
+    @SerializedName("guestName") val guestName: String? = null,
+    @SerializedName("ingredients") val ingredients: String? = null,
+    @SerializedName("cookingProcedure") val cookingProcedure: String? = null,
+    @SerializedName("tipContent") val tipContent: String? = null,
+    @SerializedName("voteCount") val voteCount: Int = 0,
+    @SerializedName("hasUserVoted") val hasUserVoted: Boolean = false,
+    @SerializedName("isWinner") val isWinner: Boolean = false
+) {
+    val displayAuthor: String
+        get() = authorName?.takeIf { it.isNotBlank() }
+            ?: guestName?.takeIf { it.isNotBlank() }
+            ?: "Culinary Participant"
+}
+
+data class VoteEntryRequest(
+    @SerializedName("guestEmail") val guestEmail: String? = null
+)
+
+data class VoteEntryResponseDto(
+    @SerializedName("newVoteCount") val newVoteCount: Int = 0
+)
+
+data class AnnouncementDto(
+    @SerializedName("announcementId") val announcementId: Int,
+    @SerializedName("title") val title: String,
+    @SerializedName("content") val content: String = "",
+    @SerializedName("contestTitle") val contestTitle: String? = null,
+    @SerializedName("winnerName") val winnerName: String? = null,
+    @SerializedName("publishedAt") val publishedAt: String? = null
+)
+
+data class FeedbackDto(
+    @SerializedName("feedbackId") val feedbackId: Int,
+    @SerializedName("recipeId") val recipeId: Int? = null,
+    @SerializedName("senderName") val senderName: String? = null,
+    @SerializedName("senderEmail") val senderEmail: String? = null,
+    @SerializedName("comment") val comment: String = "",
+    @SerializedName("createdAt") val createdAt: String? = null
+)
+
+data class CreateFeedbackRequest(
+    @SerializedName("recipeId") val recipeId: Int? = null,
+    @SerializedName("senderName") val senderName: String? = null,
+    @SerializedName("senderEmail") val senderEmail: String? = null,
+    @SerializedName("comment") val comment: String
+)
+
+data class FaqDto(
+    @SerializedName("faqId") val faqId: Int,
+    @SerializedName("question") val question: String,
+    @SerializedName("answer") val answer: String
+)
+
+data class ShareRecipeRequest(
+    @SerializedName("channel") val channel: String = "android_app"
+)
+
+data class NotificationDto(
+    @SerializedName("notificationId") val notificationId: Int,
+    @SerializedName("title") val title: String,
+    @SerializedName("message") val message: String,
+    @SerializedName("targetUrl") val targetUrl: String? = null,
+    @SerializedName("isRead") val isRead: Boolean = false,
+    @SerializedName("createdAt") val createdAt: String? = null
+)
+
+data class NotificationSummaryDto(
+    @SerializedName("unreadCount") val unreadCount: Int = 0,
+    @SerializedName("recentNotifications") val recentNotifications: List<NotificationDto> = emptyList()
+)

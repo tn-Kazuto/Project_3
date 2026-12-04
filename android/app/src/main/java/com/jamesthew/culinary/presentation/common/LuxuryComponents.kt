@@ -22,26 +22,28 @@ fun LuxuryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    containerColor: Color = LuxuryCharcoal,
+    contentColor: Color = LuxuryTextOnDark
 ) {
     Button(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(50.dp),
         enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = LuxuryGold,
-            contentColor = LuxuryCharcoal,
-            disabledContainerColor = LuxuryGoldDark.copy(alpha = 0.5f),
-            disabledContentColor = LuxuryCharcoal.copy(alpha = 0.5f)
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = containerColor.copy(alpha = 0.45f),
+            disabledContentColor = contentColor.copy(alpha = 0.65f)
         )
     ) {
         if (isLoading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(24.dp),
-                color = LuxuryCharcoal,
+                modifier = Modifier.size(22.dp),
+                color = contentColor,
                 strokeWidth = 2.dp
             )
         } else {
@@ -49,7 +51,8 @@ fun LuxuryButton(
                 text = text.uppercase(),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp
+                    letterSpacing = 1.1.sp,
+                    color = contentColor
                 )
             )
         }
@@ -59,17 +62,31 @@ fun LuxuryButton(
 @Composable
 fun LuxuryCard(
     modifier: Modifier = Modifier,
-    border: BorderStroke? = BorderStroke(1.dp, LuxuryBorder),
+    containerColor: Color = LuxuryCardWhite,
+    border: BorderStroke? = BorderStroke(1.dp, LuxuryBorderLight),
+    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
-        colors = CardDefaults.cardColors(containerColor = LuxurySurface),
-        border = border,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        content = content
-    )
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp),
+            colors = CardDefaults.cardColors(containerColor = containerColor),
+            border = border,
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            content = content
+        )
+    } else {
+        Card(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp),
+            colors = CardDefaults.cardColors(containerColor = containerColor),
+            border = border,
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            content = content
+        )
+    }
 }
 
 @Composable
@@ -78,12 +95,12 @@ fun LuxuryBadge(
     isVip: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val bgColor = if (isVip) LuxuryGold else LuxurySurfaceElevated
-    val textColor = if (isVip) LuxuryCharcoal else LuxuryGoldLight
+    val bgColor = if (isVip) LuxuryGold else LuxurySuccessBg
+    val textColor = if (isVip) LuxuryCharcoal else LuxurySuccess
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(3.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(bgColor)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
@@ -93,7 +110,7 @@ fun LuxuryBadge(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.sp,
-                letterSpacing = 0.8.sp,
+                letterSpacing = 0.7.sp,
                 color = textColor
             )
         )
@@ -104,26 +121,39 @@ fun LuxuryBadge(
 @Composable
 fun LuxuryTopBar(
     title: String,
+    subtitle: String? = null,
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     TopAppBar(
         title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.SemiBold,
-                    color = LuxuryAlabaster
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LuxuryTextOnDark,
+                        fontSize = 19.sp
+                    )
                 )
-            )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = LuxuryGoldLight,
+                            fontSize = 10.sp,
+                            letterSpacing = 1.sp
+                        )
+                    )
+                }
+            }
         },
         navigationIcon = { navigationIcon?.invoke() },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = LuxuryCharcoal,
-            titleContentColor = LuxuryAlabaster
+            titleContentColor = LuxuryTextOnDark
         )
     )
 }
-

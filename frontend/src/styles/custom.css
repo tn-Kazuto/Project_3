@@ -27,9 +27,19 @@ body {
 }
 
 /* ── Headings & Display Typography ── */
-h1, h2, h3, h4, h5, h6,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
 .brand-font,
-.display-1, .display-2, .display-3, .display-4, .display-5, .display-6 {
+.display-1,
+.display-2,
+.display-3,
+.display-4,
+.display-5,
+.display-6 {
   font-family: var(--dp-typography-serif);
   font-weight: 400;
   color: var(--dp-color-ink);
@@ -55,7 +65,9 @@ p {
 }
 
 /* ── Strict Square Corners & Hairline Elements ── */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -142,8 +154,8 @@ p {
   justify-content: center;
   gap: 0.5rem;
   transition: background-color var(--dp-motion-interaction),
-              border-color var(--dp-motion-interaction),
-              color var(--dp-motion-interaction);
+    border-color var(--dp-motion-interaction),
+    color var(--dp-motion-interaction);
   box-shadow: none !important;
   border: var(--dp-border-hairline) solid transparent;
 }
@@ -532,6 +544,7 @@ p {
     letter-spacing: 0.07em;
     padding: 0.4rem 0.42rem !important;
   }
+
   .luxury-navbar .nav-link::after {
     left: 0.42rem;
     right: 0.42rem;
@@ -566,8 +579,8 @@ p {
   border-radius: 50%;
   color: var(--dp-color-ink);
   transition: background-color 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
-              border-color 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
-              color 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+    border-color 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
@@ -626,8 +639,13 @@ p {
 }
 
 @keyframes luxuryBackdropFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* Luxury Notification Right-Side Drawer Panel (5-Star Concierge) */
@@ -636,7 +654,7 @@ p {
   top: 0;
   right: 0;
   bottom: 0;
-  width: 420px;
+  width: 460px;
   max-width: 100vw;
   height: 100vh;
   background-color: #ffffff;
@@ -653,6 +671,7 @@ p {
   from {
     transform: translateX(100%);
   }
+
   to {
     transform: translateX(0);
   }
@@ -707,6 +726,7 @@ p {
     opacity: 0;
     transform: translateY(-8px) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -750,31 +770,35 @@ p {
 
 .luxury-notif-header-title {
   font-family: var(--dp-typography-serif);
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 600;
   color: var(--dp-color-field);
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .luxury-notif-count-pill {
   font-family: var(--dp-typography-sans);
   font-size: 0.65rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 0.15rem 0.5rem;
   background: rgba(182, 147, 85, 0.15);
   color: var(--dp-color-accent-text);
   border: 1px solid rgba(182, 147, 85, 0.3);
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .luxury-notif-mark-all {
   font-family: var(--dp-typography-sans) !important;
-  font-size: 0.725rem !important;
+  font-size: 0.68rem !important;
   font-weight: 600 !important;
+  letter-spacing: 0.03em !important;
   color: var(--dp-color-accent-text) !important;
-  padding: 0.25rem 0.45rem !important;
+  padding: 0.2rem 0.4rem !important;
   border: none !important;
   background: transparent !important;
   border-radius: 3px !important;
@@ -782,6 +806,8 @@ p {
   display: inline-flex !important;
   align-items: center !important;
   text-decoration: none !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }
 
 .luxury-notif-mark-all:hover {
@@ -895,6 +921,7 @@ p {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1164,6 +1191,7 @@ p {
     right: -10px;
     width: calc(100vw - 24px);
   }
+
   .luxury-notif-dropdown::before {
     right: 22px;
   }
@@ -1325,22 +1353,22 @@ p {
     margin-top: 0.85rem;
     padding: 1.25rem 0.75rem;
   }
-  
+
   .luxury-navbar .navbar-nav {
     margin-bottom: 1.25rem !important;
     gap: 0.35rem !important;
   }
-  
+
   .luxury-navbar .nav-link {
     padding: 0.65rem 0.85rem !important;
     border-bottom: 1px solid rgba(213, 202, 184, 0.4);
     width: 100%;
   }
-  
+
   .luxury-navbar .nav-link::after {
     display: none;
   }
-  
+
   .luxury-navbar-actions {
     flex-direction: column;
     align-items: stretch !important;
@@ -1348,12 +1376,12 @@ p {
     padding-top: 0.5rem;
     border-top: 1px solid var(--dp-color-rule);
   }
-  
+
   .luxury-user-pill {
     width: 100%;
     justify-content: flex-start;
   }
-  
+
   .luxury-logout-btn {
     width: 100%;
     justify-content: center;
@@ -1440,7 +1468,9 @@ p {
     padding: 0.65rem 1.25rem;
   }
 
-  .display-4, .display-5, .display-6 {
+  .display-4,
+  .display-5,
+  .display-6 {
     line-height: 1.1;
   }
 
@@ -1458,7 +1488,10 @@ p {
 
 /* ── Reduced Motion Respect ── */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -1472,6 +1505,7 @@ p {
 
 /* ── 5-Star Architectural Print Dossier System ── */
 @media print {
+
   /* Hide non-printable navigation, chrome, actions and interactive controls */
   .luxury-navbar,
   .luxury-footer,
@@ -1502,7 +1536,8 @@ p {
     padding: 0 !important;
   }
 
-  .card, div {
+  .card,
+  div {
     box-shadow: none !important;
   }
 
@@ -1540,18 +1575,17 @@ p {
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }
 }
 
 .culinary-skeleton-block {
-  background: linear-gradient(
-    90deg,
-    var(--dp-color-ground-2) 0%,
-    #ebe2d3 50%,
-    var(--dp-color-ground-2) 100%
-  );
+  background: linear-gradient(90deg,
+      var(--dp-color-ground-2) 0%,
+      #ebe2d3 50%,
+      var(--dp-color-ground-2) 100%);
   background-size: 200% 100%;
   animation: culinaryShimmer 1.75s ease-in-out infinite;
   border: var(--dp-border-hairline) solid var(--dp-color-panel-line);
@@ -1645,6 +1679,7 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .overflow-hidden img,
   .atelier-card-hover img,
   .card img,
@@ -1725,15 +1760,16 @@ p {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--dp-color-ground);
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--dp-color-panel-line);
   border-radius: 0px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--dp-color-accent);
 }
-
-

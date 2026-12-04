@@ -3,8 +3,7 @@ package com.jamesthew.culinary.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jamesthew.culinary.core.network.NetworkResult
-import com.jamesthew.culinary.data.remote.model.CategoryDto
-import com.jamesthew.culinary.data.remote.model.RecipeDto
+import com.jamesthew.culinary.data.remote.model.*
 import com.jamesthew.culinary.data.repository.AuthRepository
 import com.jamesthew.culinary.data.repository.RecipeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,11 +14,22 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class HomeUiState(
+    val selectedTab: Int = 0,
     val isLoading: Boolean = false,
     val recipes: List<RecipeDto> = emptyList(),
     val categories: List<CategoryDto> = emptyList(),
+    val tips: List<TipDto> = emptyList(),
+    val contests: List<ContestDto> = emptyList(),
+    val announcements: List<AnnouncementDto> = emptyList(),
+    val notifications: List<NotificationDto> = emptyList(),
+    val unreadCount: Int = 0,
+    val userProfile: UserDto? = null,
     val selectedCategoryId: Int? = null,
+    val accessTierFilter: String = "ALL", // ALL, FREE, VIP
     val searchQuery: String = "",
+    val votingEntries: List<ContestEntryDto> = emptyList(),
+    val isVotingLoading: Boolean = false,
+    val actionMessage: String? = null,
     val error: String? = null,
     val userRole: String? = null
 )
@@ -41,7 +51,41 @@ class HomeViewModel @Inject constructor(
     private fun observeUserRole() {
         viewModelScope.launch {
             authRepository.roleFlow.collect { role ->
+                val changed = _uiState.value.userRole != role
                 _uiState.value = _uiState.value.copy(userRole = role)
+                if (role != null) {
+                    loadNotifications()
+                    loadUserProfile()
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        notifications = emptyList(),
+                        unreadCount = 0,
+                        userProfile = null
+                    )
+                }
+                if (changed) {
+                    loadRecipes()
+                    loadTips()
+                }
+            }
+        }
+    }
+
+    fun clearActionMessage() {
+        _uiState.value = _uiState.value.copy(actionMessage = null)
+    }
+
+    fun selectTab(index: Int) {
+        _uiState.value = _uiState.value.copy(selectedTab = index, actionMessage = null)
+        when (index) {
+            1 -> if (_uiState.value.tips.isEmpty()) loadTips()
+            2 -> {
+                if (_uiState.value.contests.isEmpty()) loadContests()
+                if (_uiState.value.announcements.isEmpty()) loadAnnouncements()
+            }
+            3 -> if (_uiState.value.userRole != null) {
+                loadNotifications()
+                loadUserProfile()
             }
         }
     }
@@ -51,14 +95,19 @@ class HomeViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             loadCategories()
             loadRecipes()
+            loadTips()
+            loadContests()
+            loadAnnouncements()
+            if (_uiState.value.userRole != null) {
+                loadNotifications()
+                loadUserProfile()
+            }
         }
     }
 
     private suspend fun loadCategories() {
         when (val result = recipeRepository.getCategories()) {
-            is NetworkResult.Success -> {
-                _uiState.value = _uiState.value.copy(categories = result.data)
-            }
+            is NetworkResult.Success -> _uiState.value = _uiState.value.copy(categories = result.data)
             else -> {}
         }
     }
@@ -66,6 +115,11 @@ class HomeViewModel @Inject constructor(
     fun selectCategory(categoryId: Int?) {
         val newCat = if (_uiState.value.selectedCategoryId == categoryId) null else categoryId
         _uiState.value = _uiState.value.copy(selectedCategoryId = newCat)
+        loadRecipes()
+    }
+
+    fun selectAccessTier(tier: String) {
+        _uiState.value = _uiState.value.copy(accessTierFilter = tier)
         loadRecipes()
     }
 
@@ -77,26 +131,118 @@ class HomeViewModel @Inject constructor(
     fun loadRecipes() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
-            val currentState = _uiState.value
-
-            // If user is guest, only fetch free recipes
-            val isFreeFilter = if (currentState.userRole == null) true else null
+            val state = _uiState.value
+            val isFreeOnly = when {
+                state.userRole == null -> true
+                state.accessTierFilter == "FREE" -> true
+                state.accessTierFilter == "VIP" -> false
+                else -> null
+            }
 
             when (val result = recipeRepository.getRecipes(
-                search = currentState.searchQuery.ifBlank { null },
-                categoryId = currentState.selectedCategoryId,
-                isFree = isFreeFilter
+                search = state.searchQuery.ifBlank { null },
+                categoryId = state.selectedCategoryId,
+                isFreeOnly = isFreeOnly
             )) {
                 is NetworkResult.Success -> {
+                    _uiState.value = _uiState.value.copy(isLoading = false, recipes = result.data)
+                }
+                is NetworkResult.Error -> {
+                    _uiState.value = _uiState.value.copy(isLoading = false, error = result.message)
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun loadTips() {
+        viewModelScope.launch {
+            when (val result = recipeRepository.getTips()) {
+                is NetworkResult.Success -> _uiState.value = _uiState.value.copy(tips = result.data)
+                else -> {}
+            }
+        }
+    }
+
+    fun loadContests() {
+        viewModelScope.launch {
+            when (val result = recipeRepository.getContests()) {
+                is NetworkResult.Success -> _uiState.value = _uiState.value.copy(contests = result.data)
+                else -> {}
+            }
+        }
+    }
+
+    fun loadAnnouncements() {
+        viewModelScope.launch {
+            when (val result = recipeRepository.getAnnouncements()) {
+                is NetworkResult.Success -> _uiState.value = _uiState.value.copy(announcements = result.data)
+                else -> {}
+            }
+        }
+    }
+
+    fun submitContestEntry(contestId: Int, request: SubmitContestEntryRequest, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            when (val res = recipeRepository.submitContestEntry(contestId, request)) {
+                is NetworkResult.Success -> {
                     _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        recipes = result.data
+                        actionMessage = "Your contest entry has been submitted!",
+                        contests = _uiState.value.contests.map {
+                            if (it.contestId == contestId) it.copy(entryCount = it.entryCount + 1) else it
+                        }
+                    )
+                    onSuccess()
+                }
+                is NetworkResult.Error -> {
+                    _uiState.value = _uiState.value.copy(actionMessage = res.message)
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun loadCommunityEntries(contestId: Int) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isVotingLoading = true, votingEntries = emptyList())
+            when (val res = recipeRepository.getCommunityEntries(contestId, orderByVotes = true)) {
+                is NetworkResult.Success -> {
+                    _uiState.value = _uiState.value.copy(isVotingLoading = false, votingEntries = res.data)
+                }
+                is NetworkResult.Error -> {
+                    _uiState.value = _uiState.value.copy(isVotingLoading = false, actionMessage = res.message)
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun voteContestEntry(entryId: Int, guestEmail: String? = null) {
+        viewModelScope.launch {
+            when (val res = recipeRepository.voteContestEntry(entryId, guestEmail)) {
+                is NetworkResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        actionMessage = "Vote recorded!",
+                        votingEntries = _uiState.value.votingEntries.map {
+                            if (it.entryId == entryId) it.copy(voteCount = res.data, hasUserVoted = true) else it
+                        }
                     )
                 }
                 is NetworkResult.Error -> {
+                    _uiState.value = _uiState.value.copy(actionMessage = res.message)
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun loadNotifications() {
+        viewModelScope.launch {
+            when (val result = recipeRepository.getNotificationsSummary()) {
+                is NetworkResult.Success -> {
                     _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        error = result.message
+                        unreadCount = result.data.unreadCount,
+                        notifications = result.data.recentNotifications
                     )
                 }
                 else -> {}
@@ -104,12 +250,99 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun loadUserProfile() {
+        viewModelScope.launch {
+            when (val result = recipeRepository.getUserProfile()) {
+                is NetworkResult.Success -> _uiState.value = _uiState.value.copy(userProfile = result.data)
+                else -> {}
+            }
+        }
+    }
+
+    fun updateProfile(fullName: String, phone: String?, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            when (val res = authRepository.updateProfile(fullName, phone)) {
+                is NetworkResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        userProfile = res.data,
+                        actionMessage = "Profile updated successfully!"
+                    )
+                    onSuccess()
+                }
+                is NetworkResult.Error -> {
+                    _uiState.value = _uiState.value.copy(actionMessage = res.message)
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun changePassword(currentPassword: String, newPassword: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            when (val res = authRepository.changePassword(currentPassword, newPassword)) {
+                is NetworkResult.Success -> {
+                    _uiState.value = _uiState.value.copy(actionMessage = "Password changed successfully!")
+                    onSuccess()
+                }
+                is NetworkResult.Error -> {
+                    _uiState.value = _uiState.value.copy(actionMessage = res.message)
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun renewSubscription(request: RenewSubscriptionRequest, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            when (val res = authRepository.renewSubscription(request)) {
+                is NetworkResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        userProfile = res.data,
+                        actionMessage = "VIP Subscription renewed successfully!"
+                    )
+                    onSuccess()
+                }
+                is NetworkResult.Error -> {
+                    _uiState.value = _uiState.value.copy(actionMessage = res.message)
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun markNotificationRead(id: Int) {
+        viewModelScope.launch {
+            if (recipeRepository.markNotificationRead(id)) {
+                val updated = _uiState.value.notifications.map {
+                    if (it.notificationId == id) it.copy(isRead = true) else it
+                }
+                _uiState.value = _uiState.value.copy(
+                    notifications = updated,
+                    unreadCount = updated.count { !it.isRead }
+                )
+            }
+        }
+    }
+
+    fun markAllNotificationsRead() {
+        viewModelScope.launch {
+            if (recipeRepository.markAllNotificationsRead()) {
+                val updated = _uiState.value.notifications.map { it.copy(isRead = true) }
+                _uiState.value = _uiState.value.copy(notifications = updated, unreadCount = 0)
+            }
+        }
+    }
+
     fun logout() {
         viewModelScope.launch {
             authRepository.logout()
-            _uiState.value = _uiState.value.copy(userRole = null)
+            _uiState.value = _uiState.value.copy(
+                userRole = null,
+                userProfile = null,
+                notifications = emptyList(),
+                unreadCount = 0
+            )
             loadRecipes()
         }
     }
 }
-

@@ -457,8 +457,8 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
                   Chef James Thew
                 </span>
               </div>
-              <div className="d-flex justify-content-between align-items-center">
-                <div className="d-flex align-items-center gap-2">
+              <div className="d-flex justify-content-between align-items-center flex-nowrap gap-2">
+                <div className="d-flex align-items-center flex-nowrap gap-2 min-w-0">
                   <h3 className="luxury-notif-header-title mb-0">Notifications</h3>
                   {unreadCount > 0 && (
                     <span className="luxury-notif-count-pill">
@@ -466,7 +466,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
                     </span>
                   )}
                 </div>
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-flex align-items-center flex-nowrap gap-2 flex-shrink-0">
                   {unreadCount > 0 && (
                     <button
                       type="button"
@@ -478,7 +478,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
                   )}
                   <button
                     type="button"
-                    className="btn luxury-notif-close-btn"
+                    className="btn luxury-notif-close-btn flex-shrink-0"
                     onClick={() => setShowNotifDropdown(false)}
                     aria-label="Close notifications"
                     title="Close (Esc)"
