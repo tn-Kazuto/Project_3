@@ -40,13 +40,13 @@ export const HomePage = () => {
         if (!isMounted) return;
         if (recipeResult.status === 'fulfilled' && recipeResult.value?.data?.success) {
           const freeItems = Array.isArray(recipeResult.value.data.data) ? recipeResult.value.data.data : [];
-          setRecipes(freeItems.slice(0, 3));
+          setRecipes(freeItems.slice(0, 4));
         }
         if (memberPreviewResult.status === 'fulfilled' && memberPreviewResult.value?.data?.success) {
           const memberItems = Array.isArray(memberPreviewResult.value.data.data)
             ? memberPreviewResult.value.data.data.filter((item) => !item.isFree)
             : [];
-          setMemberPreviews(memberItems.slice(0, 3));
+          setMemberPreviews(memberItems.slice(0, 4));
         }
         if (contestResult.status === 'fulfilled' && contestResult.value?.data?.success) {
           setContests((contestResult.value.data.data || []).slice(0, 2));

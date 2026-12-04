@@ -31,7 +31,7 @@ export const HomeRepertoireSection = ({
 
         {loading ? (
           <div className="hp-card-grid">
-            {[0, 1, 2].map((key) => <CardSkeleton key={key} />)}
+            {[0, 1, 2, 3].map((key) => <CardSkeleton key={key} />)}
           </div>
         ) : recipes.length > 0 ? (
           <div className="hp-card-grid">
