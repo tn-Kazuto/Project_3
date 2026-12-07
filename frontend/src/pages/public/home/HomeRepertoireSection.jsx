@@ -19,7 +19,7 @@ export const HomeRepertoireSection = ({
   loading = false,
 }) => {
   return (
-    <section className="hp-section" style={{ backgroundColor: 'var(--dp-color-ground)' }} aria-labelledby="home-free-recipes">
+    <section className="hp-section hp-section--compact-top" style={{ backgroundColor: 'var(--dp-color-ground)' }} aria-labelledby="home-free-recipes">
       <div className="container">
         <div className="hp-section__head" data-reveal>
           <div>

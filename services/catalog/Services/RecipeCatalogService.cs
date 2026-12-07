@@ -5,6 +5,7 @@ using JamesThew.CatalogService.Models;
 using JamesThew.Shared.Contracts.DTOs.Common;
 using JamesThew.Shared.Contracts.Events;
 using JamesThew.Shared.Contracts.Helpers;
+using JamesThew.Shared.Contracts.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace JamesThew.CatalogService.Services;
@@ -184,8 +185,35 @@ public sealed class RecipeCatalogService(
             CreatedAt = DateTime.UtcNow
         };
 
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
         dbContext.Recipes.Add(recipe);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        var recipeEvent = new RecipePublishedEvent(
+            recipe.RecipeId,
+            recipe.Title,
+            category.CategoryName,
+            recipe.IsFree,
+            recipe.ContentType,
+            recipe.AuthorId,
+            recipe.CreatedAt);
+        dbContext.OutboxMessages.Add(new CatalogOutboxMessage
+        {
+            OutboxMessageId = Guid.NewGuid(),
+            RoutingKey = MessagingConstants.RoutingKeys.RecipePublished,
+            Payload = IntegrationEventSerializer.SerializePayload(recipeEvent),
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         recipe.Category = category;
         await cache.InvalidateAsync(cancellationToken);
         if ((actor.IsAdmin || actor.IsChef) && eventPublisher is not null)
