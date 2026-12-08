@@ -199,6 +199,8 @@ export const notificationApi = {
       params: { token },
       headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
     }),
+  getAdminPushStatus: () => api.get('/notifications/admin/push-status'),
+  broadcastAdminNotification: (data) => api.post('/notifications/admin/broadcast', data),
 };
 
 export const mediaApi = {

@@ -20,6 +20,7 @@ import { AdminRecipesTab } from './tabs/AdminRecipesTab';
 import { AdminTipsTab } from './tabs/AdminTipsTab';
 import { AdminContestsTab } from './tabs/AdminContestsTab';
 import { AdminAnnouncementsTab } from './tabs/AdminAnnouncementsTab';
+import { AdminNotificationsTab } from './tabs/AdminNotificationsTab';
 import { AdminFeedbackTab } from './tabs/AdminFeedbackTab';
 import { AdminRecipeModal } from './modals/AdminRecipeModal';
 import { AdminTipModal } from './modals/AdminTipModal';
@@ -28,7 +29,7 @@ import { AdminAnnouncementModal } from './modals/AdminAnnouncementModal';
 import { PageBanner } from '../../components/common/PageBanner';
 
 const INITIAL_PAGE_SIZE = 10;
-const VALID_TABS = ['overview', 'recipes', 'tips', 'contests', 'announcements', 'feedback', 'members'];
+const VALID_TABS = ['overview', 'recipes', 'tips', 'contests', 'announcements', 'notifications', 'feedback', 'members'];
 
 const getPagedPayload = (response) => {
   const payload = response?.data?.data;
@@ -831,6 +832,9 @@ export const AdminDashboardPage = () => {
           onReload={() => loadManagementPage('announcements', pages.announcements, pageSize)}
         />
       )}
+
+      {/* TAB 5B: NOTIFICATIONS & FIREBASE PUSH */}
+      {activeTab === 'notifications' && <AdminNotificationsTab />}
 
       {/* TAB 6: FEEDBACK & REVIEWS */}
       {activeTab === 'feedback' && (

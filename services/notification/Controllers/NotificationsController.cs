@@ -137,6 +137,25 @@ public sealed class NotificationsController(
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
+    /// <summary>Returns Firebase push connectivity and device counts for the Admin console.</summary>
+    [HttpGet("admin/push-status")]
+    [Authorize(Roles = "ADMIN")]
+    [ProducesResponseType(typeof(ApiResponse<AdminPushStatusDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAdminPushStatus(CancellationToken cancellationToken)
+        => Ok(await notifications.GetAdminPushStatusAsync(cancellationToken));
+
+    /// <summary>Broadcasts an Admin notification to in-app Notifications, SignalR, and Firebase FCM.</summary>
+    [HttpPost("admin/broadcast")]
+    [Authorize(Roles = "ADMIN")]
+    [ProducesResponseType(typeof(ApiResponse<AdminBroadcastNotificationResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> BroadcastFromAdmin(
+        [FromBody] AdminBroadcastNotificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await notifications.BroadcastFromAdminAsync(request, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
     private bool TryGetUserId(out int userId)
     {
         var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;

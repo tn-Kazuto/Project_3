@@ -19,6 +19,7 @@ export const AdminDashboardNav = ({
     { key: 'tips', label: `Cooking Tips (${totalCounts.tips})` },
     { key: 'contests', label: `Contests (${totalCounts.contests})` },
     { key: 'announcements', label: `Announcements (${totalCounts.announcements})` },
+    { key: 'notifications', label: 'Notifications & Push' },
     { key: 'feedback', label: `Feedbacks (${totalCounts.feedback})` },
     { key: 'members', label: 'Members' },
   ];

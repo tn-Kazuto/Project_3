@@ -44,3 +44,36 @@ public sealed class FirebaseWebPushConfigDto
     public string AppId { get; init; } = string.Empty;
     public string VapidKey { get; init; } = string.Empty;
 }
+
+/// <summary>Request payload for an administrator to broadcast a notification across in-app, SignalR, Firebase push, and email.</summary>
+public sealed class AdminBroadcastNotificationRequest
+{
+    public string Title { get; init; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
+    public string? TargetUrl { get; init; }
+    public string Audience { get; init; } = "ALL";
+    public string Category { get; init; } = "GENERAL";
+    public bool SendEmail { get; init; } = true;
+}
+
+/// <summary>Result returned after an administrator broadcasts a notification.</summary>
+public sealed class AdminBroadcastNotificationResultDto
+{
+    public int RecipientCount { get; init; }
+    public bool FirebasePushEnabled { get; init; }
+    public bool EmailEnabled { get; init; }
+    public int EmailsSentCount { get; init; }
+    public DateTime SentAtUtc { get; init; }
+}
+
+/// <summary>Summary of Firebase push, SMTP email connectivity, and registered device tokens for the Admin console.</summary>
+public sealed class AdminPushStatusDto
+{
+    public bool FirebaseEnabled { get; init; }
+    public bool WebPushConfigured { get; init; }
+    public bool EmailConfigured { get; init; }
+    public int RegisteredDeviceCount { get; init; }
+    public int WebDeviceCount { get; init; }
+    public int AndroidDeviceCount { get; init; }
+    public int ActiveRecipientCount { get; init; }
+}

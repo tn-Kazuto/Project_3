@@ -12,7 +12,8 @@ namespace JamesThew.NotificationService.Services;
 public sealed class NotificationApplicationService(
     NotificationDbContext dbContext,
     IHubContext<NotificationsHub> hubContext,
-    IFirebasePushDispatcher? pushDispatcher = null)
+    IFirebasePushDispatcher? pushDispatcher = null,
+    IEmailDispatcher? emailDispatcher = null)
 {
     /// <summary>Returns the user's notifications, newest first.</summary>
     public async Task<ApiResponse<IEnumerable<NotificationDto>>> GetAllAsync(int userId, CancellationToken cancellationToken)
@@ -190,6 +191,168 @@ public sealed class NotificationApplicationService(
         {
             await pushDispatcher.DispatchAsync(additions, cancellationToken);
         }
+    }
+
+    /// <summary>Returns Firebase push connectivity and registered device counts for the Admin dashboard.</summary>
+    public async Task<ApiResponse<AdminPushStatusDto>> GetAdminPushStatusAsync(CancellationToken cancellationToken)
+    {
+        var webConfig = pushDispatcher?.GetPublicWebConfig();
+        var deviceCounts = await dbContext.DeviceTokens.AsNoTracking()
+            .GroupBy(device => device.Platform)
+            .Select(group => new { Platform = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        var webCount = deviceCounts.FirstOrDefault(item => item.Platform == "WEB")?.Count ?? 0;
+        var androidCount = deviceCounts.FirstOrDefault(item => item.Platform == "ANDROID")?.Count ?? 0;
+        var activeRecipients = await dbContext.Recipients.AsNoTracking()
+            .CountAsync(recipient => recipient.IsActive, cancellationToken);
+
+        return ApiResponse<AdminPushStatusDto>.Ok(new AdminPushStatusDto
+        {
+            FirebaseEnabled = pushDispatcher?.IsConfigured ?? false,
+            WebPushConfigured = webConfig?.Enabled ?? false,
+            EmailConfigured = emailDispatcher?.IsConfigured ?? false,
+            RegisteredDeviceCount = webCount + androidCount,
+            WebDeviceCount = webCount,
+            AndroidDeviceCount = androidCount,
+            ActiveRecipientCount = activeRecipients
+        });
+    }
+
+    /// <summary>Creates, persists, and dispatches an Admin broadcast notification to in-app, SignalR, and Firebase FCM.</summary>
+    public async Task<ApiResponse<AdminBroadcastNotificationResultDto>> BroadcastFromAdminAsync(
+        AdminBroadcastNotificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var title = request.Title?.Trim() ?? string.Empty;
+        var message = request.Message?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 150)
+        {
+            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("Title is required (1-150 characters).");
+        }
+
+        if (string.IsNullOrWhiteSpace(message) || message.Length > 1000)
+        {
+            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("Message is required (1-1000 characters).");
+        }
+
+        var audience = (request.Audience ?? "ALL").Trim().ToUpperInvariant();
+        if (audience is not ("ALL" or "VIP" or "FREE"))
+        {
+            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("Audience must be ALL, VIP, or FREE.");
+        }
+
+        var normalizedTargetUrl = NormalizeTargetUrl(request.TargetUrl);
+        if (request.TargetUrl is not null && !string.IsNullOrWhiteSpace(request.TargetUrl) && normalizedTargetUrl is null)
+        {
+            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("TargetUrl must be a relative path starting with '/' or an https:// URL.");
+        }
+
+        var now = DateTime.UtcNow;
+        IQueryable<NotificationRecipient> recipientQuery = dbContext.Recipients.AsNoTracking()
+            .Where(recipient => recipient.IsActive);
+
+        if (audience == "VIP")
+        {
+            recipientQuery = recipientQuery.Where(recipient =>
+                recipient.Role == "MEMBER" &&
+                recipient.SubscriptionEndUtc != null &&
+                recipient.SubscriptionEndUtc > now);
+        }
+        else if (audience == "FREE")
+        {
+            recipientQuery = recipientQuery.Where(recipient =>
+                !(recipient.Role == "MEMBER" &&
+                  recipient.SubscriptionEndUtc != null &&
+                  recipient.SubscriptionEndUtc > now));
+        }
+
+        var recipientUserIds = await recipientQuery
+            .Select(recipient => recipient.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        if (audience == "ALL")
+        {
+            var deviceUserIds = await dbContext.DeviceTokens.AsNoTracking()
+                .Select(device => device.UserId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            recipientUserIds = recipientUserIds
+                .Union(deviceUserIds)
+                .Distinct()
+                .ToList();
+        }
+
+        if (recipientUserIds.Count == 0)
+        {
+            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("No eligible recipients found for the selected audience.");
+        }
+
+        var broadcastId = Guid.NewGuid().ToString("N");
+        var resolvedTargetUrl = normalizedTargetUrl ?? "/announcements";
+        var records = recipientUserIds.Select(userId => new NotificationRecord
+        {
+            UserId = userId,
+            Title = title,
+            Message = message,
+            TargetUrl = resolvedTargetUrl,
+            IsRead = false,
+            CreatedAt = now,
+            EventKey = $"admin.broadcast:{broadcastId}:user:{userId}"
+        }).ToList();
+
+        await PersistAndPushAsync(records, cancellationToken);
+
+        var emailsSent = 0;
+        var emailEnabled = emailDispatcher?.IsConfigured ?? false;
+        if (request.SendEmail && emailEnabled)
+        {
+            var recipientEmails = await dbContext.Recipients.AsNoTracking()
+                .Where(recipient => recipientUserIds.Contains(recipient.UserId) && !string.IsNullOrWhiteSpace(recipient.Email))
+                .Select(recipient => recipient.Email)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            foreach (var email in recipientEmails)
+            {
+                if (await emailDispatcher!.SendGenericNotificationAsync(email, title, message, resolvedTargetUrl, cancellationToken))
+                {
+                    emailsSent++;
+                }
+            }
+        }
+
+        return ApiResponse<AdminBroadcastNotificationResultDto>.Ok(new AdminBroadcastNotificationResultDto
+        {
+            RecipientCount = records.Count,
+            FirebasePushEnabled = pushDispatcher?.IsConfigured ?? false,
+            EmailEnabled = emailEnabled,
+            EmailsSentCount = emailsSent,
+            SentAtUtc = now
+        }, $"Notification sent to {records.Count} recipient(s).");
+    }
+
+    private static string? NormalizeTargetUrl(string? rawTargetUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawTargetUrl))
+        {
+            return null;
+        }
+
+        var trimmed = rawTargetUrl.Trim();
+        if (trimmed.StartsWith('/') && !trimmed.StartsWith("//", StringComparison.Ordinal))
+        {
+            return trimmed;
+        }
+
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed) && parsed.Scheme == Uri.UriSchemeHttps)
+        {
+            return parsed.ToString();
+        }
+
+        return null;
     }
 
     public static NotificationDto ToDto(NotificationRecord notification) => new()

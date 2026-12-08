@@ -25,6 +25,7 @@ builder.Services.AddSingleton<IFirebaseMessagingTransport, FirebaseAdminMessagin
 builder.Services.AddSingleton<IFirebasePushDispatcher, FirebasePushDispatcher>();
 builder.Services.AddSingleton<NotificationWorkerStatus>();
 builder.Services.AddHostedService<RabbitMqNotificationWorker>();
+builder.Services.AddHostedService<SubscriptionReminderWorker>();
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
