@@ -23,7 +23,7 @@ const MASTERCLASS_ROWS = [
 
 export const HomeMasterclassesSection = ({ fallbackImage }) => {
   return (
-    <section className="hp-section hp-section--taupe field-taupe" aria-labelledby="home-masterclasses">
+    <section className="hp-section hp-section--taupe hp-section--compact-bottom field-taupe" aria-labelledby="home-masterclasses">
       <div className="container">
         <div className="hp-masterclasses__grid">
           <div className="hp-masterclasses__intro" data-reveal>
@@ -43,25 +43,9 @@ export const HomeMasterclassesSection = ({ fallbackImage }) => {
               </p>
             </div>
 
-            <div className="hp-masterclasses__visual">
-              <img
-                src="https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80"
-                alt="Live culinary masterclass at the Grand Palace studio kitchen"
-                loading="lazy"
-                width="800"
-                height="190"
-                onError={(event) => {
-                  event.currentTarget.onerror = null;
-                  if (fallbackImage) event.currentTarget.src = fallbackImage;
-                }}
-              />
-              <div className="hp-masterclasses__visual-caption">
-                The Grand Palace &middot; Studio Kitchen
-              </div>
-            </div>
           </div>
 
-          <div data-reveal>
+          <div className="hp-masterclasses__rows" data-reveal>
             {MASTERCLASS_ROWS.map((row) => (
               <div className="ruled-row hp-ruled-row" key={row.title}>
                 <div className="d-flex align-items-start gap-3">
@@ -74,6 +58,23 @@ export const HomeMasterclassesSection = ({ fallbackImage }) => {
                 <span className="badge bg-light text-dark font-monospace">{row.badge}</span>
               </div>
             ))}
+
+            <div className="hp-masterclasses__visual">
+              <img
+                src="https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80"
+                alt="Live culinary masterclass at the Grand Palace studio kitchen"
+                loading="lazy"
+                width="800"
+                height="200"
+                onError={(event) => {
+                  event.currentTarget.onerror = null;
+                  if (fallbackImage) event.currentTarget.src = fallbackImage;
+                }}
+              />
+              <div className="hp-masterclasses__visual-caption">
+                The Grand Palace &middot; Studio Kitchen
+              </div>
+            </div>
           </div>
         </div>
       </div>

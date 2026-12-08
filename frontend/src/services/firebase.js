@@ -1,7 +1,7 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging';
 
-const firebaseConfig = {
+const getFirebaseConfig = () => ({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -9,20 +9,22 @@ const firebaseConfig = {
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
-};
+});
 
-const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+const getVapidKey = () => import.meta.env.VITE_FIREBASE_VAPID_KEY;
 
 /**
  * Returns true when the required Firebase client configuration values are present.
  */
-export const isFirebaseConfigured = () =>
-  Boolean(
+export const isFirebaseConfigured = () => {
+  const firebaseConfig = getFirebaseConfig();
+  return Boolean(
     firebaseConfig.apiKey &&
       firebaseConfig.projectId &&
       firebaseConfig.messagingSenderId &&
       firebaseConfig.appId
   );
+};
 
 /**
  * Returns the singleton Firebase App instance, or null if configuration is missing.
@@ -32,7 +34,7 @@ export const getFirebaseApp = () => {
     return null;
   }
 
-  return getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  return getApps().length > 0 ? getApp() : initializeApp(getFirebaseConfig());
 };
 
 /**
@@ -90,6 +92,7 @@ export const requestFcmToken = async () => {
     return { token: null, permission: 'unsupported', error: 'Notifications are not supported in this browser.' };
   }
 
+  const vapidKey = getVapidKey();
   if (!vapidKey) {
     return { token: null, permission: Notification.permission, error: 'Missing VITE_FIREBASE_VAPID_KEY.' };
   }

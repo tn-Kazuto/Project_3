@@ -100,6 +100,8 @@
 
 .hp-section--taupe { background: var(--dp-color-ground-2); }
 .hp-section--dark { background: var(--dp-color-field); color: var(--dp-color-on-field); }
+.hp-section--compact-bottom { padding-bottom: clamp(1.5rem, 3vw, 2.5rem); }
+.hp-section--compact-top { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
 
 .hp-section__head {
   display: flex;
@@ -357,15 +359,27 @@
   line-height: 1.6;
 }
 
+.hp-masterclasses__rows {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .hp-masterclasses__visual {
-  margin-top: 1.6rem;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 170px;
+  margin-top: clamp(1rem, 2vw, 1.4rem);
+  overflow: hidden;
   border: 1px solid var(--dp-color-rule);
 }
 
 .hp-masterclasses__visual img {
   display: block;
   width: 100%;
-  height: 190px;
+  flex: 1 1 0;
+  min-height: 150px;
   object-fit: cover;
 }
 
