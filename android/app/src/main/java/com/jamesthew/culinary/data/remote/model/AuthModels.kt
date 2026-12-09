@@ -13,6 +13,7 @@ data class RegisterRequest(
     @SerializedName("email") val email: String,
     @SerializedName("phone") val phone: String? = null,
     @SerializedName("password") val password: String,
+    @SerializedName("confirmPassword") val confirmPassword: String,
     @SerializedName("planType") val planType: String, // MONTHLY or YEARLY
     @SerializedName("cardHolderName") val cardHolderName: String,
     @SerializedName("cardNumber") val cardNumber: String,

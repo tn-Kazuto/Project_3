@@ -37,6 +37,8 @@ fun RegisterScreen(
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var localError by remember { mutableStateOf<String?>(null) }
     var planType by remember { mutableStateOf("YEARLY") }
     var cardHolderName by remember { mutableStateOf("") }
     var cardNumber by remember { mutableStateOf("") }
@@ -71,7 +73,8 @@ fun RegisterScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (uiState.error != null) {
+            val displayError = localError ?: uiState.error
+            if (!displayError.isNullOrBlank()) {
                 Surface(
                     color = LuxuryErrorBg,
                     shape = RoundedCornerShape(6.dp),
@@ -79,7 +82,7 @@ fun RegisterScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = uiState.error.orEmpty(),
+                        text = displayError,
                         color = LuxuryError,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(12.dp)
@@ -122,8 +125,18 @@ fun RegisterScreen(
                     )
                     OutlinedTextField(
                         value = password,
-                        onValueChange = { password = it },
+                        onValueChange = { password = it; localError = null },
                         label = { Text("Password (min 6 chars) *") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = registerFieldColors()
+                    )
+                    OutlinedTextField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it; localError = null },
+                        label = { Text("Confirm Password *") },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
@@ -229,6 +242,25 @@ fun RegisterScreen(
                 containerColor = LuxuryCharcoal,
                 contentColor = LuxuryTextOnDark,
                 onClick = {
+                    when {
+                        username.isBlank() || fullName.isBlank() || email.isBlank() -> {
+                            localError = "Please fill in username, full name, and email."
+                            return@LuxuryButton
+                        }
+                        password.length < 6 -> {
+                            localError = "Password must be at least 6 characters."
+                            return@LuxuryButton
+                        }
+                        password != confirmPassword -> {
+                            localError = "Password and confirmation password do not match."
+                            return@LuxuryButton
+                        }
+                        cardHolderName.isBlank() || cardNumber.isBlank() || expiryDate.isBlank() || cvv.isBlank() -> {
+                            localError = "Please fill in all payment details."
+                            return@LuxuryButton
+                        }
+                    }
+                    localError = null
                     viewModel.register(
                         RegisterRequest(
                             username = username.trim(),
@@ -236,6 +268,7 @@ fun RegisterScreen(
                             email = email.trim(),
                             phone = phone.trim().ifBlank { null },
                             password = password,
+                            confirmPassword = confirmPassword,
                             planType = planType,
                             cardHolderName = cardHolderName.trim(),
                             cardNumber = cardNumber.trim(),
