@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -17,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -25,16 +27,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import com.jamesthew.culinary.core.i18n.AppLanguage
+import com.jamesthew.culinary.core.i18n.LocalAppStrings
 import com.jamesthew.culinary.core.theme.*
 import com.jamesthew.culinary.data.remote.model.*
 import com.jamesthew.culinary.presentation.common.LuxuryBadge
 import com.jamesthew.culinary.presentation.common.LuxuryButton
 import com.jamesthew.culinary.presentation.common.LuxuryCard
 import com.jamesthew.culinary.presentation.common.LuxuryTopBar
+import com.jamesthew.culinary.presentation.recipe.BlurredCoverImage
 
 @Composable
 fun HomeScreen(
@@ -52,6 +59,7 @@ fun HomeScreen(
     onOpenRenewVip: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val s = LocalAppStrings.current
     var selectedTip by remember { mutableStateOf<TipDto?>(null) }
     var contestToEnter by remember { mutableStateOf<ContestDto?>(null) }
     var contestToVote by remember { mutableStateOf<ContestDto?>(null) }
@@ -136,29 +144,29 @@ fun HomeScreen(
                 NavigationBarItem(
                     selected = uiState.selectedTab == 0,
                     onClick = { viewModel.selectTab(0) },
-                    icon = { Icon(Icons.Default.RestaurantMenu, contentDescription = "Recipes") },
-                    label = { Text("Recipes", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                    icon = { Icon(Icons.Default.RestaurantMenu, contentDescription = s.navRecipes) },
+                    label = { Text(s.navRecipes, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                     colors = luxuryNavItemColors()
                 )
                 NavigationBarItem(
                     selected = uiState.selectedTab == 1,
                     onClick = { viewModel.selectTab(1) },
-                    icon = { Icon(Icons.Default.Lightbulb, contentDescription = "Tips") },
-                    label = { Text("Tips", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                    icon = { Icon(Icons.Default.Lightbulb, contentDescription = s.navTips) },
+                    label = { Text(s.navTips, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                     colors = luxuryNavItemColors()
                 )
                 NavigationBarItem(
                     selected = uiState.selectedTab == 2,
                     onClick = { viewModel.selectTab(2) },
-                    icon = { Icon(Icons.Default.EmojiEvents, contentDescription = "Contests") },
-                    label = { Text("Contests", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                    icon = { Icon(Icons.Default.EmojiEvents, contentDescription = s.navContests) },
+                    label = { Text(s.navContests, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                     colors = luxuryNavItemColors()
                 )
                 NavigationBarItem(
                     selected = uiState.selectedTab == 3,
                     onClick = { viewModel.selectTab(3) },
-                    icon = { Icon(Icons.Default.Person, contentDescription = "Account") },
-                    label = { Text("Account", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                    icon = { Icon(Icons.Default.Person, contentDescription = s.navAccount) },
+                    label = { Text(s.navAccount, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                     colors = luxuryNavItemColors()
                 )
             }
@@ -196,10 +204,14 @@ fun HomeScreen(
                         viewModel.loadContests()
                         viewModel.loadAnnouncements()
                     },
-                    onEnterContest = { contestToEnter = it },
+                    onEnterContest = {
+                        viewModel.clearContestModalState()
+                        contestToEnter = it
+                    },
                     onVoteContest = { contest ->
+                        viewModel.clearContestModalState()
                         contestToVote = contest
-                        viewModel.loadCommunityEntries(contest.contestId)
+                        viewModel.loadCommunityEntries(contest.contestId, orderByVotes = true)
                     }
                 )
                 3 -> AccountTab(
@@ -212,7 +224,8 @@ fun HomeScreen(
                     onOpenRenewVip = onOpenRenewVip,
                     onOpenFeedback = onOpenFeedback,
                     onOpenFaq = onOpenFaq,
-                    onOpenAdminHub = onOpenAdminHub
+                    onOpenAdminHub = onOpenAdminHub,
+                    onSelectLanguage = viewModel::selectLanguage
                 )
             }
         }
@@ -222,7 +235,13 @@ fun HomeScreen(
         SubmitContestEntryDialog(
             contest = contest,
             isAuthenticated = uiState.userRole != null,
-            onDismiss = { contestToEnter = null },
+            userProfile = uiState.userProfile,
+            isSubmitting = uiState.isSubmittingEntry,
+            errorMessage = uiState.contestModalError,
+            onDismiss = {
+                viewModel.clearContestModalState()
+                contestToEnter = null
+            },
             onSubmit = { req ->
                 viewModel.submitContestEntry(contest.contestId, req) { contestToEnter = null }
             }
@@ -234,53 +253,30 @@ fun HomeScreen(
             contest = contest,
             entries = uiState.votingEntries,
             isLoading = uiState.isVotingLoading,
+            sortByVotes = uiState.votingSortByVotes,
             isAuthenticated = uiState.userRole != null,
-            onDismiss = { contestToVote = null },
+            feedbackMessage = uiState.votingFeedbackMessage,
+            feedbackIsError = uiState.votingFeedbackIsError,
+            onToggleSort = { orderByVotes ->
+                viewModel.loadCommunityEntries(contest.contestId, orderByVotes = orderByVotes)
+            },
+            onDismiss = {
+                viewModel.clearContestModalState()
+                contestToVote = null
+            },
+            onOpenSubmit = {
+                contestToVote = null
+                viewModel.clearContestModalState()
+                contestToEnter = contest
+            },
             onVote = { entryId, guestEmail -> viewModel.voteContestEntry(entryId, guestEmail) }
         )
     }
 
     selectedTip?.let { tip ->
-        AlertDialog(
-            onDismissRequest = { selectedTip = null },
-            containerColor = LuxuryCardWhite,
-            title = {
-                Column {
-                    LuxuryBadge(
-                        text = if (tip.isFree) "Free" else "VIP Members",
-                        isVip = !tip.isFree
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = tip.title,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = FontFamily.Serif,
-                            color = LuxuryInkPrimary
-                        )
-                    )
-                }
-            },
-            text = {
-                Column {
-                    Text(
-                        text = "By ${tip.authorName}",
-                        style = MaterialTheme.typography.labelMedium.copy(color = LuxuryGoldDark)
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = tip.content.ifBlank { "Exclusive culinary tip from Chef James Thew." },
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = LuxuryInkPrimary,
-                            lineHeight = 22.sp
-                        )
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { selectedTip = null }) {
-                    Text("Close", color = LuxuryCharcoal, fontWeight = FontWeight.Bold)
-                }
-            }
+        TipDetailDialog(
+            tip = tip,
+            onDismiss = { selectedTip = null }
         )
     }
 }
@@ -305,6 +301,7 @@ private fun RecipesTab(
     onOpenRecipeDetail: (Int) -> Unit,
     onStartCookingMode: (Int, String) -> Unit
 ) {
+    val s = LocalAppStrings.current
     Column(modifier = Modifier.fillMaxSize()) {
         // High-Contrast Charcoal Welcome Banner
         Surface(
@@ -322,10 +319,10 @@ private fun RecipesTab(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = when (uiState.userRole) {
+                        text = when (uiState.userRole?.uppercase()) {
                             "ADMIN" -> "Chef Executive James Thew"
-                            "USER" -> uiState.userProfile?.fullName?.ifBlank { "VIP Member" } ?: "VIP Member"
-                            else -> "Guest Explorer"
+                            "MEMBER", "USER" -> uiState.userProfile?.fullName?.ifBlank { s.vipMemberDefault } ?: s.vipMemberDefault
+                            else -> s.guestExplorer
                         },
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = FontFamily.Serif,
@@ -336,9 +333,9 @@ private fun RecipesTab(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = if (uiState.userRole != null) {
-                            "Full access to 5-star recipes & interactive Cooking Mode"
+                            s.welcomeAuthSubtitle
                         } else {
-                            "Sign in to unlock exclusive VIP culinary recipes"
+                            s.welcomeGuestSubtitle
                         },
                         style = MaterialTheme.typography.bodySmall.copy(color = LuxuryTextMutedOnDark)
                     )
@@ -354,7 +351,7 @@ private fun RecipesTab(
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text("Sign In", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(s.signIn, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             }
@@ -368,7 +365,7 @@ private fun RecipesTab(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             placeholder = {
-                Text("Search recipes (e.g., Wagyu, Risotto, Scallops...)", color = LuxuryTextMuted, fontSize = 14.sp)
+                Text(s.searchPlaceholder, color = LuxuryTextMuted, fontSize = 14.sp)
             },
             leadingIcon = {
                 Icon(Icons.Default.Search, contentDescription = "Search", tint = LuxuryGoldDark)
@@ -392,42 +389,38 @@ private fun RecipesTab(
             )
         )
 
-        // Access Tier Filter Row (when authenticated)
-        if (uiState.userRole != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf("ALL" to "All", "FREE" to "Free", "VIP" to "VIP Members").forEach { (key, label) ->
-                    val selected = uiState.accessTierFilter == key
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onSelectAccessTier(key) },
-                        label = {
-                            Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) LuxuryTextOnDark else LuxuryInkPrimary
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = LuxuryCharcoal,
-                            containerColor = LuxuryCardWhite
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = LuxuryBorderLight,
-                            selectedBorderColor = LuxuryCharcoal
+        // Access Tier Filter Row (guests see VIP recipes as locked previews)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("ALL" to s.filterAll, "FREE" to s.filterFree, "VIP" to s.filterVip).forEach { (key, label) ->
+                val selected = uiState.accessTierFilter == key
+                FilterChip(
+                    selected = selected,
+                    onClick = { onSelectAccessTier(key) },
+                    label = {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) LuxuryTextOnDark else LuxuryInkPrimary
                         )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = LuxuryCharcoal,
+                        containerColor = LuxuryCardWhite
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = LuxuryBorderLight,
+                        selectedBorderColor = LuxuryCharcoal
                     )
-                }
+                )
             }
-        } else {
-            Spacer(modifier = Modifier.height(8.dp))
         }
 
         // Category Filter Row
@@ -439,7 +432,7 @@ private fun RecipesTab(
             ) {
                 item {
                     CategoryPill(
-                        label = "All Categories",
+                        label = s.allCategories,
                         selected = uiState.selectedCategoryId == null,
                         onClick = { onSelectCategory(null) }
                     )
@@ -466,18 +459,18 @@ private fun RecipesTab(
             uiState.error != null && uiState.recipes.isEmpty() -> {
                 EmptyOrErrorState(
                     icon = Icons.Default.CloudOff,
-                    title = "Unable to load recipes",
+                    title = s.unableLoadRecipes,
                     subtitle = uiState.error,
-                    actionLabel = "Retry",
+                    actionLabel = s.retry,
                     onAction = onRetry
                 )
             }
             uiState.recipes.isEmpty() -> {
                 EmptyOrErrorState(
                     icon = Icons.Default.RestaurantMenu,
-                    title = "No matching recipes found",
-                    subtitle = "Try another keyword or choose a different category.",
-                    actionLabel = "Show All",
+                    title = s.noRecipesTitle,
+                    subtitle = s.noRecipesSubtitle,
+                    actionLabel = s.showAll,
                     onAction = {
                         onSearchChange("")
                         onSelectAccessTier("ALL")
@@ -533,17 +526,18 @@ private fun RecipeCard(
     onOpenDetail: () -> Unit,
     onStartCooking: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     LuxuryCard(onClick = onOpenDetail) {
         Column {
             val cover = recipe.coverImageUrl
             if (!cover.isNullOrBlank()) {
-                AsyncImage(
-                    model = cover,
+                BlurredCoverImage(
+                    imageUrl = cover,
                     contentDescription = recipe.title,
+                    isLocked = recipe.isLocked,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(190.dp),
-                    contentScale = ContentScale.Crop
+                        .height(190.dp)
                 )
             }
 
@@ -561,10 +555,31 @@ private fun RecipeCard(
                             letterSpacing = 1.sp
                         )
                     )
-                    LuxuryBadge(
-                        text = if (recipe.isFree) "Free" else "VIP Members",
-                        isVip = !recipe.isFree
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (recipe.hasVideoContent) {
+                            Icon(
+                                imageVector = Icons.Default.PlayCircleOutline,
+                                contentDescription = "Includes video",
+                                tint = LuxuryGoldDark,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        if (recipe.isLocked) {
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = "Members only",
+                                tint = LuxuryGoldDark,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        LuxuryBadge(
+                            text = if (recipe.isFree) s.freeLabel else s.vipMembersLabel,
+                            isVip = !recipe.isFree
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -603,7 +618,7 @@ private fun RecipeCard(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = LuxuryCharcoal)
                     ) {
                         Text(
-                            text = "Details",
+                            text = s.details,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = LuxuryCharcoal
@@ -629,7 +644,7 @@ private fun RecipeCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Cook Now",
+                            text = s.cookNow,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = LuxuryTextOnDark
@@ -648,6 +663,7 @@ private fun TipsTab(
     onRefresh: () -> Unit,
     onSelectTip: (TipDto) -> Unit
 ) {
+    val s = LocalAppStrings.current
     when {
         isLoading && tips.isEmpty() -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -657,9 +673,9 @@ private fun TipsTab(
         tips.isEmpty() -> {
             EmptyOrErrorState(
                 icon = Icons.Default.Lightbulb,
-                title = "No culinary tips yet",
-                subtitle = "Tap refresh to load kitchen secrets from Chef James Thew.",
-                actionLabel = "Refresh",
+                title = s.noTipsTitle,
+                subtitle = s.noTipsSubtitle,
+                actionLabel = s.refresh,
                 onAction = onRefresh
             )
         }
@@ -671,8 +687,8 @@ private fun TipsTab(
             ) {
                 item {
                     SectionHeading(
-                        eyebrow = "CHEF'S SECRETS",
-                        title = "Culinary Tips & Techniques"
+                        eyebrow = s.tipsEyebrow,
+                        title = s.tipsTitle
                     )
                 }
                 items(tips, key = { it.tipId }) { tip ->
@@ -731,6 +747,7 @@ private fun ContestsTab(
     onEnterContest: (ContestDto) -> Unit,
     onVoteContest: (ContestDto) -> Unit
 ) {
+    val s = LocalAppStrings.current
     if (isLoading && contests.isEmpty() && announcements.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = LuxuryGoldDark)
@@ -741,9 +758,9 @@ private fun ContestsTab(
     if (contests.isEmpty() && announcements.isEmpty()) {
         EmptyOrErrorState(
             icon = Icons.Default.EmojiEvents,
-            title = "No contests or announcements",
-            subtitle = "Tap refresh to check the latest culinary competitions.",
-            actionLabel = "Refresh",
+            title = s.noContestsEmptyTitle,
+            subtitle = s.noContestsEmptySubtitle,
+            actionLabel = s.refresh,
             onAction = onRefresh
         )
         return
@@ -773,14 +790,14 @@ private fun ContestsTab(
         }
         item {
             SectionHeading(
-                eyebrow = "CULINARY COMPETITIONS",
-                title = "Active Contests"
+                eyebrow = s.contestsEyebrow,
+                title = s.contestsTitle
             )
         }
         if (contests.isEmpty()) {
             item {
                 Text(
-                    text = "There are no active contests right now.",
+                    text = s.noContestsYet,
                     style = MaterialTheme.typography.bodyMedium.copy(color = LuxuryInkSecondary)
                 )
             }
@@ -798,7 +815,7 @@ private fun ContestsTab(
                                 isVip = true
                             )
                             Text(
-                                text = if (contest.isActive) "Active" else "Closed",
+                                text = if (contest.isActive) s.activeLabel else s.closedLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = if (contest.isActive) LuxurySuccess else LuxuryTextMuted,
                                     fontWeight = FontWeight.Bold
@@ -823,7 +840,7 @@ private fun ContestsTab(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Entries: ${contest.entryCount}",
+                            text = "${s.entriesLabel}: ${contest.entryCount}",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 color = LuxuryGoldDark,
                                 fontWeight = FontWeight.SemiBold
@@ -844,7 +861,7 @@ private fun ContestsTab(
                                         contentColor = LuxuryTextOnDark
                                     )
                                 ) {
-                                    Text("Enter Contest", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(s.enterContest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             OutlinedButton(
@@ -854,7 +871,7 @@ private fun ContestsTab(
                                 border = BorderStroke(1.dp, LuxuryGoldDark),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = LuxuryCharcoal)
                             ) {
-                                Text("Vote Entries", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(s.voteEntries, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -865,14 +882,14 @@ private fun ContestsTab(
         item {
             Spacer(modifier = Modifier.height(6.dp))
             SectionHeading(
-                eyebrow = "HALL OF FAME",
-                title = "Winner Announcements"
+                eyebrow = s.hallOfFameEyebrow,
+                title = s.winnerAnnouncementsTitle
             )
         }
         if (announcements.isEmpty()) {
             item {
                 Text(
-                    text = "No winner announcements published yet.",
+                    text = s.noAnnouncementsYet,
                     style = MaterialTheme.typography.bodyMedium.copy(color = LuxuryInkSecondary)
                 )
             }
@@ -927,8 +944,23 @@ private fun AccountTab(
     onOpenRenewVip: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenFaq: () -> Unit,
-    onOpenAdminHub: () -> Unit
+    onOpenAdminHub: () -> Unit,
+    onSelectLanguage: (String) -> Unit
 ) {
+    val s = LocalAppStrings.current
+    var showLanguageDialog by remember { mutableStateOf(false) }
+
+    if (showLanguageDialog) {
+        LanguagePickerDialog(
+            selectedLanguageCode = uiState.languageCode,
+            onSelectLanguage = { code ->
+                onSelectLanguage(code)
+                showLanguageDialog = false
+            },
+            onDismiss = { showLanguageDialog = false }
+        )
+    }
+
     if (uiState.userRole == null) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -944,7 +976,7 @@ private fun AccountTab(
                     ) {
                         Icon(Icons.Default.Person, contentDescription = null, tint = LuxuryGoldDark, modifier = Modifier.size(44.dp))
                         Text(
-                            text = "Join James Thew VIP Circle",
+                            text = s.joinVipTitle,
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = FontFamily.Serif,
                                 color = LuxuryInkPrimary,
@@ -952,12 +984,12 @@ private fun AccountTab(
                             )
                         )
                         Text(
-                            text = "Sign in or register to unlock VIP recipes, publish in your Culinary Studio, and receive instant Chef alerts.",
+                            text = s.joinVipSubtitle,
                             style = MaterialTheme.typography.bodyMedium.copy(color = LuxuryInkSecondary)
                         )
-                        LuxuryButton(text = "Sign In", onClick = onNavigateToLogin)
+                        LuxuryButton(text = s.signIn, onClick = onNavigateToLogin)
                         LuxuryButton(
-                            text = "Register VIP Membership",
+                            text = s.registerVipBtn,
                             containerColor = LuxuryGold,
                             contentColor = LuxuryCharcoal,
                             onClick = onNavigateToRegister
@@ -972,13 +1004,23 @@ private fun AccountTab(
                         modifier = Modifier.weight(1f),
                         border = BorderStroke(1.dp, LuxuryCharcoal),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = LuxuryCharcoal)
-                    ) { Text("FAQs", fontWeight = FontWeight.Bold) }
+                    ) { Text(s.faqsTitle, fontWeight = FontWeight.Bold) }
                     OutlinedButton(
                         onClick = onOpenFeedback,
                         modifier = Modifier.weight(1f),
                         border = BorderStroke(1.dp, LuxuryCharcoal),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = LuxuryCharcoal)
-                    ) { Text("Send Feedback", fontWeight = FontWeight.Bold) }
+                    ) { Text(s.feedbackTitle, fontWeight = FontWeight.Bold) }
+                }
+            }
+            item {
+                LuxuryCard {
+                    AccountToolRow(
+                        icon = Icons.Default.Language,
+                        title = s.languageTitle,
+                        subtitle = s.currentLanguageName,
+                        onClick = { showLanguageDialog = true }
+                    )
                 }
             }
         }
@@ -1038,7 +1080,7 @@ private fun AccountTab(
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = profile?.fullName?.ifBlank { "VIP Member" } ?: "VIP Member",
+                        text = profile?.fullName?.ifBlank { s.vipMemberDefault } ?: s.vipMemberDefault,
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = FontFamily.Serif,
                             color = LuxuryTextOnDark,
@@ -1062,7 +1104,7 @@ private fun AccountTab(
                                 contentColor = LuxuryCharcoal
                             )
                         ) {
-                            Text("My Studio", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(s.myStudioBtn, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                         OutlinedButton(
                             onClick = onLogout,
@@ -1076,7 +1118,7 @@ private fun AccountTab(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Sign Out", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(s.signOut, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
@@ -1088,7 +1130,7 @@ private fun AccountTab(
             LuxuryCard {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     Text(
-                        text = "MEMBER & PLATFORM TOOLS",
+                        text = s.memberToolsHeading,
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = LuxuryGoldDark,
                             letterSpacing = 1.2.sp,
@@ -1098,42 +1140,222 @@ private fun AccountTab(
                     )
                     AccountToolRow(
                         icon = Icons.Default.ManageAccounts,
-                        title = "Account & Password",
-                        subtitle = "Edit profile & change password",
+                        title = s.accountAndPasswordTitle,
+                        subtitle = s.accountAndPasswordSubtitle,
                         onClick = onOpenAccountAndPassword
                     )
                     HorizontalDivider(color = LuxuryBorderLight, modifier = Modifier.padding(horizontal = 16.dp))
                     AccountToolRow(
                         icon = Icons.Default.WorkspacePremium,
-                        title = "Renew VIP",
-                        subtitle = "Extend your VIP membership",
+                        title = s.renewVipTitle,
+                        subtitle = s.renewVipSubtitle,
                         accentColor = LuxuryGoldDark,
                         onClick = onOpenRenewVip
                     )
                     HorizontalDivider(color = LuxuryBorderLight, modifier = Modifier.padding(horizontal = 16.dp))
                     AccountToolRow(
-                        icon = Icons.Default.HelpOutline,
-                        title = "FAQs",
-                        subtitle = "Frequently asked questions",
+                        icon = Icons.AutoMirrored.Filled.HelpOutline,
+                        title = s.faqsTitle,
+                        subtitle = s.faqsSubtitle,
                         onClick = onOpenFaq
                     )
                     HorizontalDivider(color = LuxuryBorderLight, modifier = Modifier.padding(horizontal = 16.dp))
                     AccountToolRow(
                         icon = Icons.Default.RateReview,
-                        title = "Feedback",
-                        subtitle = "Send feedback to Chef James Thew",
+                        title = s.feedbackTitle,
+                        subtitle = s.feedbackSubtitle,
                         onClick = onOpenFeedback
+                    )
+                    HorizontalDivider(color = LuxuryBorderLight, modifier = Modifier.padding(horizontal = 16.dp))
+                    AccountToolRow(
+                        icon = Icons.Default.Language,
+                        title = s.languageTitle,
+                        subtitle = s.currentLanguageName,
+                        onClick = { showLanguageDialog = true }
                     )
                     if (uiState.userRole.equals("ADMIN", ignoreCase = true)) {
                         HorizontalDivider(color = LuxuryBorderLight, modifier = Modifier.padding(horizontal = 16.dp))
                         AccountToolRow(
                             icon = Icons.Default.AdminPanelSettings,
-                            title = "Admin Hub",
-                            subtitle = "Manage platform & contests",
+                            title = s.adminHubTitle,
+                            subtitle = s.adminHubSubtitle,
                             accentColor = LuxuryCharcoal,
                             isBadgeStyle = true,
                             onClick = onOpenAdminHub
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguagePickerDialog(
+    selectedLanguageCode: String,
+    onSelectLanguage: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val s = LocalAppStrings.current
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.90f),
+            shape = RoundedCornerShape(14.dp),
+            color = LuxuryAlabaster,
+            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.75f)),
+            shadowElevation = 12.dp
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Charcoal + Gold Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(LuxuryCharcoal)
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = LuxuryGold.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.5f)),
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Language,
+                                contentDescription = null,
+                                tint = LuxuryGoldLight,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = s.languageHeading,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = LuxuryGoldLight,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp,
+                                fontSize = 10.sp
+                            )
+                        )
+                        Text(
+                            text = s.chooseLanguageTitle,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = FontFamily.Serif,
+                                color = LuxuryTextOnDark,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = s.close, tint = LuxuryTextOnDark)
+                    }
+                }
+
+                HorizontalDivider(color = LuxuryGold, thickness = 1.dp)
+
+                // Language Options
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AppLanguage.entries.forEach { lang ->
+                        val isSelected = selectedLanguageCode == lang.code
+                        Surface(
+                            onClick = { onSelectLanguage(lang.code) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) LuxuryCharcoal else LuxuryCardWhite,
+                            border = BorderStroke(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) LuxuryGold else LuxuryBorderLight
+                            ),
+                            shadowElevation = if (isSelected) 3.dp else 1.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = if (isSelected) LuxuryGold else LuxuryGoldSoftBg,
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = lang.code.uppercase(),
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                color = if (isSelected) LuxuryCharcoal else LuxuryGoldDark,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 0.8.sp
+                                            )
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = lang.label,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = FontFamily.Serif,
+                                            color = if (isSelected) LuxuryGoldLight else LuxuryInkPrimary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    )
+                                    Text(
+                                        text = lang.subtitle,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = if (isSelected) LuxuryTextMutedOnDark else LuxuryInkSecondary,
+                                            fontSize = 12.sp
+                                        )
+                                    )
+                                }
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = LuxuryGoldLight,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.RadioButtonUnchecked,
+                                        contentDescription = null,
+                                        tint = LuxuryBorderLight,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = LuxuryBorderLight)
+
+                // Footer
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(LuxuryCardWhite)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LuxuryCharcoal,
+                            contentColor = LuxuryTextOnDark
+                        )
+                    ) {
+                        Text(s.close, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }

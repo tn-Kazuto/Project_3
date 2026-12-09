@@ -1,8 +1,10 @@
 package com.jamesthew.culinary.data.repository
 
+import com.google.gson.JsonParser
 import com.jamesthew.culinary.core.network.NetworkResult
 import com.jamesthew.culinary.data.remote.api.RecipeApiService
 import com.jamesthew.culinary.data.remote.model.*
+import retrofit2.Response
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -171,7 +173,7 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.success) {
                 NetworkResult.Success(true)
             } else {
-                NetworkResult.Error(body?.message ?: "Unable to submit contest entry.")
+                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to submit contest entry."))
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
@@ -199,7 +201,7 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.success) {
                 NetworkResult.Success(body.data?.newVoteCount ?: 0)
             } else {
-                NetworkResult.Error(body?.message ?: "Unable to record your vote.")
+                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to record your vote."))
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
@@ -241,7 +243,7 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.success && body.data != null) {
                 NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(body?.message ?: "Unable to submit feedback.")
+                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to submit feedback."))
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
@@ -299,10 +301,25 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.data != null) {
                 NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(body?.message ?: "Unable to load profile.")
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to load profile."),
+                    statusCode = response.code()
+                )
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    private fun extractErrorMessage(response: Response<*>, bodyMessage: String?, fallback: String): String {
+        if (!bodyMessage.isNullOrBlank()) return bodyMessage
+        return try {
+            val raw = response.errorBody()?.string()?.takeIf { it.isNotBlank() } ?: return fallback
+            val json = JsonParser.parseString(raw).asJsonObject
+            json.get("message")?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
+                ?: fallback
+        } catch (_: Exception) {
+            fallback
         }
     }
 }

@@ -2,6 +2,8 @@ package com.jamesthew.culinary.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jamesthew.culinary.core.datastore.TokenManager
+import com.jamesthew.culinary.core.i18n.stringsForLanguage
 import com.jamesthew.culinary.core.network.NetworkResult
 import com.jamesthew.culinary.data.remote.model.*
 import com.jamesthew.culinary.data.repository.AuthRepository
@@ -29,23 +31,49 @@ data class HomeUiState(
     val searchQuery: String = "",
     val votingEntries: List<ContestEntryDto> = emptyList(),
     val isVotingLoading: Boolean = false,
+    val votingSortByVotes: Boolean = true,
+    val votingFeedbackMessage: String? = null,
+    val votingFeedbackIsError: Boolean = false,
+    val isSubmittingEntry: Boolean = false,
+    val contestModalError: String? = null,
     val actionMessage: String? = null,
     val error: String? = null,
-    val userRole: String? = null
+    val userRole: String? = null,
+    val languageCode: String = TokenManager.LANG_EN
 )
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val recipeRepository: RecipeRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val tokenManager: TokenManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
+        observeLanguage()
         observeUserRole()
         loadInitialData()
+    }
+
+    private fun observeLanguage() {
+        viewModelScope.launch {
+            tokenManager.languageFlow.collect { code ->
+                _uiState.value = _uiState.value.copy(languageCode = code)
+            }
+        }
+    }
+
+    fun selectLanguage(languageCode: String) {
+        viewModelScope.launch {
+            tokenManager.saveLanguage(languageCode)
+            _uiState.value = _uiState.value.copy(
+                languageCode = languageCode,
+                actionMessage = stringsForLanguage(languageCode).languageChangedMessage
+            )
+        }
     }
 
     private fun observeUserRole() {
@@ -132,8 +160,8 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             val state = _uiState.value
+            // Guests also receive members-only recipes as locked previews (same as the web catalog).
             val isFreeOnly = when {
-                state.userRole == null -> true
                 state.accessTierFilter == "FREE" -> true
                 state.accessTierFilter == "VIP" -> false
                 else -> null
@@ -182,11 +210,22 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun clearContestModalState() {
+        _uiState.value = _uiState.value.copy(
+            contestModalError = null,
+            votingFeedbackMessage = null,
+            votingFeedbackIsError = false
+        )
+    }
+
     fun submitContestEntry(contestId: Int, request: SubmitContestEntryRequest, onSuccess: () -> Unit) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSubmittingEntry = true, contestModalError = null)
             when (val res = recipeRepository.submitContestEntry(contestId, request)) {
                 is NetworkResult.Success -> {
                     _uiState.value = _uiState.value.copy(
+                        isSubmittingEntry = false,
+                        contestModalError = null,
                         actionMessage = "Your contest entry has been submitted!",
                         contests = _uiState.value.contests.map {
                             if (it.contestId == contestId) it.copy(entryCount = it.entryCount + 1) else it
@@ -195,22 +234,37 @@ class HomeViewModel @Inject constructor(
                     onSuccess()
                 }
                 is NetworkResult.Error -> {
-                    _uiState.value = _uiState.value.copy(actionMessage = res.message)
+                    _uiState.value = _uiState.value.copy(
+                        isSubmittingEntry = false,
+                        contestModalError = res.message
+                    )
                 }
-                else -> {}
+                else -> {
+                    _uiState.value = _uiState.value.copy(isSubmittingEntry = false)
+                }
             }
         }
     }
 
-    fun loadCommunityEntries(contestId: Int) {
+    fun loadCommunityEntries(contestId: Int, orderByVotes: Boolean = true) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isVotingLoading = true, votingEntries = emptyList())
-            when (val res = recipeRepository.getCommunityEntries(contestId, orderByVotes = true)) {
+            _uiState.value = _uiState.value.copy(
+                isVotingLoading = true,
+                votingSortByVotes = orderByVotes,
+                votingEntries = emptyList(),
+                votingFeedbackMessage = null,
+                votingFeedbackIsError = false
+            )
+            when (val res = recipeRepository.getCommunityEntries(contestId, orderByVotes = orderByVotes)) {
                 is NetworkResult.Success -> {
                     _uiState.value = _uiState.value.copy(isVotingLoading = false, votingEntries = res.data)
                 }
                 is NetworkResult.Error -> {
-                    _uiState.value = _uiState.value.copy(isVotingLoading = false, actionMessage = res.message)
+                    _uiState.value = _uiState.value.copy(
+                        isVotingLoading = false,
+                        votingFeedbackMessage = res.message,
+                        votingFeedbackIsError = true
+                    )
                 }
                 else -> {}
             }
@@ -223,13 +277,18 @@ class HomeViewModel @Inject constructor(
                 is NetworkResult.Success -> {
                     _uiState.value = _uiState.value.copy(
                         actionMessage = "Vote recorded!",
+                        votingFeedbackMessage = "Your vote has been recorded!",
+                        votingFeedbackIsError = false,
                         votingEntries = _uiState.value.votingEntries.map {
                             if (it.entryId == entryId) it.copy(voteCount = res.data, hasUserVoted = true) else it
                         }
                     )
                 }
                 is NetworkResult.Error -> {
-                    _uiState.value = _uiState.value.copy(actionMessage = res.message)
+                    _uiState.value = _uiState.value.copy(
+                        votingFeedbackMessage = res.message,
+                        votingFeedbackIsError = true
+                    )
                 }
                 else -> {}
             }
@@ -254,6 +313,20 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = recipeRepository.getUserProfile()) {
                 is NetworkResult.Success -> _uiState.value = _uiState.value.copy(userProfile = result.data)
+                is NetworkResult.Error -> {
+                    if (result.statusCode == 401) {
+                        // Expired JWT: clear stale session so user isn't stuck in a broken VIP state
+                        authRepository.logout()
+                        _uiState.value = _uiState.value.copy(
+                            userRole = null,
+                            userProfile = null,
+                            notifications = emptyList(),
+                            unreadCount = 0
+                        )
+                        loadRecipes()
+                        loadTips()
+                    }
+                }
                 else -> {}
             }
         }

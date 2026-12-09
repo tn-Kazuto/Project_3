@@ -1,32 +1,29 @@
 package com.jamesthew.culinary.presentation.recipe
 
 import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.jamesthew.culinary.core.i18n.LocalAppStrings
 import com.jamesthew.culinary.core.theme.*
 import com.jamesthew.culinary.presentation.common.LuxuryBadge
 import com.jamesthew.culinary.presentation.common.LuxuryCard
 import com.jamesthew.culinary.presentation.common.LuxuryTopBar
+import com.jamesthew.culinary.presentation.recipe.video.RecipeVideoSection
 
 @Composable
 fun RecipeDetailScreen(
@@ -37,6 +34,7 @@ fun RecipeDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val s = LocalAppStrings.current
 
     var guestName by remember { mutableStateOf("") }
     var guestEmail by remember { mutableStateOf("") }
@@ -49,7 +47,7 @@ fun RecipeDetailScreen(
     Scaffold(
         topBar = {
             LuxuryTopBar(
-                title = "Recipe Details",
+                title = s.recipeDetailsTitle,
                 subtitle = "JAMES THEW ATELIER",
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -117,6 +115,21 @@ fun RecipeDetailScreen(
             }
             uiState.recipe != null -> {
                 val recipe = uiState.recipe!!
+                val ingredientPreview = remember(recipe.recipeId, recipe.ingredients, recipe.isLocked, recipe.isContentTruncated) {
+                    buildContentPreview(
+                        items = parseRecipeIngredients(recipe.ingredients),
+                        isLocked = recipe.isLocked,
+                        alreadyTruncatedByServer = recipe.isContentTruncated
+                    )
+                }
+                val stepPreview = remember(recipe.recipeId, recipe.cookingProcedure, recipe.isLocked, recipe.isContentTruncated) {
+                    buildContentPreview(
+                        items = parseRecipeSteps(recipe.cookingProcedure),
+                        isLocked = recipe.isLocked,
+                        alreadyTruncatedByServer = recipe.isContentTruncated
+                    )
+                }
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -124,13 +137,13 @@ fun RecipeDetailScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     if (!recipe.coverImageUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = recipe.coverImageUrl,
+                        BlurredCoverImage(
+                            imageUrl = recipe.coverImageUrl,
                             contentDescription = recipe.title,
+                            isLocked = recipe.isLocked,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(230.dp),
-                            contentScale = ContentScale.Crop
+                                .height(230.dp)
                         )
                     }
 
@@ -149,7 +162,7 @@ fun RecipeDetailScreen(
                                 color = LuxuryGoldDark
                             )
                             LuxuryBadge(
-                                text = if (recipe.isFree) "Free" else "VIP Members",
+                                text = if (recipe.isFree) s.freeLabel else s.vipMembersLabel,
                                 isVip = !recipe.isFree
                             )
                         }
@@ -182,36 +195,20 @@ fun RecipeDetailScreen(
                             Icon(Icons.Default.Restaurant, contentDescription = null, tint = LuxuryGoldLight, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Start Cooking Mode",
+                                text = s.startCookingMode,
                                 color = LuxuryTextOnDark,
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
-                        // Optional Video Stream button
-                        if (!recipe.videoUrl.isNullOrBlank()) {
-                            OutlinedButton(
-                                onClick = {
-                                    try {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(recipe.videoUrl)))
-                                    } catch (_: Exception) {}
-                                },
-                                modifier = Modifier.fillMaxWidth().height(46.dp),
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(1.dp, LuxuryGoldDark),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = LuxuryCharcoal)
-                            ) {
-                                Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = LuxuryGoldDark)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Watch Video Masterclass", fontWeight = FontWeight.Bold)
-                            }
-                        }
+                        // Inline Video Masterclass
+                        RecipeVideoSection(recipe = recipe)
 
                         // Ingredients Card
                         LuxuryCard {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "I · INGREDIENTS",
+                                    text = s.ingredientsHeading,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LuxuryGoldDark
                                 )
@@ -219,11 +216,30 @@ fun RecipeDetailScreen(
                                     modifier = Modifier.padding(vertical = 10.dp),
                                     color = LuxuryBorderLight
                                 )
-                                Text(
-                                    text = recipe.ingredients.ifBlank { "Ingredients will be updated soon." },
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = LuxuryInkPrimary
-                                )
+                                if (ingredientPreview.visibleItems.isEmpty()) {
+                                    Text(
+                                        text = "Ingredients will be updated soon.",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = LuxuryInkPrimary
+                                    )
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        ingredientPreview.visibleItems.forEach { item ->
+                                            Text(
+                                                text = "• $item",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = LuxuryInkPrimary
+                                            )
+                                        }
+                                    }
+                                }
+                                if (recipe.isLocked) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    BlurredHiddenContent(
+                                        numbered = false,
+                                        placeholderLines = DEFAULT_BLURRED_INGREDIENTS
+                                    )
+                                }
                             }
                         }
 
@@ -231,7 +247,7 @@ fun RecipeDetailScreen(
                         LuxuryCard {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "II · COOKING PROCEDURE",
+                                    text = s.cookingProcedureHeading,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LuxuryGoldDark
                                 )
@@ -239,11 +255,31 @@ fun RecipeDetailScreen(
                                     modifier = Modifier.padding(vertical = 10.dp),
                                     color = LuxuryBorderLight
                                 )
-                                Text(
-                                    text = recipe.cookingProcedure.ifBlank { "Cooking procedure will be updated soon." },
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = LuxuryInkPrimary
-                                )
+                                if (stepPreview.visibleItems.isEmpty()) {
+                                    Text(
+                                        text = "Cooking procedure will be updated soon.",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = LuxuryInkPrimary
+                                    )
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        stepPreview.visibleItems.forEach { step ->
+                                            Text(
+                                                text = step,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = LuxuryInkPrimary
+                                            )
+                                        }
+                                    }
+                                }
+                                if (recipe.isLocked) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    BlurredHiddenContent(
+                                        numbered = true,
+                                        startIndex = stepPreview.visibleItems.size + 1,
+                                        placeholderLines = DEFAULT_BLURRED_STEPS
+                                    )
+                                }
                             }
                         }
 
@@ -254,7 +290,7 @@ fun RecipeDetailScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = "III · TASTING NOTES & REVIEWS (${uiState.feedbacks.size})",
+                                    text = "${s.reviewsHeading} (${uiState.feedbacks.size})",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LuxuryGoldDark
                                 )
@@ -307,7 +343,7 @@ fun RecipeDetailScreen(
                                     )
                                 ) {
                                     Text(
-                                        text = if (uiState.isSubmittingFeedback) "Posting..." else "Post Review",
+                                        text = if (uiState.isSubmittingFeedback) "..." else s.postReview,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }

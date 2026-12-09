@@ -23,13 +23,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jamesthew.culinary.core.i18n.LocalAppStrings
 import com.jamesthew.culinary.core.theme.*
+import com.jamesthew.culinary.presentation.recipe.video.RecipeVideoSection
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,6 +45,7 @@ fun CookingModeScreen(
 ) {
     val context = LocalContext.current
     val detailState by viewModel.uiState.collectAsState()
+    val s = LocalAppStrings.current
 
     LaunchedEffect(recipeId) {
         viewModel.loadRecipe(recipeId)
@@ -56,22 +60,38 @@ fun CookingModeScreen(
         }
     }
 
-    // Parse real recipe cooking procedure into individual steps
-    val steps = remember(detailState.recipe) {
-        val raw = detailState.recipe?.cookingProcedure.orEmpty()
-        val parsed = raw
-            .split(Regex("\\r?\\n+|(?=\\b\\d+\\.\\s)"))
-            .map { it.trim() }
-            .filter { it.length > 3 }
-        if (parsed.isNotEmpty()) parsed
+    val recipe = detailState.recipe
+    val isLocked = recipe?.isLocked == true
+
+    // Parse real recipe cooking procedure & ingredients with 30%/70% VIP preview split
+    val stepPreview = remember(recipe) {
+        val parsed = parseRecipeSteps(recipe?.cookingProcedure)
+        val effective = if (parsed.isNotEmpty()) parsed
         else listOf(
             "Prepare and measure all ingredients according to the recipe.",
             "Cook following Chef James Thew's temperature and timing sequence.",
             "Plate warm and serve immediately."
         )
+        buildContentPreview(
+            items = effective,
+            isLocked = isLocked,
+            alreadyTruncatedByServer = recipe?.isContentTruncated == true
+        )
     }
 
-    var currentStepIndex by remember(steps) { mutableStateOf(0) }
+    val ingredientPreview = remember(recipe) {
+        buildContentPreview(
+            items = parseRecipeIngredients(recipe?.ingredients),
+            isLocked = isLocked,
+            alreadyTruncatedByServer = recipe?.isContentTruncated == true
+        )
+    }
+
+    val visibleSteps = stepPreview.visibleItems
+    // When locked, append 1 extra navigable slot representing the remaining 70% hidden steps
+    val navigableCount = if (isLocked) visibleSteps.size + 1 else visibleSteps.size
+
+    var currentStepIndex by remember(visibleSteps, isLocked) { mutableStateOf(0) }
     var initialTimerSeconds by remember { mutableStateOf(300) }
     var remainingSeconds by remember { mutableStateOf(300) }
     var isTimerRunning by remember { mutableStateOf(false) }
@@ -91,7 +111,7 @@ fun CookingModeScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "COOKING MODE",
+                        text = s.cookingModeTitle,
                         style = MaterialTheme.typography.titleMedium.copy(
                             letterSpacing = 1.6.sp,
                             fontWeight = FontWeight.Bold,
@@ -119,8 +139,21 @@ fun CookingModeScreen(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!recipe?.coverImageUrl.isNullOrBlank()) {
+                    BlurredCoverImage(
+                        imageUrl = recipe?.coverImageUrl,
+                        contentDescription = recipe?.title ?: recipeTitle,
+                        isLocked = isLocked,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(148.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+
                 Text(
-                    text = detailState.recipe?.title ?: recipeTitle,
+                    text = recipe?.title ?: recipeTitle,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = FontFamily.Serif,
                         color = LuxuryInkPrimary
@@ -128,14 +161,21 @@ fun CookingModeScreen(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                val onLockedGate = isLocked && currentStepIndex >= visibleSteps.size
+                val badgeText = if (onLockedGate) {
+                    "STEPS ${visibleSteps.size + 1}–${stepPreview.estimatedTotalCount} OF ${stepPreview.estimatedTotalCount}"
+                } else {
+                    "STEP ${currentStepIndex + 1} OF ${stepPreview.estimatedTotalCount}"
+                }
 
                 Surface(
                     color = LuxuryCharcoal,
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
-                        text = "STEP ${currentStepIndex + 1} OF ${steps.size}",
+                        text = badgeText,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = LuxuryGoldLight
@@ -144,7 +184,7 @@ fun CookingModeScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 if (detailState.isLoading) {
                     CircularProgressIndicator(color = LuxuryGoldDark, modifier = Modifier.padding(24.dp))
@@ -156,15 +196,74 @@ fun CookingModeScreen(
                         shadowElevation = 2.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = steps[currentStepIndex.coerceIn(0, steps.lastIndex)],
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 18.sp,
-                                lineHeight = 29.sp,
-                                color = LuxuryInkPrimary
-                            ),
-                            modifier = Modifier.padding(22.dp)
-                        )
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            if (onLockedGate) {
+                                BlurredHiddenContent(
+                                    numbered = true,
+                                    startIndex = visibleSteps.size + 1,
+                                    placeholderLines = DEFAULT_BLURRED_STEPS
+                                )
+                            } else {
+                                Text(
+                                    text = visibleSteps[currentStepIndex.coerceIn(0, visibleSteps.lastIndex)],
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontSize = 18.sp,
+                                        lineHeight = 29.sp,
+                                        color = LuxuryInkPrimary
+                                    )
+                                )
+                                if (isLocked) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    HorizontalDivider(color = LuxuryBorderLight)
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    BlurredHiddenContent(
+                                        numbered = true,
+                                        startIndex = visibleSteps.size + 1,
+                                        placeholderLines = DEFAULT_BLURRED_STEPS
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (recipe != null) {
+                        if (ingredientPreview.visibleItems.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Surface(
+                                color = LuxuryCardWhite,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, LuxuryBorderLight),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Text(
+                                        text = s.ingredientsHeading,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = LuxuryGoldDark,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 1.sp
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    ingredientPreview.visibleItems.forEach { item ->
+                                        Text(
+                                            text = "• $item",
+                                            style = MaterialTheme.typography.bodyMedium.copy(color = LuxuryInkPrimary)
+                                        )
+                                    }
+                                    if (isLocked) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        BlurredHiddenContent(
+                                            numbered = false,
+                                            placeholderLines = DEFAULT_BLURRED_INGREDIENTS.take(2)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+                        RecipeVideoSection(recipe = recipe)
                     }
                 }
             }
@@ -183,7 +282,7 @@ fun CookingModeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "KITCHEN TIMER",
+                        text = s.kitchenTimerHeading,
                         style = MaterialTheme.typography.labelSmall.copy(
                             letterSpacing = 1.6.sp,
                             color = LuxuryGoldLight,
@@ -229,7 +328,7 @@ fun CookingModeScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isTimerRunning) "Pause" else "Start",
+                                text = if (isTimerRunning) s.timerPause else s.timerStart,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -301,12 +400,12 @@ fun CookingModeScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Previous")
+                    Text(s.stepPrevious)
                 }
 
                 Button(
                     onClick = {
-                        if (currentStepIndex < steps.size - 1) {
+                        if (currentStepIndex < navigableCount - 1) {
                             currentStepIndex += 1
                         } else {
                             onClose()
@@ -317,7 +416,7 @@ fun CookingModeScreen(
                         contentColor = LuxuryTextOnDark
                     )
                 ) {
-                    Text(if (currentStepIndex < steps.size - 1) "Next Step" else "Finish")
+                    Text(if (currentStepIndex < navigableCount - 1) s.stepNext else s.stepFinish)
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = LuxuryGoldLight)
                 }

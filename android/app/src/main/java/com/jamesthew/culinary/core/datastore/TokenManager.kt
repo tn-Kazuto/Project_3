@@ -22,6 +22,20 @@ class TokenManager @Inject constructor(
         private val KEY_ROLE = stringPreferencesKey("user_role")
         private val KEY_USERNAME = stringPreferencesKey("username")
         private val KEY_FCM_TOKEN = stringPreferencesKey("fcm_token")
+        private val KEY_LANGUAGE = stringPreferencesKey("app_language")
+        const val LANG_EN = "en"
+        const val LANG_VI = "vi"
+    }
+
+    val languageFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[KEY_LANGUAGE] ?: LANG_EN
+    }
+
+    suspend fun saveLanguage(languageCode: String) {
+        val normalized = if (languageCode == LANG_VI) LANG_VI else LANG_EN
+        context.dataStore.edit { prefs ->
+            prefs[KEY_LANGUAGE] = normalized
+        }
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { prefs ->

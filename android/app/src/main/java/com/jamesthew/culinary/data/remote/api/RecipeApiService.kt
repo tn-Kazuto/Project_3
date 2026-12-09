@@ -10,7 +10,8 @@ interface RecipeApiService {
     suspend fun getRecipes(
         @Query("search") search: String? = null,
         @Query("categoryId") categoryId: Int? = null,
-        @Query("isFreeOnly") isFreeOnly: Boolean? = null
+        @Query("isFreeOnly") isFreeOnly: Boolean? = null,
+        @Query("includePreviews") includePreviews: Boolean = true
     ): Response<ApiResponse<List<RecipeDto>>>
 
     @GET("recipes/{id}")
@@ -37,7 +38,10 @@ interface RecipeApiService {
 
     // Tips
     @GET("tips")
-    suspend fun getTips(@Query("search") search: String? = null): Response<ApiResponse<List<TipDto>>>
+    suspend fun getTips(
+        @Query("search") search: String? = null,
+        @Query("includePreviews") includePreviews: Boolean = true
+    ): Response<ApiResponse<List<TipDto>>>
 
     @GET("tips/my-tips")
     suspend fun getMyTips(): Response<ApiResponse<List<TipDto>>>
