@@ -83,11 +83,12 @@ namespace backend.Services
 
         public async Task<ApiResponse<AnnouncementDto>> CreateAsync(CreateAnnouncementRequest request)
         {
+            Contest? associatedContest = null;
             if (request.ContestId.HasValue)
             {
-                var contestExists = await _uow.Repository<Contest>()
-                    .AnyAsync(c => c.ContestId == request.ContestId.Value);
-                if (!contestExists)
+                associatedContest = await _uow.Repository<Contest>()
+                    .GetByIdAsync(request.ContestId.Value);
+                if (associatedContest == null)
                 {
                     return ApiResponse<AnnouncementDto>.Fail("Associated contest not found.");
                 }
@@ -95,12 +96,22 @@ namespace backend.Services
 
             if (request.WinnerEntryId.HasValue)
             {
-                var entryExists = await _uow.Repository<ContestEntry>()
-                    .AnyAsync(e => e.EntryId == request.WinnerEntryId.Value);
-                if (!entryExists)
+                var winnerEntry = await _uow.Repository<ContestEntry>()
+                    .GetByIdAsync(request.WinnerEntryId.Value);
+                if (winnerEntry == null)
                 {
                     return ApiResponse<AnnouncementDto>.Fail("Associated winner entry not found.");
                 }
+                if (associatedContest == null)
+                {
+                    associatedContest = await _uow.Repository<Contest>().GetByIdAsync(winnerEntry.ContestId);
+                }
+            }
+
+            if (associatedContest != null && associatedContest.IsActive)
+            {
+                associatedContest.IsActive = false;
+                _uow.Repository<Contest>().Update(associatedContest);
             }
 
             var announcement = new Announcement

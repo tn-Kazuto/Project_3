@@ -73,6 +73,15 @@ public sealed class AnnouncementApplicationService(ContestDbContext dbContext)
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
             : null;
         dbContext.Announcements.Add(announcement);
+        if (references.Contest is not null && references.Contest.IsActive)
+        {
+            var contestToClose = await dbContext.Contests.FirstOrDefaultAsync(
+                item => item.ContestId == references.Contest.ContestId, cancellationToken);
+            if (contestToClose is not null)
+            {
+                contestToClose.IsActive = false;
+            }
+        }
         if (references.Winner is not null && request.SendEmailNotification)
         {
             AddWinnerOutbox(references.Winner, references.Contest!, announcement);
@@ -113,6 +122,7 @@ public sealed class AnnouncementApplicationService(ContestDbContext dbContext)
 
         var contest = await dbContext.Contests.FirstAsync(item => item.ContestId == entry.ContestId, cancellationToken);
         entry.IsWinner = true;
+        contest.IsActive = false;
         var announcement = await dbContext.Announcements.FirstOrDefaultAsync(
             item => item.WinnerEntryId == entryId, cancellationToken);
         if (announcement is null)

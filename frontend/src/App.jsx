@@ -12,6 +12,7 @@ import { RecipesPage } from './pages/public/RecipesPage';
 import { RecipeDetailPage } from './pages/public/RecipeDetailPage';
 import { MyRecipesPage } from './pages/member/MyRecipesPage';
 import { ContestsPage } from './pages/public/ContestsPage';
+import { ContestDetailPage } from './pages/public/ContestDetailPage';
 import { AnnouncementsPage } from './pages/public/AnnouncementsPage';
 import { FeedbackPage } from './pages/public/FeedbackPage';
 import { FaqPage } from './pages/public/FaqPage';
@@ -54,7 +55,7 @@ export const App = () => {
 
             {/* Public Community routes (Phase 7) */}
             <Route path="contests" element={<ContestsPage />} />
-            <Route path="contests/:id" element={<ContestsPage />} />
+            <Route path="contests/:id" element={<ContestDetailPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="feedback" element={<FeedbackPage />} />
             <Route path="faqs" element={<FaqPage />} />

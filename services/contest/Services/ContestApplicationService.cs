@@ -33,7 +33,7 @@ public sealed class ContestApplicationService(
                 ContestType = contest.ContestType,
                 StartDate = contest.StartDate,
                 EndDate = contest.EndDate,
-                IsActive = contest.IsActive,
+                IsActive = contest.IsActive && !contest.Entries.Any(entry => entry.IsWinner),
                 CreatedBy = contest.CreatedBy,
                 CreatorName = contest.CreatorName,
                 EntryCount = contest.Entries.Count
@@ -86,7 +86,7 @@ public sealed class ContestApplicationService(
                 ContestType = contest.ContestType,
                 StartDate = contest.StartDate,
                 EndDate = contest.EndDate,
-                IsActive = contest.IsActive,
+                IsActive = contest.IsActive && !contest.Entries.Any(entry => entry.IsWinner),
                 CreatedBy = contest.CreatedBy,
                 CreatorName = contest.CreatorName,
                 EntryCount = contest.Entries.Count
@@ -114,7 +114,7 @@ public sealed class ContestApplicationService(
                 ContestType = item.ContestType,
                 StartDate = item.StartDate,
                 EndDate = item.EndDate,
-                IsActive = item.IsActive,
+                IsActive = item.IsActive && !item.Entries.Any(entry => entry.IsWinner),
                 CreatedBy = item.CreatedBy,
                 CreatorName = item.CreatorName,
                 EntryCount = item.Entries.Count
@@ -196,6 +196,13 @@ public sealed class ContestApplicationService(
         if (validationError is not null)
         {
             return ApiResponse<ContestEntryDto>.Fail(validationError);
+        }
+
+        bool hasWinner = await dbContext.Entries.AsNoTracking()
+            .AnyAsync(item => item.ContestId == contestId && item.IsWinner, cancellationToken);
+        if (hasWinner)
+        {
+            return ApiResponse<ContestEntryDto>.Fail("This contest has concluded with a declared winner and is no longer accepting submissions.");
         }
 
         var entry = CreateEntry(contestId, request, contest, userId, submitterName, submitterEmail);
@@ -304,7 +311,7 @@ public sealed class ContestApplicationService(
     {
         var entrySnapshot = await dbContext.Entries.AsNoTracking()
             .Where(item => item.EntryId == entryId)
-            .Select(item => new { item.Contest.IsActive, item.Contest.EndDate })
+            .Select(item => new { item.ContestId, item.Contest.IsActive, item.Contest.EndDate })
             .FirstOrDefaultAsync(cancellationToken);
         if (entrySnapshot is null)
         {
@@ -314,6 +321,13 @@ public sealed class ContestApplicationService(
         if (!entrySnapshot.IsActive || entrySnapshot.EndDate < DateTime.UtcNow)
         {
             return ApiResponse<ContestVoteResultDto>.Fail("Voting is closed for this contest.");
+        }
+
+        bool hasWinner = await dbContext.Entries.AsNoTracking()
+            .AnyAsync(item => item.ContestId == entrySnapshot.ContestId && item.IsWinner, cancellationToken);
+        if (hasWinner)
+        {
+            return ApiResponse<ContestVoteResultDto>.Fail("Voting is closed because a winner has already been declared for this contest.");
         }
 
         var identity = CreateVoteIdentity(entryId, request, userId, guestVoteToken, entrySnapshot.EndDate);

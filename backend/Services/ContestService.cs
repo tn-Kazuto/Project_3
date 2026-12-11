@@ -187,6 +187,13 @@ namespace backend.Services
                 return ApiResponse<ContestEntryDto>.Fail("This contest is closed and no longer accepting submissions.");
             }
 
+            bool hasWinner = await _uow.Repository<ContestEntry>()
+                .AnyAsync(e => e.ContestId == contestId && e.IsWinner);
+            if (hasWinner)
+            {
+                return ApiResponse<ContestEntryDto>.Fail("This contest has concluded with a declared winner and is no longer accepting submissions.");
+            }
+
             // 1. Guest validation: If user is not logged in, GuestName and GuestEmail are mandatory
             if (currentUserId == null)
             {
@@ -363,6 +370,13 @@ namespace backend.Services
                 return ApiResponse<ContestVoteResultDto>.Fail("Voting is closed for this contest.");
             }
 
+            bool hasWinner = await _uow.Repository<ContestEntry>()
+                .AnyAsync(e => e.ContestId == entry.ContestId && e.IsWinner);
+            if (hasWinner)
+            {
+                return ApiResponse<ContestVoteResultDto>.Fail("Voting is closed because a winner has already been declared for this contest.");
+            }
+
             // Anti-fraud check: 
             // For authenticated members, check by UserId
             // For guest voters, check by GuestEmail or clientIp
@@ -420,6 +434,12 @@ namespace backend.Services
 
             entry.IsWinner = true;
             _uow.Repository<ContestEntry>().Update(entry);
+
+            if (entry.Contest != null && entry.Contest.IsActive)
+            {
+                entry.Contest.IsActive = false;
+                _uow.Repository<Contest>().Update(entry.Contest);
+            }
 
             // Auto-publish winner announcement if not already present
             var announcementRepo = _uow.Repository<Announcement>();
@@ -508,6 +528,8 @@ namespace backend.Services
 
         private static ContestDto MapToDto(Contest c)
         {
+            bool hasWinner = c.Entries?.Any(e => e.IsWinner) ?? false;
+
             return new ContestDto
             {
                 ContestId = c.ContestId,
@@ -516,7 +538,7 @@ namespace backend.Services
                 ContestType = c.ContestType,
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
-                IsActive = c.IsActive,
+                IsActive = c.IsActive && !hasWinner,
                 CreatedBy = c.CreatedBy,
                 CreatorName = c.Creator?.FullName ?? "Mr. James Thew",
                 EntryCount = c.Entries?.Count ?? 0

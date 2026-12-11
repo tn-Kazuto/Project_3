@@ -15,6 +15,11 @@ export const ContestVotingModal = ({
   liveVoteFeedActive = false,
 }) => {
   if (!selectedContestForVoting) return null;
+  const votingClosed =
+    selectedContestForVoting.isActive === false ||
+    Boolean(selectedContestForVoting.hasWinner) ||
+    new Date(selectedContestForVoting.endDate) < new Date() ||
+    votingEntries.some((entry) => entry.isWinner);
 
   return (
     <div className="modal show fade d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(38, 35, 33, 0.85)' }}>
@@ -53,6 +58,14 @@ export const ContestVotingModal = ({
           </div>
 
           <div className="modal-body p-4" style={{ backgroundColor: 'var(--dp-color-ground-1)' }}>
+            {votingClosed && (
+              <div
+                className="alert alert-secondary mb-3 small font-monospace"
+                style={{ borderRadius: 0 }}
+              >
+                Voting is closed for this contest because the competition has concluded or a winner has been declared.
+              </div>
+            )}
             {voteMessage.text && (
               <div className={`alert alert-${voteMessage.type} mb-4`} style={{ borderRadius: 0 }}>
                 <span>{voteMessage.text}</span>
@@ -207,7 +220,7 @@ export const ContestVotingModal = ({
                                 <button
                                   type="button"
                                   className="btn btn-sm btn-primary font-monospace"
-                                  disabled={submittingVote}
+                                  disabled={submittingVote || votingClosed}
                                   onClick={() => onVote(entry)}
                                   style={{
                                     backgroundColor: 'var(--dp-color-field)',
@@ -217,7 +230,7 @@ export const ContestVotingModal = ({
                                     letterSpacing: '0.1em',
                                   }}
                                 >
-                                  Vote for Entry
+                                  {votingClosed ? 'Voting Closed' : 'Vote for Entry'}
                                 </button>
                               )}
                             </div>
