@@ -2,6 +2,16 @@ package com.jamesthew.culinary.data.remote.model
 
 import com.google.gson.annotations.SerializedName
 
+data class PagedResultDto<T>(
+    @SerializedName("items") val items: List<T> = emptyList(),
+    @SerializedName("totalCount") val totalCount: Int = 0,
+    @SerializedName("pageIndex") val pageIndex: Int = 1,
+    @SerializedName("pageSize") val pageSize: Int = 6,
+    @SerializedName("totalPages") val totalPages: Int = 1,
+    @SerializedName("hasPreviousPage") val hasPreviousPage: Boolean = false,
+    @SerializedName("hasNextPage") val hasNextPage: Boolean = false
+)
+
 data class RecipeDto(
     @SerializedName("recipeId") val recipeId: Int,
     @SerializedName("authorId") val authorId: Int,

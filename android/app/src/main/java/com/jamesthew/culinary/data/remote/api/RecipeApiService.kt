@@ -14,6 +14,16 @@ interface RecipeApiService {
         @Query("includePreviews") includePreviews: Boolean = true
     ): Response<ApiResponse<List<RecipeDto>>>
 
+    @GET("recipes/paged")
+    suspend fun getRecipesPaged(
+        @Query("page") page: Int = 1,
+        @Query("pageSize") pageSize: Int = 6,
+        @Query("search") search: String? = null,
+        @Query("categoryId") categoryId: Int? = null,
+        @Query("isFreeOnly") isFreeOnly: Boolean? = null,
+        @Query("includePreviews") includePreviews: Boolean = true
+    ): Response<ApiResponse<PagedResultDto<RecipeDto>>>
+
     @GET("recipes/{id}")
     suspend fun getRecipeById(@Path("id") id: Int): Response<ApiResponse<RecipeDto>>
 
@@ -42,6 +52,14 @@ interface RecipeApiService {
         @Query("search") search: String? = null,
         @Query("includePreviews") includePreviews: Boolean = true
     ): Response<ApiResponse<List<TipDto>>>
+
+    @GET("tips/paged")
+    suspend fun getTipsPaged(
+        @Query("page") page: Int = 1,
+        @Query("pageSize") pageSize: Int = 4,
+        @Query("search") search: String? = null,
+        @Query("includePreviews") includePreviews: Boolean = true
+    ): Response<ApiResponse<PagedResultDto<TipDto>>>
 
     @GET("tips/my-tips")
     suspend fun getMyTips(): Response<ApiResponse<List<TipDto>>>

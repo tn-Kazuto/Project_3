@@ -30,6 +30,26 @@ class RecipeRepository @Inject constructor(
         }
     }
 
+    suspend fun getRecipesPaged(
+        page: Int = 1,
+        pageSize: Int = 6,
+        search: String? = null,
+        categoryId: Int? = null,
+        isFreeOnly: Boolean? = null
+    ): NetworkResult<PagedResultDto<RecipeDto>> {
+        return try {
+            val response = recipeApi.getRecipesPaged(page, pageSize, search, categoryId, isFreeOnly)
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.data != null) {
+                NetworkResult.Success(body.data)
+            } else {
+                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to load recipes."))
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
     suspend fun getRecipeById(id: Int): NetworkResult<RecipeDto> {
         return try {
             val response = recipeApi.getRecipeById(id)
@@ -110,6 +130,24 @@ class RecipeRepository @Inject constructor(
                 NetworkResult.Success(body.data)
             } else {
                 NetworkResult.Error(body?.message ?: "Unable to load culinary tips.")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun getTipsPaged(
+        page: Int = 1,
+        pageSize: Int = 4,
+        search: String? = null
+    ): NetworkResult<PagedResultDto<TipDto>> {
+        return try {
+            val response = recipeApi.getTipsPaged(page, pageSize, search)
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.data != null) {
+                NetworkResult.Success(body.data)
+            } else {
+                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to load culinary tips."))
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")

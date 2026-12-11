@@ -19,8 +19,15 @@ data class HomeUiState(
     val selectedTab: Int = 0,
     val isLoading: Boolean = false,
     val recipes: List<RecipeDto> = emptyList(),
+    val recipePage: Int = 1,
+    val recipeTotalPages: Int = 1,
+    val recipeTotalCount: Int = 0,
     val categories: List<CategoryDto> = emptyList(),
     val tips: List<TipDto> = emptyList(),
+    val isTipsLoading: Boolean = false,
+    val tipPage: Int = 1,
+    val tipTotalPages: Int = 1,
+    val tipTotalCount: Int = 0,
     val contests: List<ContestDto> = emptyList(),
     val announcements: List<AnnouncementDto> = emptyList(),
     val notifications: List<NotificationDto> = emptyList(),
@@ -29,6 +36,8 @@ data class HomeUiState(
     val selectedCategoryId: Int? = null,
     val accessTierFilter: String = "ALL", // ALL, FREE, VIP
     val searchQuery: String = "",
+    val tipSearchQuery: String = "",
+    val contestSearchQuery: String = "",
     val votingEntries: List<ContestEntryDto> = emptyList(),
     val isVotingLoading: Boolean = false,
     val votingSortByVotes: Boolean = true,
@@ -143,20 +152,43 @@ class HomeViewModel @Inject constructor(
     fun selectCategory(categoryId: Int?) {
         val newCat = if (_uiState.value.selectedCategoryId == categoryId) null else categoryId
         _uiState.value = _uiState.value.copy(selectedCategoryId = newCat)
-        loadRecipes()
+        loadRecipes(page = 1)
     }
 
     fun selectAccessTier(tier: String) {
         _uiState.value = _uiState.value.copy(accessTierFilter = tier)
-        loadRecipes()
+        loadRecipes(page = 1)
     }
 
     fun searchRecipes(query: String) {
         _uiState.value = _uiState.value.copy(searchQuery = query)
-        loadRecipes()
+        loadRecipes(page = 1)
     }
 
-    fun loadRecipes() {
+    fun searchTips(query: String) {
+        _uiState.value = _uiState.value.copy(tipSearchQuery = query)
+        loadTips(page = 1)
+    }
+
+    fun searchContests(query: String) {
+        _uiState.value = _uiState.value.copy(contestSearchQuery = query)
+    }
+
+    fun goToRecipePage(page: Int) {
+        val clamped = page.coerceIn(1, _uiState.value.recipeTotalPages.coerceAtLeast(1))
+        if (clamped != _uiState.value.recipePage) {
+            loadRecipes(page = clamped)
+        }
+    }
+
+    fun goToTipPage(page: Int) {
+        val clamped = page.coerceIn(1, _uiState.value.tipTotalPages.coerceAtLeast(1))
+        if (clamped != _uiState.value.tipPage) {
+            loadTips(page = clamped)
+        }
+    }
+
+    fun loadRecipes(page: Int = _uiState.value.recipePage) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             val state = _uiState.value
@@ -167,13 +199,22 @@ class HomeViewModel @Inject constructor(
                 else -> null
             }
 
-            when (val result = recipeRepository.getRecipes(
+            when (val result = recipeRepository.getRecipesPaged(
+                page = page,
+                pageSize = 6,
                 search = state.searchQuery.ifBlank { null },
                 categoryId = state.selectedCategoryId,
                 isFreeOnly = isFreeOnly
             )) {
                 is NetworkResult.Success -> {
-                    _uiState.value = _uiState.value.copy(isLoading = false, recipes = result.data)
+                    val paged = result.data
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        recipes = paged.items,
+                        recipePage = paged.pageIndex.coerceAtLeast(1),
+                        recipeTotalPages = paged.totalPages.coerceAtLeast(1),
+                        recipeTotalCount = paged.totalCount
+                    )
                 }
                 is NetworkResult.Error -> {
                     _uiState.value = _uiState.value.copy(isLoading = false, error = result.message)
@@ -183,11 +224,24 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun loadTips() {
+    fun loadTips(page: Int = _uiState.value.tipPage) {
         viewModelScope.launch {
-            when (val result = recipeRepository.getTips()) {
-                is NetworkResult.Success -> _uiState.value = _uiState.value.copy(tips = result.data)
-                else -> {}
+            _uiState.value = _uiState.value.copy(isTipsLoading = true)
+            val search = _uiState.value.tipSearchQuery.ifBlank { null }
+            when (val result = recipeRepository.getTipsPaged(page = page, pageSize = 4, search = search)) {
+                is NetworkResult.Success -> {
+                    val paged = result.data
+                    _uiState.value = _uiState.value.copy(
+                        isTipsLoading = false,
+                        tips = paged.items,
+                        tipPage = paged.pageIndex.coerceAtLeast(1),
+                        tipTotalPages = paged.totalPages.coerceAtLeast(1),
+                        tipTotalCount = paged.totalCount
+                    )
+                }
+                else -> {
+                    _uiState.value = _uiState.value.copy(isTipsLoading = false)
+                }
             }
         }
     }

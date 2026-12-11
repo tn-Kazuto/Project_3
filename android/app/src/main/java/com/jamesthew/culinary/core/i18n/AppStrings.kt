@@ -119,7 +119,23 @@ data class AppStrings(
     val timerPause: String,
     val stepPrevious: String,
     val stepNext: String,
-    val stepFinish: String
+    val stepFinish: String,
+
+    // Pagination
+    val pageLabel: String,
+    val prevPage: String,
+    val nextPage: String,
+    val itemsTotalLabel: String,
+
+    // Voice Search & Tab Search
+    val tipsSearchPlaceholder: String,
+    val contestsSearchPlaceholder: String,
+    val voiceSearchContentDescription: String,
+    val voiceListening: String,
+    val voiceSearchPrompt: String,
+    val voiceUnavailable: String,
+    val voicePermissionDenied: String,
+    val voiceNoMatch: String
 )
 
 val EnglishStrings = AppStrings(
@@ -227,7 +243,21 @@ val EnglishStrings = AppStrings(
     timerPause = "Pause",
     stepPrevious = "Previous",
     stepNext = "Next Step",
-    stepFinish = "Finish"
+    stepFinish = "Finish",
+
+    pageLabel = "Page",
+    prevPage = "Prev",
+    nextPage = "Next",
+    itemsTotalLabel = "items",
+
+    tipsSearchPlaceholder = "Search culinary tips...",
+    contestsSearchPlaceholder = "Search contests & winners...",
+    voiceSearchContentDescription = "Voice search",
+    voiceListening = "Listening... Speak now",
+    voiceSearchPrompt = "Speak to search",
+    voiceUnavailable = "Voice recognition is unavailable on this device",
+    voicePermissionDenied = "Microphone permission is required for voice search",
+    voiceNoMatch = "Could not recognize speech. Please try again."
 )
 
 val VietnameseStrings = AppStrings(
@@ -335,7 +365,21 @@ val VietnameseStrings = AppStrings(
     timerPause = "Tạm dừng",
     stepPrevious = "Bước trước",
     stepNext = "Bước tiếp",
-    stepFinish = "Hoàn tất"
+    stepFinish = "Hoàn tất",
+
+    pageLabel = "Trang",
+    prevPage = "Trước",
+    nextPage = "Sau",
+    itemsTotalLabel = "mục",
+
+    tipsSearchPlaceholder = "Tìm mẹo nấu ăn...",
+    contestsSearchPlaceholder = "Tìm cuộc thi & người thắng...",
+    voiceSearchContentDescription = "Tìm kiếm bằng giọng nói",
+    voiceListening = "Đang nghe... Hãy nói từ khóa",
+    voiceSearchPrompt = "Nói để tìm kiếm",
+    voiceUnavailable = "Thiết bị không hỗ trợ nhận diện giọng nói",
+    voicePermissionDenied = "Cần quyền micro để tìm kiếm bằng giọng nói",
+    voiceNoMatch = "Không nhận diện được giọng nói. Vui lòng thử lại."
 )
 
 fun stringsForLanguage(languageCode: String): AppStrings =
