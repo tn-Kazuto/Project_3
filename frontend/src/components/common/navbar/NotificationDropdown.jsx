@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { notificationApi } from '../../../services/api';
 import { subscribeToNotifications } from '../../../services/realtimeClient';
+import { getSafeInternalPath } from '../../../utils/safeUrl';
 import {
   enableWebPushNotifications,
   fetchWebPushConfig,
@@ -227,10 +228,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
     if (!title && !message) return;
 
     const rawTarget = payload?.data?.targetUrl || payload?.fcmOptions?.link || '';
-    const safeTarget =
-      typeof rawTarget === 'string' && rawTarget.startsWith('/') && !rawTarget.startsWith('//')
-        ? rawTarget
-        : '';
+    const safeTarget = getSafeInternalPath(rawTarget) || '';
     showTransientToast({
       notificationId: payload?.data?.notificationId || Date.now(),
       title: title || 'Chef James Thew',
@@ -405,8 +403,9 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
       }
     }
     setShowNotifDropdown(false);
-    if (notif.targetUrl) {
-      navigate(notif.targetUrl);
+    const targetPath = getSafeInternalPath(notif.targetUrl);
+    if (targetPath) {
+      navigate(targetPath);
     }
   };
 
@@ -620,7 +619,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
                           )}
 
                           {/* Action link */}
-                          {n.targetUrl && (
+                          {getSafeInternalPath(n.targetUrl) && (
                             <div className="luxury-notif-action d-flex align-items-center justify-content-between mt-2 pt-2 border-top border-light">
                               <span className="luxury-notif-action-link d-inline-flex align-items-center gap-1">
                                 <span>{meta.ctaText || 'View details'}</span>

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { announcementApi, contestApi } from '../../services/api';
 import { subscribeToContestVotes } from '../../services/realtimeClient';
 import { useAuth } from '../../context/AuthContext';
+import { getSafeMediaUrl } from '../../utils/safeUrl';
 import { CulinarySkeleton } from '../../components/common/CulinarySkeleton';
 import { ContestSubmitModal } from './contests/ContestSubmitModal';
 import { ContestGuestVoteModal } from './contests/ContestGuestVoteModal';
@@ -312,7 +313,7 @@ export const ContestDetailPage = () => {
     hasWinner: Boolean(contest.hasWinner || winnerAnnouncement || winningEntry),
   });
   const isRecipe = contest.contestType === 'RECIPE';
-  const coverImage = contest.imageUrl || DEFAULT_COVER_BY_TYPE[isRecipe ? 'RECIPE' : 'TIP'];
+  const coverImage = getSafeMediaUrl(contest.imageUrl) || DEFAULT_COVER_BY_TYPE[isRecipe ? 'RECIPE' : 'TIP'];
   const countdownLabel = getCountdownLabel(contest.endDate, ended);
   const prizeText = contest.prize || extractPrizeHighlight(contest.description);
   const stages = getContestStages(contest.startDate, ended);

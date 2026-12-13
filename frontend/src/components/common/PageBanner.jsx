@@ -1,4 +1,5 @@
 import React from 'react';
+import { getSafeMediaUrl } from '../../utils/safeUrl';
 
 /**
  * Standard 5-Star Hotel Haute Cuisine Page Banner.
@@ -14,6 +15,8 @@ export const PageBanner = ({
   centered = false,
   children,
 }) => {
+  const safeImageUrl = getSafeMediaUrl(imageUrl);
+
   return (
     <div
       className={`p-4 p-md-5 mb-4 text-white position-relative overflow-hidden ${centered ? 'text-center' : ''} ${className}`}
@@ -21,7 +24,9 @@ export const PageBanner = ({
         backgroundColor: 'var(--dp-color-field)',
         borderTop: '2px solid var(--dp-color-accent)',
         borderBottom: '1px solid var(--dp-color-accent)',
-        backgroundImage: `linear-gradient(rgba(28, 26, 23, 0.86), rgba(28, 26, 23, 0.90)), url("${imageUrl}")`,
+        backgroundImage: safeImageUrl
+          ? `linear-gradient(rgba(28, 26, 23, 0.86), rgba(28, 26, 23, 0.90)), url("${safeImageUrl}")`
+          : 'linear-gradient(rgba(28, 26, 23, 0.86), rgba(28, 26, 23, 0.90))',
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}

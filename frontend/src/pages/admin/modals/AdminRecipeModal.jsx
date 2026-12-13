@@ -1,4 +1,5 @@
 import React from 'react';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 export const AdminRecipeModal = ({
   show,
@@ -131,11 +132,11 @@ export const AdminRecipeModal = ({
                     onChange={(e) => setRecipeForm({ ...recipeForm, thumbnailFile: e.target.files?.[0] || null })}
                   />
                   {recipeForm.thumbnailFile && <small className="text-muted">Selected: {recipeForm.thumbnailFile.name}. This file will be uploaded instead of the URL.</small>}
-                  {recipeForm.thumbnailUrl && (
+                  {getSafeMediaUrl(recipeForm.thumbnailUrl) && (
                     <div className="mt-2 p-2 bg-white border d-flex align-items-center gap-3">
                       <div style={{ width: '80px', height: '60px', overflow: 'hidden', backgroundColor: '#e9ecef', flexShrink: 0 }}>
                         <img
-                          src={recipeForm.thumbnailUrl}
+                          src={getSafeMediaUrl(recipeForm.thumbnailUrl)}
                           alt="Thumbnail Preview"
                           className="w-100 h-100"
                           style={{ objectFit: 'cover' }}

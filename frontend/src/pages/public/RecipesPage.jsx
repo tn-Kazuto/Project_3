@@ -7,6 +7,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { PageBanner } from '../../components/common/PageBanner';
 import { PreviewGateCard } from '../../components/common/PreviewGateCard';
 import { RecipeCard } from '../../components/common/RecipeCard';
+import { getSafeHttpsUrl } from '../../utils/safeUrl';
 import { AtelierDropdown } from '../../components/common/AtelierDropdown';
 import { splitHalfText } from '../../utils/contentPreview';
 import { FALLBACK_RECIPE_IMAGE } from './home/homeData';
@@ -652,11 +653,11 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
                       {tipPreview.hiddenTeaser || 'Precision temperature control and culinary finishing techniques reserved for James Thew members...'}
                     </div>
                   )}
-                  {!isTipPreview && selectedTip.videoUrl && (
+                  {!isTipPreview && getSafeHttpsUrl(selectedTip.videoUrl) && (
                     <div className="p-3 bg-white border" style={{ borderColor: 'var(--dp-color-rule)' }}>
                       <div className="font-monospace small fw-semibold mb-2">Masterclass Video Demonstration</div>
                       <a
-                        href={selectedTip.videoUrl}
+                        href={getSafeHttpsUrl(selectedTip.videoUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn btn-sm btn-outline-dark font-monospace"

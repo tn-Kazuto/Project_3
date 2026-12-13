@@ -1,5 +1,6 @@
 import React from 'react';
 import { getVideoEmbed } from '../../../utils/recipeVideo';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 const BROADCAST_LABELS = {
   LIVESHOW: 'LIVE STREAM ARCHIVE',
@@ -32,7 +33,13 @@ export const RecipeVideoPlayer = ({ recipe }) => {
         {!embed ? (
           <p className="m-0 p-3 text-white" role="alert">This video link is unavailable. Please contact the recipe author.</p>
         ) : embed.type === 'video' ? (
-          <video controls playsInline preload="metadata" poster={recipe.thumbnailUrl || recipe.imageUrl} className="w-100 h-100">
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            poster={getSafeMediaUrl(recipe.thumbnailUrl) || getSafeMediaUrl(recipe.imageUrl) || undefined}
+            className="w-100 h-100"
+          >
             <source src={embed.src} type={embed.mimeType} />
             Your browser does not support the video tag.
           </video>

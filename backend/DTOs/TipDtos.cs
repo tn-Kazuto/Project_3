@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using backend.Validation;
 
 namespace backend.DTOs
 {
@@ -39,6 +40,7 @@ namespace backend.DTOs
         public bool IsFree { get; set; } = false;
 
         [StringLength(500, ErrorMessage = "Video URL cannot exceed 500 characters.")]
+        [SafeUrl]
         public string? VideoUrl { get; set; }
     }
 
@@ -57,6 +59,7 @@ namespace backend.DTOs
         public bool IsFree { get; set; } = false;
 
         [StringLength(500, ErrorMessage = "Video URL cannot exceed 500 characters.")]
+        [SafeUrl]
         public string? VideoUrl { get; set; }
     }
 }

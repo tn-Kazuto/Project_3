@@ -384,9 +384,12 @@ public sealed class PubSubIntegrationTests
 
     private sealed class NoOpEmailDispatcher : NotificationServices.IEmailDispatcher
     {
+        public bool IsConfigured => false;
+
         public Task SendMembershipActivatedAsync(SubscriptionActivatedEvent message, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task SendContestWinnerAsync(ContestWinnerAnnouncedEvent message, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task SendChefRecipePublishedAsync(string recipientEmail, ChefRecipePublishedEvent message, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> SendGenericNotificationAsync(string recipientEmail, string title, string message, string? targetUrl, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private sealed class RecordingHubContext<THub> : IHubContext<THub> where THub : Hub

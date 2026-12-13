@@ -1,4 +1,5 @@
 import React from 'react';
+import { getSafeMediaUrl } from '../../../../utils/safeUrl';
 
 export const AdminRecipeModal = ({
   show = false,
@@ -106,7 +107,7 @@ export const AdminRecipeModal = ({
                     value={recipeForm.thumbnailUrl}
                     onChange={(e) => setRecipeForm({ ...recipeForm, thumbnailUrl: e.target.value })}
                   />
-                  {recipeForm.thumbnailUrl && (
+                  {getSafeMediaUrl(recipeForm.thumbnailUrl) && (
                     <div className="mt-2 p-2 bg-white border d-flex align-items-center gap-3">
                       <div
                         style={{
@@ -118,7 +119,7 @@ export const AdminRecipeModal = ({
                         }}
                       >
                         <img
-                          src={recipeForm.thumbnailUrl}
+                          src={getSafeMediaUrl(recipeForm.thumbnailUrl)}
                           alt="Thumbnail Preview"
                           className="w-100 h-100"
                           style={{ objectFit: 'cover' }}

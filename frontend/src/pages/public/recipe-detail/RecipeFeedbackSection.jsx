@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { feedbackApi } from '../../../services/api';
+import { getSafeHttpsUrl } from '../../../utils/safeUrl';
 
 const STAR_COUNT = [1, 2, 3, 4, 5];
 
@@ -33,6 +34,11 @@ export const RecipeFeedbackSection = ({ recipeId, feedbacks = [], isAuthenticate
 
     if (!isAuthenticated && (!senderName.trim() || !senderEmail.trim())) {
       setFeedbackError('Please provide your name and email to leave feedback.');
+      return;
+    }
+
+    if (mediaUrl.trim() && !getSafeHttpsUrl(mediaUrl)) {
+      setFeedbackError('Please use a valid HTTPS URL for the attached media.');
       return;
     }
 
@@ -193,11 +199,11 @@ export const RecipeFeedbackSection = ({ recipeId, feedbacks = [], isAuthenticate
               value={mediaUrl}
               onChange={(e) => setMediaUrl(e.target.value)}
             />
-            {mediaUrl && (
+            {getSafeHttpsUrl(mediaUrl) && (
               <div className="mt-2 p-2 border d-inline-block" style={{ maxWidth: '200px', backgroundColor: 'var(--dp-color-surface)' }}>
                 <span className="small font-monospace text-muted d-block mb-1" style={{ fontSize: '0.7rem' }}>Preview Attachment:</span>
                 <img
-                  src={mediaUrl}
+                  src={getSafeHttpsUrl(mediaUrl)}
                   alt="User Dish Preview"
                   className="img-fluid"
                   onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -280,14 +286,14 @@ export const RecipeFeedbackSection = ({ recipeId, feedbacks = [], isAuthenticate
                 </span>
               </div>
               <p className="small m-0" style={{ color: 'var(--dp-color-ink-2)', lineHeight: '1.6' }}>{f.comment}</p>
-              {f.mediaUrl && (
+              {getSafeHttpsUrl(f.mediaUrl) && (
                 <div className="mt-3 pt-2 border-top" style={{ borderColor: 'var(--dp-color-panel-line)' }}>
                   <div className="small font-monospace text-uppercase text-muted mb-1" style={{ fontSize: '0.7rem' }}>
                     Practiced Dish Creation:
                   </div>
                   <div style={{ maxWidth: '280px', border: '1px solid var(--dp-color-accent)', backgroundColor: 'var(--dp-color-field)' }}>
                     <img
-                      src={f.mediaUrl}
+                      src={getSafeHttpsUrl(f.mediaUrl)}
                       alt={`Creation by ${f.senderName}`}
                       className="img-fluid"
                       style={{ maxHeight: '180px', width: '100%', objectFit: 'cover' }}

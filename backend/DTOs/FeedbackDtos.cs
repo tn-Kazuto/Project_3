@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using backend.Validation;
 
 namespace backend.DTOs
 {
@@ -35,6 +36,7 @@ namespace backend.DTOs
 
         /// <summary>Optional URL of user practice image or video demonstrating recipe execution.</summary>
         [StringLength(500, ErrorMessage = "Media URL cannot exceed 500 characters.")]
+        [SafeUrl]
         public string? MediaUrl { get; set; }
 
         /// <summary>Optional star rating between 1 and 5.</summary>

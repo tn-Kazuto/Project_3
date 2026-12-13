@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 export const AdminFeedbackTab = ({
   filteredFeedbacks = [],
@@ -22,6 +23,7 @@ export const AdminFeedbackTab = ({
   const [selectedRating, setSelectedRating] = useState('');
   const [mediaOnly, setMediaOnly] = useState(false);
   const [selectedFeedbackModal, setSelectedFeedbackModal] = useState(null);
+  const selectedMediaUrl = getSafeMediaUrl(selectedFeedbackModal?.mediaUrl);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -381,7 +383,7 @@ export const AdminFeedbackTab = ({
 
                 {/* PRACTICED DISH PHOTO */}
                 <td>
-                  {f.mediaUrl ? (
+                  {getSafeMediaUrl(f.mediaUrl) ? (
                     <div
                       className="overflow-hidden border"
                       style={{
@@ -394,7 +396,7 @@ export const AdminFeedbackTab = ({
                       onClick={() => setSelectedFeedbackModal(f)}
                     >
                       <img
-                        src={f.mediaUrl}
+                        src={getSafeMediaUrl(f.mediaUrl)}
                         alt="Practiced Dish"
                         className="w-100 h-100"
                         style={{ objectFit: 'cover' }}
@@ -519,7 +521,7 @@ export const AdminFeedbackTab = ({
                     </div>
                   </div>
 
-                  {selectedFeedbackModal.mediaUrl && (
+                  {selectedMediaUrl && (
                     <div className="col-md-5">
                       <div className="small fw-semibold text-uppercase font-monospace text-muted mb-2">
                         Practiced Dish Creation
@@ -533,14 +535,14 @@ export const AdminFeedbackTab = ({
                         }}
                       >
                         <img
-                          src={selectedFeedbackModal.mediaUrl}
+                          src={selectedMediaUrl}
                           alt="Practiced Dish Creation"
                           className="w-100 h-100"
                           style={{ objectFit: 'cover' }}
                         />
                       </div>
                       <a
-                        href={selectedFeedbackModal.mediaUrl}
+                        href={selectedMediaUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn btn-sm btn-outline-secondary w-100 mt-2 text-uppercase font-monospace"

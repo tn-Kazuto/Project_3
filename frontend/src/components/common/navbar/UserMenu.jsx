@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 export const UserMenu = ({ user, isAuthenticated, isAdmin, isChef, onLogout, onNavClick }) => {
+  const avatarUrl = getSafeMediaUrl(user?.avatarUrl);
+
   if (!isAuthenticated) {
     return (
       <div className="d-flex align-items-center gap-2">
@@ -28,9 +31,9 @@ export const UserMenu = ({ user, isAuthenticated, isAdmin, isChef, onLogout, onN
         onClick={onNavClick}
       >
         <div className="luxury-user-avatar">
-          {user?.avatarUrl ? (
+          {avatarUrl ? (
             <img
-              src={user.avatarUrl}
+              src={avatarUrl}
               alt={user.fullName || user.username}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               onError={(e) => {

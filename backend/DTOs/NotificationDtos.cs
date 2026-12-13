@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using backend.Validation;
 
 namespace backend.DTOs
 {
@@ -32,6 +33,7 @@ namespace backend.DTOs
         public string Message { get; set; } = string.Empty;
 
         [StringLength(500)]
+        [SafeInternalPath]
         public string? TargetUrl { get; set; }
     }
 

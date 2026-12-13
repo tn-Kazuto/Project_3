@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FALLBACK_RECIPE_IMAGE } from './homeData';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 export const HomeHero = ({ recipe }) => (
   <section className="home-hero" aria-labelledby="home-title">
@@ -31,7 +32,7 @@ export const HomeHero = ({ recipe }) => (
           <Link className="home-featured-recipe" to={'/recipes/' + recipe.recipeId}>
             <span className="home-featured-recipe__image">
               <img
-                src={recipe.thumbnailUrl || recipe.imageUrl || FALLBACK_RECIPE_IMAGE}
+                src={getSafeMediaUrl(recipe.thumbnailUrl) || getSafeMediaUrl(recipe.imageUrl) || FALLBACK_RECIPE_IMAGE}
                 alt=""
                 width="1200"
                 height="900"

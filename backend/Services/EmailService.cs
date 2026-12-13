@@ -84,6 +84,8 @@ namespace backend.Services
 
         public async Task<bool> SendWelcomeMembershipEmailAsync(string toEmail, string memberName, string planName, decimal amount)
         {
+            var safeMemberName = WebUtility.HtmlEncode(memberName);
+            var safePlanName = WebUtility.HtmlEncode(planName.ToUpperInvariant());
             string subject = "Welcome to the Chef James Thew Culinary Atelier — VIP Membership Confirmed";
             string bodyHtml = $@"
 <div style=""font-family: Georgia, serif; max-width: 650px; margin: 0 auto; background-color: #fdfbf7; border: 1px solid #b69355; padding: 40px; color: #1a1a1a;"">
@@ -92,9 +94,9 @@ namespace backend.Services
         <p style=""font-style: italic; color: #b69355; margin: 5px 0 0;"">Haute Cuisine &bull; Exclusive Masterclasses</p>
     </div>
     
-    <h2 style=""font-size: 20px; color: #1a1a1a;"">Salutations, Chef {memberName},</h2>
+    <h2 style=""font-size: 20px; color: #1a1a1a;"">Salutations, Chef {safeMemberName},</h2>
     <p style=""line-height: 1.8; font-size: 15px; color: #333333;"">
-        We are honored to confirm your enrollment in our prestigious culinary circle. Your <strong>{planName.ToUpper()} Pass (${amount:N2})</strong> is now active.
+        We are honored to confirm your enrollment in our prestigious culinary circle. Your <strong>{safePlanName} Pass (${amount:N2})</strong> is now active.
     </p>
     
     <div style=""background-color: #ffffff; border: 1px solid #e0dcd5; padding: 20px; margin: 25px 0;"">
@@ -121,6 +123,9 @@ namespace backend.Services
 
         public async Task<bool> SendContestWinnerAnnouncementEmailAsync(string toEmail, string memberName, string contestTitle, string recipeTitle)
         {
+            var safeMemberName = WebUtility.HtmlEncode(memberName);
+            var safeContestTitle = WebUtility.HtmlEncode(contestTitle);
+            var safeRecipeTitle = WebUtility.HtmlEncode(recipeTitle);
             string subject = $"Grand Champion Honors: You Have Won {contestTitle}!";
             string bodyHtml = $@"
 <div style=""font-family: Georgia, serif; max-width: 650px; margin: 0 auto; background-color: #fdfbf7; border: 2px solid #b69355; padding: 40px; color: #1a1a1a;"">
@@ -129,15 +134,15 @@ namespace backend.Services
         <p style=""font-style: italic; color: #b69355; margin: 5px 0 0;"">Chef James Thew Community Contest Arena</p>
     </div>
     
-    <h2 style=""font-size: 22px; color: #1a1a1a;"">Congratulations, {memberName}!</h2>
+    <h2 style=""font-size: 22px; color: #1a1a1a;"">Congratulations, {safeMemberName}!</h2>
     <p style=""line-height: 1.8; font-size: 15px; color: #333333;"">
         Chef James Thew and the Grand Culinary Jury have officially evaluated all contest submissions and community votes.
     </p>
     
     <div style=""background-color: #ffffff; border: 1px solid #b69355; padding: 25px; margin: 25px 0; text-align: center;"">
         <div style=""color: #b69355; font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em;"">Winning Creation</div>
-        <h3 style=""margin: 10px 0; font-size: 20px; color: #1a1a1a;"">&ldquo;{recipeTitle}&rdquo;</h3>
-        <div style=""color: #555555; font-size: 14px;"">In Contest: <strong>{contestTitle}</strong></div>
+        <h3 style=""margin: 10px 0; font-size: 20px; color: #1a1a1a;"">&ldquo;{safeRecipeTitle}&rdquo;</h3>
+        <div style=""color: #555555; font-size: 14px;"">In Contest: <strong>{safeContestTitle}</strong></div>
     </div>
     
     <p style=""font-size: 14px; line-height: 1.8; color: #444444;"">

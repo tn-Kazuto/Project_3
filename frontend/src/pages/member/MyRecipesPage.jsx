@@ -3,6 +3,7 @@ import { recipeApi, tipApi, categoryApi, uploadApi } from '../../services/api';
 import { RecipeVideoField } from '../../components/common/RecipeVideoField';
 import { useDialogAccessibility } from '../../hooks/useDialogAccessibility';
 import { isSupportedRecipeVideoUrl } from '../../utils/recipeVideo';
+import { getSafeMediaUrl } from '../../utils/safeUrl';
 import { useAuth } from '../../context/AuthContext';
 import { CulinarySkeleton } from '../../components/common/CulinarySkeleton';
 import { PageBanner } from '../../components/common/PageBanner';
@@ -666,11 +667,11 @@ export const MyRecipesPage = () => {
                     <small id="member-recipe-image-help" className="form-text text-muted d-block mt-2" aria-live="polite">
                       {uploadingImage ? 'Keep this form open until the upload finishes.' : uploadError ? '' : 'Uploads are stored securely in Cloudinary.'}
                     </small>
-                    {formData.imageUrl && (
+                    {getSafeMediaUrl(formData.imageUrl) && (
                       <div className="mt-2 p-2 bg-light border d-flex align-items-center gap-3" style={{ borderColor: 'var(--dp-color-panel-line)' }}>
                         <div style={{ width: '80px', height: '60px', overflow: 'hidden', backgroundColor: '#e9ecef', flexShrink: 0 }}>
                           <img
-                            src={formData.imageUrl}
+                            src={getSafeMediaUrl(formData.imageUrl)}
                             alt="Recipe Preview"
                             className="w-100 h-100"
                             style={{ objectFit: 'cover' }}

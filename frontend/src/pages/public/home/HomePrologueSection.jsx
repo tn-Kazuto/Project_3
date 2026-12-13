@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 const HERO_STATS = [
   { value: '04', label: 'Culinary Pillars' },
@@ -9,7 +10,9 @@ const HERO_STATS = [
 ];
 
 export const HomePrologueSection = ({ fallbackImage, featuredRecipe = null, loading = false }) => {
-  const imageSrc = featuredRecipe?.imageUrl || featuredRecipe?.thumbnailUrl || fallbackImage;
+  const imageSrc = getSafeMediaUrl(featuredRecipe?.imageUrl)
+    || getSafeMediaUrl(featuredRecipe?.thumbnailUrl)
+    || fallbackImage;
 
   return (
     <section className="hp-hero" aria-labelledby="home-title">

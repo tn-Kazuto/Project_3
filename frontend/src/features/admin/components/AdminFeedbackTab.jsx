@@ -1,4 +1,5 @@
 import React from 'react';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 export const AdminFeedbackTab = ({
   feedbacks = [],
@@ -96,9 +97,9 @@ export const AdminFeedbackTab = ({
                   </div>
                 </td>
                 <td>
-                  {f.mediaUrl ? (
+                  {getSafeMediaUrl(f.mediaUrl) ? (
                     <a
-                      href={f.mediaUrl}
+                      href={getSafeMediaUrl(f.mediaUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-sm btn-outline-secondary"

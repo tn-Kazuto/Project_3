@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 import {
   DEFAULT_COVER_BY_TYPE,
   extractPrizeHighlight,
@@ -11,7 +12,7 @@ import {
 export const ContestCard = ({ contest, onOpenVoting, onOpenSubmit }) => {
   const isEnded = isContestEnded(contest);
   const isRecipe = contest.contestType === 'RECIPE';
-  const coverImage = contest.imageUrl || DEFAULT_COVER_BY_TYPE[isRecipe ? 'RECIPE' : 'TIP'];
+  const coverImage = getSafeMediaUrl(contest.imageUrl) || DEFAULT_COVER_BY_TYPE[isRecipe ? 'RECIPE' : 'TIP'];
   const countdownLabel = getCountdownLabel(contest.endDate, isEnded);
   const prizeText = contest.prize || extractPrizeHighlight(contest.description);
   const stages = getContestStages(contest.startDate, isEnded);

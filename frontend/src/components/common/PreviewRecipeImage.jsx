@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { getSafeMediaUrl } from '../../utils/safeUrl';
 
 /**
  * Displays a recipe image with an optional luxury blur and lock overlay
@@ -19,13 +20,15 @@ export const PreviewRecipeImage = ({
   imgClassName = 'w-100 h-100',
   imgStyle = {},
 }) => {
+  const imageSrc = getSafeMediaUrl(src) || fallbackSrc;
+
   return (
     <div
       className={`position-relative overflow-hidden ${containerClassName}`}
       style={containerStyle}
     >
       <img
-        src={src}
+        src={imageSrc}
         alt={alt}
         className={imgClassName}
         style={{

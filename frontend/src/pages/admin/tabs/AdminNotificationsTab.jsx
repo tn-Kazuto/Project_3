@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { notificationApi } from '../../../services/api';
+import { getSafeInternalPath } from '../../../utils/safeUrl';
 
 const NOTIFICATION_CATEGORIES = [
   { label: 'General Announcement', value: 'GENERAL', defaultTarget: '/announcements' },
@@ -67,6 +68,12 @@ export const AdminNotificationsTab = () => {
       return;
     }
 
+    const safeTargetUrl = getSafeInternalPath(resolvedTargetUrl);
+    if (!safeTargetUrl) {
+      setFeedback({ type: 'danger', text: 'Please use an app-local path beginning with /.' });
+      return;
+    }
+
     setSending(true);
     setFeedback({ type: '', text: '' });
     try {
@@ -75,7 +82,7 @@ export const AdminNotificationsTab = () => {
         message: trimmedMessage,
         category,
         audience,
-        targetUrl: resolvedTargetUrl || '/announcements',
+        targetUrl: safeTargetUrl || '/announcements',
         sendEmail,
       });
 

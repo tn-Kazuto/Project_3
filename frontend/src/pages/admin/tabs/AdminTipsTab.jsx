@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useDialogAccessibility } from '../../../hooks/useDialogAccessibility';
+import { getVideoEmbed } from '../../../utils/recipeVideo';
 
 export const AdminTipsTab = ({
   tips = [],
@@ -17,6 +18,7 @@ export const AdminTipsTab = ({
   const [selectedTier, setSelectedTier] = useState('');
   const [selectedFormat, setSelectedFormat] = useState('');
   const [selectedTipForModal, setSelectedTipForModal] = useState(null);
+  const selectedTipVideo = getVideoEmbed(selectedTipForModal?.videoUrl);
 
   const { dialogRef: tipModalRef } = useDialogAccessibility({
     isOpen: Boolean(selectedTipForModal),
@@ -386,11 +388,23 @@ export const AdminTipsTab = ({
                   <div className="mb-4 p-3 border" style={{ backgroundColor: '#000000', borderColor: 'var(--dp-color-accent)' }}>
                     <div className="small font-monospace text-white-50 mb-2">Instructional Video Guide:</div>
                     <div className="ratio ratio-16x9">
-                      <iframe
-                        src={selectedTipForModal.videoUrl}
-                        title={selectedTipForModal.title}
-                        allowFullScreen
-                      ></iframe>
+                      {!selectedTipVideo ? (
+                        <p className="m-0 p-3 text-white" role="alert">This video link is unavailable.</p>
+                      ) : selectedTipVideo.type === 'video' ? (
+                        <video controls playsInline preload="metadata" className="w-100 h-100">
+                          <source src={selectedTipVideo.src} type={selectedTipVideo.mimeType} />
+                          Your browser does not support the video tag.
+                        </video>
+                      ) : (
+                        <iframe
+                          src={selectedTipVideo.src}
+                          title={selectedTipForModal.title}
+                          loading="lazy"
+                          referrerPolicy="strict-origin-when-cross-origin"
+                          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        ></iframe>
+                      )}
                     </div>
                   </div>
                 )}

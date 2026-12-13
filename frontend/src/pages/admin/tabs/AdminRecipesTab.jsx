@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { CULINARY_SVG_PLACEHOLDER } from '../../public/home/homeData';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 export const AdminRecipesTab = ({
   recipes = [],
@@ -237,7 +238,7 @@ export const AdminRecipesTab = ({
                         }}
                       >
                         <img
-                          src={r.imageUrl || CULINARY_SVG_PLACEHOLDER}
+                          src={getSafeMediaUrl(r.imageUrl) || CULINARY_SVG_PLACEHOLDER}
                           alt={r.title}
                           className="w-100 h-100"
                           style={{ objectFit: 'cover' }}

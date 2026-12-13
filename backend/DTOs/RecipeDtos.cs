@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using backend.Validation;
 
 namespace backend.DTOs
 {
@@ -48,6 +49,7 @@ namespace backend.DTOs
         public string CookingProcedure { get; set; } = string.Empty;
 
         [StringLength(500, ErrorMessage = "Image URL cannot exceed 500 characters.")]
+        [SafeUrl(AllowLocalUploadPath = true)]
         public string? ImageUrl { get; set; }
 
         /// <summary>
@@ -59,9 +61,11 @@ namespace backend.DTOs
         public string ContentType { get; set; } = "ARTICLE";
 
         [StringLength(500, ErrorMessage = "Video URL cannot exceed 500 characters.")]
+        [SafeUrl]
         public string? VideoUrl { get; set; }
 
         [StringLength(500, ErrorMessage = "Thumbnail URL cannot exceed 500 characters.")]
+        [SafeUrl(AllowLocalUploadPath = true)]
         public string? ThumbnailUrl { get; set; }
     }
 
@@ -84,6 +88,7 @@ namespace backend.DTOs
         public string CookingProcedure { get; set; } = string.Empty;
 
         [StringLength(500, ErrorMessage = "Image URL cannot exceed 500 characters.")]
+        [SafeUrl(AllowLocalUploadPath = true)]
         public string? ImageUrl { get; set; }
 
         public bool IsFree { get; set; } = false;
@@ -91,9 +96,11 @@ namespace backend.DTOs
         public string ContentType { get; set; } = "ARTICLE";
 
         [StringLength(500, ErrorMessage = "Video URL cannot exceed 500 characters.")]
+        [SafeUrl]
         public string? VideoUrl { get; set; }
 
         [StringLength(500, ErrorMessage = "Thumbnail URL cannot exceed 500 characters.")]
+        [SafeUrl(AllowLocalUploadPath = true)]
         public string? ThumbnailUrl { get; set; }
     }
 }

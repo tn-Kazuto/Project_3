@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FALLBACK_RECIPE_IMAGE } from './homeData';
+import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 const RecipeLoadingState = () => (
   <ul className="home-recipe-grid" aria-label="Loading latest recipes" aria-busy="true">
@@ -22,7 +23,7 @@ const RecipeCards = ({ recipes }) => (
         <Link className="home-recipe-card" to={'/recipes/' + recipe.recipeId}>
           <span className="home-recipe-card__image">
             <img
-              src={recipe.thumbnailUrl || recipe.imageUrl || FALLBACK_RECIPE_IMAGE}
+              src={getSafeMediaUrl(recipe.thumbnailUrl) || getSafeMediaUrl(recipe.imageUrl) || FALLBACK_RECIPE_IMAGE}
               alt=""
               width="1000"
               height="750"
