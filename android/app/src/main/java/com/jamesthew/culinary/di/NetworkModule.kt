@@ -19,9 +19,9 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    // 10.0.2.2 is Android Emulator's alias for host machine's localhost
-    // Pointing to API Gateway port 8000 (or backend port 5108/5000)
-    private const val BASE_URL = "http://10.0.2.2:8000/api/"
+    // Pointing to shared LAN server API Gateway (172.20.10.4:8000)
+    // Switch back to "http://10.0.2.2:8000/api/" when using local host Docker on this machine
+    private const val BASE_URL = "http://172.20.10.4:8000/api/"
 
     @Provides
     @Singleton
