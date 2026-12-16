@@ -188,11 +188,14 @@ namespace backend.Services
                 await userRepo.AddAsync(user);
                 await _uow.SaveChangesAsync(); // Generates UserId
 
+                var (adminShare, chefShare) = AppConstants.RevenueSplit.CalculateSplit(amount);
                 var payment = new Payment
                 {
                     UserId = user.UserId,
                     PlanType = planUpper,
                     Amount = amount,
+                    AdminShareAmount = adminShare,
+                    ChefShareAmount = chefShare,
                     PaymentDate = now,
                     Status = "COMPLETED"
                 };

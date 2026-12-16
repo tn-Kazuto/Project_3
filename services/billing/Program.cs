@@ -65,6 +65,16 @@ await using (var scope = app.Services.CreateAsyncScope())
                     UpdatedAtUtc datetime2 NOT NULL
                 );
             END;
+            IF COL_LENGTH(N'dbo.Payments', N'AdminShareAmount') IS NULL
+                ALTER TABLE dbo.Payments ADD AdminShareAmount decimal(10,2) NULL;
+            IF COL_LENGTH(N'dbo.Payments', N'ChefShareAmount') IS NULL
+                ALTER TABLE dbo.Payments ADD ChefShareAmount decimal(10,2) NULL;
+            EXEC(N'
+                UPDATE dbo.Payments
+                SET AdminShareAmount = ROUND(Amount * 0.10, 2),
+                    ChefShareAmount = Amount - ROUND(Amount * 0.10, 2)
+                WHERE AdminShareAmount IS NULL OR ChefShareAmount IS NULL;
+            ');
             """);
     }
     var legacyDb = scope.ServiceProvider.GetRequiredService<LegacyBillingDbContext>();

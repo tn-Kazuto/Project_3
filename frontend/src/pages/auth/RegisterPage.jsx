@@ -359,9 +359,9 @@ export const RegisterPage = () => {
                       Settlement Destination: Chef James Thew Culinary Atelier (Platform Merchant Treasury)
                     </strong>
                     <span>
-                      Simulated Sandbox Gateway (eProject Mode). In live operation, 100% of verified membership
-                      payments settle directly to the platform merchant account; only transaction receipts and
-                      the last 4 card digits are stored in the ledger.
+                      Simulated Sandbox Gateway (eProject Mode). Verified membership subscriptions automatically
+                      allocate 90% to the Resident Chef account and 10% to Admin platform operations; only transaction
+                      receipts and the last 4 card digits are stored in the ledger.
                     </span>
                   </div>
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 
-export const NavLinks = ({ isAdminPage, isAuthenticated, isAdmin, isChef, onNavClick }) => {
+export const NavLinks = ({ isAdminPage, isAuthenticated, isAdmin, onNavClick }) => {
   // When the user is Admin or on the Admin page, only display the Admin Dashboard link
   if (isAdmin || isAdminPage) {
     return (
@@ -9,19 +9,6 @@ export const NavLinks = ({ isAdminPage, isAuthenticated, isAdmin, isChef, onNavC
         <li className="nav-item">
           <NavLink to="/admin" className="nav-link nav-link-admin" end onClick={onNavClick}>
             Admin Dashboard
-          </NavLink>
-        </li>
-      </ul>
-    );
-  }
-
-  // Contributing Chef accounts focus exclusively on recipe authoring in Chef Studio
-  if (isChef) {
-    return (
-      <ul className="navbar-nav mx-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2 gap-xl-3" onClick={onNavClick}>
-        <li className="nav-item">
-          <NavLink to="/chef" className="nav-link" end onClick={onNavClick}>
-            Chef Studio
           </NavLink>
         </li>
       </ul>

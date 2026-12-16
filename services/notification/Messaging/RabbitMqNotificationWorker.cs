@@ -24,7 +24,9 @@ public sealed class RabbitMqNotificationWorker(
     [
         "subscription.activated",
         "subscription.expired",
-        "contest.announced"
+        "contest.created",
+        "contest.announced",
+        "recipe.published"
     ];
 
     private IConnection? _connection;

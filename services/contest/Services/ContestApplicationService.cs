@@ -143,6 +143,7 @@ public sealed class ContestApplicationService(
             return ApiResponse<ContestDto>.Fail("End date must be later than start date.");
         }
 
+        var now = DateTime.UtcNow;
         var contest = new ContestRecord
         {
             Title = request.Title.Trim(),
@@ -155,8 +156,38 @@ public sealed class ContestApplicationService(
             CreatorName = string.IsNullOrWhiteSpace(creatorName) ? "Admin" : creatorName.Trim()
         };
 
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
         dbContext.Contests.Add(contest);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (contest.IsActive)
+        {
+            dbContext.OutboxMessages.Add(new ContestOutboxMessage
+            {
+                RoutingKey = MessagingConstants.RoutingKeys.ContestCreated,
+                Payload = JsonSerializer.Serialize(new ContestCreatedEvent(
+                    contest.ContestId,
+                    contest.Title,
+                    contest.Description,
+                    contest.ContestType,
+                    contest.StartDate,
+                    contest.EndDate,
+                    contest.CreatedBy,
+                    contest.CreatorName,
+                    now)),
+                CreatedAtUtc = now
+            });
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return await GetContestAsync(contest.ContestId, cancellationToken);
     }
 
