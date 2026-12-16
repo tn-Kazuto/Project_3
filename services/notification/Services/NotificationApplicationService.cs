@@ -249,6 +249,240 @@ public sealed class NotificationApplicationService(
         }
 
         var now = DateTime.UtcNow;
+        var recipientUserIds = await ResolveAudienceUserIdsAsync(audience, now, cancellationToken);
+
+        if (recipientUserIds.Count == 0)
+        {
+            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("No eligible recipients found for the selected audience.");
+        }
+
+        var broadcastId = Guid.NewGuid().ToString("N");
+        var resolvedTargetUrl = normalizedTargetUrl ?? "/announcements";
+        var records = recipientUserIds.Select(userId => new NotificationRecord
+        {
+            UserId = userId,
+            Title = title,
+            Message = message,
+            TargetUrl = resolvedTargetUrl,
+            IsRead = false,
+            CreatedAt = now,
+            EventKey = $"admin.broadcast:{broadcastId}:user:{userId}"
+        }).ToList();
+
+        await PersistAndPushAsync(records, cancellationToken);
+
+        var (emailEnabled, emailsSent) = await SendOptionalAdminEmailsAsync(
+            request.SendEmail,
+            recipientUserIds,
+            title,
+            message,
+            resolvedTargetUrl,
+            cancellationToken);
+
+        return ApiResponse<AdminBroadcastNotificationResultDto>.Ok(new AdminBroadcastNotificationResultDto
+        {
+            RecipientCount = records.Count,
+            FirebasePushEnabled = pushDispatcher?.IsConfigured ?? false,
+            EmailEnabled = emailEnabled,
+            EmailsSentCount = emailsSent,
+            SentAtUtc = now
+        }, $"Notification sent to {records.Count} recipient(s).");
+    }
+
+    /// <summary>Lists all Admin-configured recurring notification schedules.</summary>
+    public async Task<ApiResponse<IReadOnlyList<NotificationScheduleDto>>> GetRecurringSchedulesAsync(CancellationToken cancellationToken)
+    {
+        var items = await dbContext.Schedules.AsNoTracking()
+            .OrderByDescending(schedule => schedule.IsEnabled)
+            .ThenByDescending(schedule => schedule.CreatedAtUtc)
+            .Select(schedule => ToScheduleDto(schedule))
+            .ToListAsync(cancellationToken);
+
+        return ApiResponse<IReadOnlyList<NotificationScheduleDto>>.Ok(items);
+    }
+
+    /// <summary>Creates a new recurring daily or monthly Admin notification schedule.</summary>
+    public async Task<ApiResponse<NotificationScheduleDto>> CreateRecurringScheduleAsync(
+        CreateNotificationScheduleRequest request,
+        CancellationToken cancellationToken)
+    {
+        var title = request.Title?.Trim() ?? string.Empty;
+        var message = request.Message?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 150)
+        {
+            return ApiResponse<NotificationScheduleDto>.Fail("Title is required (1-150 characters).");
+        }
+
+        if (string.IsNullOrWhiteSpace(message) || message.Length > 1000)
+        {
+            return ApiResponse<NotificationScheduleDto>.Fail("Message is required (1-1000 characters).");
+        }
+
+        var audience = (request.Audience ?? "ALL").Trim().ToUpperInvariant();
+        if (audience is not ("ALL" or "VIP" or "FREE"))
+        {
+            return ApiResponse<NotificationScheduleDto>.Fail("Audience must be ALL, VIP, or FREE.");
+        }
+
+        var frequency = (request.Frequency ?? "DAILY").Trim().ToUpperInvariant();
+        if (frequency is not ("DAILY" or "MONTHLY"))
+        {
+            return ApiResponse<NotificationScheduleDto>.Fail("Frequency must be DAILY or MONTHLY.");
+        }
+
+        int? dayOfMonth = null;
+        if (frequency == "MONTHLY")
+        {
+            if (request.DayOfMonth is null or < 1 or > 31)
+            {
+                return ApiResponse<NotificationScheduleDto>.Fail("DayOfMonth must be between 1 and 31 for monthly schedules.");
+            }
+            dayOfMonth = request.DayOfMonth;
+        }
+
+        if (request.HourLocal is < 0 or > 23 || request.MinuteLocal is < 0 or > 59)
+        {
+            return ApiResponse<NotificationScheduleDto>.Fail("HourLocal (0-23) and MinuteLocal (0-59) must be valid.");
+        }
+
+        if (request.TimeZoneOffsetMinutes is < -720 or > 840)
+        {
+            return ApiResponse<NotificationScheduleDto>.Fail("TimeZoneOffsetMinutes must be between -720 and 840.");
+        }
+
+        var normalizedTargetUrl = NormalizeTargetUrl(request.TargetUrl);
+        if (request.TargetUrl is not null && !string.IsNullOrWhiteSpace(request.TargetUrl) && normalizedTargetUrl is null)
+        {
+            return ApiResponse<NotificationScheduleDto>.Fail("TargetUrl must be a relative path starting with '/' or an https:// URL.");
+        }
+
+        var now = DateTime.UtcNow;
+        var schedule = new NotificationSchedule
+        {
+            Title = title,
+            Message = message,
+            TargetUrl = normalizedTargetUrl ?? "/announcements",
+            Audience = audience,
+            Frequency = frequency,
+            DayOfMonth = dayOfMonth,
+            HourLocal = request.HourLocal,
+            MinuteLocal = request.MinuteLocal,
+            TimeZoneOffsetMinutes = request.TimeZoneOffsetMinutes,
+            SendEmail = request.SendEmail,
+            IsEnabled = true,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now
+        };
+
+        dbContext.Schedules.Add(schedule);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return ApiResponse<NotificationScheduleDto>.Ok(ToScheduleDto(schedule), "Recurring schedule created.");
+    }
+
+    /// <summary>Toggles an existing recurring schedule between enabled and paused.</summary>
+    public async Task<ApiResponse<NotificationScheduleDto>> ToggleRecurringScheduleAsync(
+        int scheduleId,
+        CancellationToken cancellationToken)
+    {
+        var schedule = await dbContext.Schedules.FirstOrDefaultAsync(item => item.ScheduleId == scheduleId, cancellationToken);
+        if (schedule is null)
+        {
+            return ApiResponse<NotificationScheduleDto>.Fail("Recurring schedule not found.");
+        }
+
+        schedule.IsEnabled = !schedule.IsEnabled;
+        schedule.UpdatedAtUtc = DateTime.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return ApiResponse<NotificationScheduleDto>.Ok(
+            ToScheduleDto(schedule),
+            schedule.IsEnabled ? "Recurring schedule enabled." : "Recurring schedule paused.");
+    }
+
+    /// <summary>Deletes an Admin recurring notification schedule.</summary>
+    public async Task<ApiResponse<bool>> DeleteRecurringScheduleAsync(int scheduleId, CancellationToken cancellationToken)
+    {
+        var schedule = await dbContext.Schedules.FirstOrDefaultAsync(item => item.ScheduleId == scheduleId, cancellationToken);
+        if (schedule is null)
+        {
+            return ApiResponse<bool>.Fail("Recurring schedule not found.");
+        }
+
+        dbContext.Schedules.Remove(schedule);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return ApiResponse<bool>.Ok(true, "Recurring schedule deleted.");
+    }
+
+    /// <summary>Dispatches a recurring schedule immediately or for a scheduled period key with idempotency protection.</summary>
+    public async Task<ApiResponse<AdminBroadcastNotificationResultDto>> DispatchScheduleAsync(
+        int scheduleId,
+        string periodKey,
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        var schedule = await dbContext.Schedules.FirstOrDefaultAsync(item => item.ScheduleId == scheduleId, cancellationToken);
+        if (schedule is null)
+        {
+            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("Recurring schedule not found.");
+        }
+
+        var recipientUserIds = await ResolveAudienceUserIdsAsync(schedule.Audience, utcNow, cancellationToken);
+        if (recipientUserIds.Count == 0)
+        {
+            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("No eligible recipients found for the selected audience.");
+        }
+
+        var targetUrl = schedule.TargetUrl ?? "/announcements";
+        var candidates = recipientUserIds.Select(userId => new NotificationRecord
+        {
+            UserId = userId,
+            Title = schedule.Title,
+            Message = schedule.Message,
+            TargetUrl = targetUrl,
+            IsRead = false,
+            CreatedAt = utcNow,
+            EventKey = $"admin.schedule:{schedule.ScheduleId}:{periodKey}:user:{userId}"
+        }).ToList();
+
+        var additions = new List<NotificationRecord>();
+        foreach (var batch in candidates.Chunk(500))
+        {
+            var keys = batch.Select(item => item.EventKey!).ToArray();
+            var existingKeys = await dbContext.Notifications.AsNoTracking()
+                .Where(item => keys.Contains(item.EventKey!))
+                .Select(item => item.EventKey!)
+                .ToHashSetAsync(cancellationToken);
+
+            additions.AddRange(batch.Where(item => !existingKeys.Contains(item.EventKey!)));
+        }
+
+        if (additions.Count > 0)
+        {
+            await PersistAndPushAsync(additions, cancellationToken);
+        }
+
+        schedule.LastTriggeredUtc = utcNow;
+        schedule.UpdatedAtUtc = utcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        var sentUserIds = additions.Select(item => item.UserId).ToList();
+        var (emailEnabled, emailsSent) = sentUserIds.Count > 0
+            ? await SendOptionalAdminEmailsAsync(schedule.SendEmail, sentUserIds, schedule.Title, schedule.Message, targetUrl, cancellationToken)
+            : (emailDispatcher?.IsConfigured ?? false, 0);
+
+        return ApiResponse<AdminBroadcastNotificationResultDto>.Ok(new AdminBroadcastNotificationResultDto
+        {
+            RecipientCount = additions.Count,
+            FirebasePushEnabled = pushDispatcher?.IsConfigured ?? false,
+            EmailEnabled = emailEnabled,
+            EmailsSentCount = emailsSent,
+            SentAtUtc = utcNow
+        }, $"Schedule dispatched to {additions.Count} recipient(s).");
+    }
+
+    private async Task<List<int>> ResolveAudienceUserIdsAsync(string audience, DateTime now, CancellationToken cancellationToken)
+    {
         IQueryable<NotificationRecipient> recipientQuery = dbContext.Recipients.AsNoTracking()
             .Where(recipient => recipient.IsActive);
 
@@ -285,54 +519,58 @@ public sealed class NotificationApplicationService(
                 .ToList();
         }
 
-        if (recipientUserIds.Count == 0)
-        {
-            return ApiResponse<AdminBroadcastNotificationResultDto>.Fail("No eligible recipients found for the selected audience.");
-        }
+        return recipientUserIds;
+    }
 
-        var broadcastId = Guid.NewGuid().ToString("N");
-        var resolvedTargetUrl = normalizedTargetUrl ?? "/announcements";
-        var records = recipientUserIds.Select(userId => new NotificationRecord
-        {
-            UserId = userId,
-            Title = title,
-            Message = message,
-            TargetUrl = resolvedTargetUrl,
-            IsRead = false,
-            CreatedAt = now,
-            EventKey = $"admin.broadcast:{broadcastId}:user:{userId}"
-        }).ToList();
-
-        await PersistAndPushAsync(records, cancellationToken);
-
+    private async Task<(bool EmailEnabled, int EmailsSent)> SendOptionalAdminEmailsAsync(
+        bool sendEmail,
+        IReadOnlyCollection<int> recipientUserIds,
+        string title,
+        string message,
+        string targetUrl,
+        CancellationToken cancellationToken)
+    {
         var emailsSent = 0;
         var emailEnabled = emailDispatcher?.IsConfigured ?? false;
-        if (request.SendEmail && emailEnabled)
+        if (!sendEmail || !emailEnabled || recipientUserIds.Count == 0)
         {
-            var recipientEmails = await dbContext.Recipients.AsNoTracking()
-                .Where(recipient => recipientUserIds.Contains(recipient.UserId) && !string.IsNullOrWhiteSpace(recipient.Email))
-                .Select(recipient => recipient.Email)
-                .Distinct()
-                .ToListAsync(cancellationToken);
+            return (emailEnabled, emailsSent);
+        }
 
-            foreach (var email in recipientEmails)
+        var recipientEmails = await dbContext.Recipients.AsNoTracking()
+            .Where(recipient => recipientUserIds.Contains(recipient.UserId) && !string.IsNullOrWhiteSpace(recipient.Email))
+            .Select(recipient => recipient.Email)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        foreach (var email in recipientEmails)
+        {
+            if (await emailDispatcher!.SendGenericNotificationAsync(email, title, message, targetUrl, cancellationToken))
             {
-                if (await emailDispatcher!.SendGenericNotificationAsync(email, title, message, resolvedTargetUrl, cancellationToken))
-                {
-                    emailsSent++;
-                }
+                emailsSent++;
             }
         }
 
-        return ApiResponse<AdminBroadcastNotificationResultDto>.Ok(new AdminBroadcastNotificationResultDto
-        {
-            RecipientCount = records.Count,
-            FirebasePushEnabled = pushDispatcher?.IsConfigured ?? false,
-            EmailEnabled = emailEnabled,
-            EmailsSentCount = emailsSent,
-            SentAtUtc = now
-        }, $"Notification sent to {records.Count} recipient(s).");
+        return (emailEnabled, emailsSent);
     }
+
+    private static NotificationScheduleDto ToScheduleDto(NotificationSchedule schedule) => new()
+    {
+        ScheduleId = schedule.ScheduleId,
+        Title = schedule.Title,
+        Message = schedule.Message,
+        TargetUrl = schedule.TargetUrl ?? "/announcements",
+        Audience = schedule.Audience,
+        Frequency = schedule.Frequency,
+        DayOfMonth = schedule.DayOfMonth,
+        HourLocal = schedule.HourLocal,
+        MinuteLocal = schedule.MinuteLocal,
+        TimeZoneOffsetMinutes = schedule.TimeZoneOffsetMinutes,
+        SendEmail = schedule.SendEmail,
+        IsEnabled = schedule.IsEnabled,
+        LastTriggeredUtc = schedule.LastTriggeredUtc,
+        CreatedAtUtc = schedule.CreatedAtUtc
+    };
 
     private static string? NormalizeTargetUrl(string? rawTargetUrl)
     {

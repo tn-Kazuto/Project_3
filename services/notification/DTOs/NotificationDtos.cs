@@ -77,3 +77,37 @@ public sealed class AdminPushStatusDto
     public int AndroidDeviceCount { get; init; }
     public int ActiveRecipientCount { get; init; }
 }
+
+/// <summary>Request payload to create a recurring daily or monthly Admin notification schedule.</summary>
+public sealed class CreateNotificationScheduleRequest
+{
+    public string Title { get; init; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
+    public string? TargetUrl { get; init; }
+    public string Audience { get; init; } = "ALL";
+    public string Frequency { get; init; } = "DAILY";
+    public int? DayOfMonth { get; init; }
+    public int HourLocal { get; init; } = 9;
+    public int MinuteLocal { get; init; }
+    public int TimeZoneOffsetMinutes { get; init; } = 420;
+    public bool SendEmail { get; init; }
+}
+
+/// <summary>Recurring notification schedule returned to the Admin console.</summary>
+public sealed class NotificationScheduleDto
+{
+    public int ScheduleId { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
+    public string TargetUrl { get; init; } = "/announcements";
+    public string Audience { get; init; } = "ALL";
+    public string Frequency { get; init; } = "DAILY";
+    public int? DayOfMonth { get; init; }
+    public int HourLocal { get; init; }
+    public int MinuteLocal { get; init; }
+    public int TimeZoneOffsetMinutes { get; init; }
+    public bool SendEmail { get; init; }
+    public bool IsEnabled { get; init; }
+    public DateTime? LastTriggeredUtc { get; init; }
+    public DateTime CreatedAtUtc { get; init; }
+}

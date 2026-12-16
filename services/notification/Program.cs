@@ -26,6 +26,7 @@ builder.Services.AddSingleton<IFirebasePushDispatcher, FirebasePushDispatcher>()
 builder.Services.AddSingleton<NotificationWorkerStatus>();
 builder.Services.AddHostedService<RabbitMqNotificationWorker>();
 builder.Services.AddHostedService<SubscriptionReminderWorker>();
+builder.Services.AddHostedService<RecurringNotificationWorker>();
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -85,6 +86,27 @@ await using (var scope = app.Services.CreateAsyncScope())
                 );
                 CREATE UNIQUE INDEX IX_NotificationDeviceTokens_Token ON dbo.NotificationDeviceTokens (Token);
                 CREATE INDEX IX_NotificationDeviceTokens_UserId_Platform ON dbo.NotificationDeviceTokens (UserId, Platform);
+            END;
+            IF OBJECT_ID(N'dbo.NotificationSchedules', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.NotificationSchedules (
+                    ScheduleId int IDENTITY(1,1) NOT NULL CONSTRAINT PK_NotificationSchedules PRIMARY KEY,
+                    Title nvarchar(150) NOT NULL,
+                    Message nvarchar(1000) NOT NULL,
+                    TargetUrl nvarchar(500) NULL,
+                    Audience nvarchar(20) NOT NULL,
+                    Frequency nvarchar(20) NOT NULL,
+                    DayOfMonth int NULL,
+                    HourLocal int NOT NULL,
+                    MinuteLocal int NOT NULL,
+                    TimeZoneOffsetMinutes int NOT NULL,
+                    SendEmail bit NOT NULL,
+                    IsEnabled bit NOT NULL,
+                    LastTriggeredUtc datetime2 NULL,
+                    CreatedAtUtc datetime2 NOT NULL,
+                    UpdatedAtUtc datetime2 NOT NULL
+                );
+                CREATE INDEX IX_NotificationSchedules_IsEnabled_Frequency ON dbo.NotificationSchedules (IsEnabled, Frequency);
             END;
             """);
     }
