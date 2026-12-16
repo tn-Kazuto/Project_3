@@ -14,12 +14,14 @@ import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.jamesthew.culinary.MainActivity
+import com.jamesthew.culinary.core.datastore.TokenManager
 import com.jamesthew.culinary.data.repository.PushTokenRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -27,6 +29,9 @@ class JamesThewFirebaseMessagingService : FirebaseMessagingService() {
 
     @Inject
     lateinit var pushTokenRepository: PushTokenRepository
+
+    @Inject
+    lateinit var tokenManager: TokenManager
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -39,6 +44,10 @@ class JamesThewFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
+        val isAuthenticated = runBlocking { !tokenManager.getToken().isNullOrBlank() }
+        if (!isAuthenticated) {
+            return
+        }
         ensureChannel(this)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

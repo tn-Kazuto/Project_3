@@ -30,6 +30,10 @@ public sealed class NotificationEventProcessor(
                 await ProcessSubscriptionExpiredAsync(
                     IntegrationEventSerializer.Deserialize<SubscriptionExpiredEvent>(body.Span), cancellationToken);
                 break;
+            case MessagingConstants.RoutingKeys.ContestCreated:
+                await ProcessContestCreatedAsync(
+                    IntegrationEventSerializer.Deserialize<ContestCreatedEvent>(body.Span), cancellationToken);
+                break;
             case MessagingConstants.RoutingKeys.ContestAnnounced:
                 await ProcessContestWinnerAsync(
                     IntegrationEventSerializer.Deserialize<ContestWinnerAnnouncedEvent>(body.Span), cancellationToken);
@@ -106,22 +110,48 @@ public sealed class NotificationEventProcessor(
             cancellationToken);
     }
 
+    private async Task ProcessContestCreatedAsync(ContestCreatedEvent message, CancellationToken cancellationToken)
+    {
+        var eventKey = $"contest.created:{message.ContestId}";
+        var activeSubscriberIds = await GetActivePaidSubscriberIdsAsync(message.CreatedBy, cancellationToken);
+
+        if (activeSubscriberIds.Count == 0)
+        {
+            return;
+        }
+
+        var typeLabel = message.ContestType.Equals("TIP", StringComparison.OrdinalIgnoreCase)
+            ? "cooking tip"
+            : "recipe";
+
+        var items = activeSubscriberIds.Select(userId => CreateNotification(
+            userId,
+            $"New contest: {message.Title}",
+            $"{message.CreatorName} launched a new {typeLabel} contest! Submit your entry before {message.EndDate:MMM dd, yyyy}.",
+            $"/contests/{message.ContestId}",
+            $"{eventKey}:user:{userId}"));
+
+        await AddNotificationsAsync(items, cancellationToken);
+        logger.LogInformation(
+            "Delivered automatic contest notification for ContestId {ContestId} ({Title}) to {Count} active paid subscribers.",
+            message.ContestId,
+            message.Title,
+            activeSubscriberIds.Count);
+    }
+
     private async Task ProcessContestWinnerAsync(ContestWinnerAnnouncedEvent message, CancellationToken cancellationToken)
     {
         var eventKey = $"contest.announced:{message.ContestId}:{message.WinnerEntryId}";
-        var activeUserIds = await dbContext.Recipients.AsNoTracking()
-            .Where(recipient => recipient.IsActive)
-            .Select(recipient => recipient.UserId)
-            .ToListAsync(cancellationToken);
+        var activeSubscriberIds = await GetActivePaidSubscriberIdsAsync(null, cancellationToken);
 
-        var notificationsToCreate = activeUserIds.Distinct().Select(userId => CreateNotification(
+        var notificationsToCreate = activeSubscriberIds.Select(userId => CreateNotification(
             userId,
             "A new culinary contest champion has been crowned",
             $"{message.WinnerName} won {message.ContestTitle} with '{message.PrizeDetails}'.",
             "/announcements",
             $"{eventKey}:user:{userId}")).ToList();
 
-        if (message.WinnerUserId is int winnerUserId && activeUserIds.Contains(winnerUserId))
+        if (message.WinnerUserId is int winnerUserId && activeSubscriberIds.Contains(winnerUserId))
         {
             notificationsToCreate.Add(CreateNotification(
                 winnerUserId,
@@ -152,34 +182,24 @@ public sealed class NotificationEventProcessor(
             }, cancellationToken);
     }
 
-    /// <summary>Fanout Pub/Sub Subscriber 1: Delivers in-app web notifications to all active paid subscribers.</summary>
+    /// <summary>Fanout Pub/Sub Subscriber 1: Delivers in-app web &amp; FCM push notifications exclusively to active paid subscribers.</summary>
     public async Task ProcessChefRecipeWebNotificationAsync(ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
     {
         var message = IntegrationEventSerializer.Deserialize<ChefRecipePublishedEvent>(body.Span);
-        var now = DateTime.UtcNow;
-        var eventKey = $"chef.recipe.published:{message.RecipeId}";
-
-        var paidSubscriberIds = await dbContext.Recipients.AsNoTracking()
-            .Where(recipient => recipient.IsActive
-                && recipient.Role == "MEMBER"
-                && recipient.SubscriptionEndUtc != null
-                && recipient.SubscriptionEndUtc > now
-                && recipient.UserId != message.AuthorId)
-            .Select(recipient => recipient.UserId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
+        var eventKey = $"recipe.published:{message.RecipeId}";
+        var paidSubscriberIds = await GetActivePaidSubscriberIdsAsync(message.AuthorId, cancellationToken);
 
         var tierLabel = message.IsFree ? "complimentary" : "VIP members-only";
         var items = paidSubscriberIds.Select(userId => CreateNotification(
             userId,
             $"{message.ChefName} published a new recipe: {message.Title}",
-            $"VIP Subscriber Alert — explore this new {tierLabel} {message.ContentType.ToLowerInvariant()} in {message.CategoryName}.",
+            $"Explore this new {tierLabel} {message.ContentType.ToLowerInvariant()} in {message.CategoryName}.",
             $"/recipes/{message.RecipeId}",
             $"{eventKey}:user:{userId}"));
 
         await AddNotificationsAsync(items, cancellationToken);
         logger.LogInformation(
-            "Delivered web recipe notification for RecipeId {RecipeId} ({Title}) to {Count} active paid subscribers.",
+            "Delivered automatic recipe notification for RecipeId {RecipeId} ({Title}) to {Count} active paid subscribers.",
             message.RecipeId,
             message.Title,
             paidSubscriberIds.Count);
@@ -215,16 +235,8 @@ public sealed class NotificationEventProcessor(
 
     private async Task ProcessRecipePublishedAsync(RecipePublishedEvent message, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
         var eventKey = $"recipe.published:{message.RecipeId}";
-        var recipientIds = await dbContext.Recipients.AsNoTracking()
-            .Where(recipient => recipient.IsActive
-                && recipient.Role == "MEMBER"
-                && recipient.SubscriptionEndUtc != null
-                && recipient.SubscriptionEndUtc > now
-                && recipient.UserId != message.AuthorId)
-            .Select(recipient => recipient.UserId)
-            .ToListAsync(cancellationToken);
+        var recipientIds = await GetActivePaidSubscriberIdsAsync(message.AuthorId, cancellationToken);
 
         var items = recipientIds.Select(userId => CreateNotification(
             userId,
@@ -239,10 +251,7 @@ public sealed class NotificationEventProcessor(
     private async Task ProcessTipPublishedAsync(TipPublishedEvent message, CancellationToken cancellationToken)
     {
         var eventKey = $"tip.published:{message.TipId}";
-        var recipientIds = await dbContext.Recipients.AsNoTracking()
-            .Where(recipient => recipient.IsActive && recipient.UserId != message.AuthorId)
-            .Select(recipient => recipient.UserId)
-            .ToListAsync(cancellationToken);
+        var recipientIds = await GetActivePaidSubscriberIdsAsync(message.AuthorId, cancellationToken);
 
         var items = recipientIds.Select(userId => CreateNotification(
             userId,
@@ -252,6 +261,20 @@ public sealed class NotificationEventProcessor(
             $"{eventKey}:user:{userId}"));
 
         await AddNotificationsAsync(items, cancellationToken);
+    }
+
+    private Task<List<int>> GetActivePaidSubscriberIdsAsync(int? excludeUserId, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        return dbContext.Recipients.AsNoTracking()
+            .Where(recipient => recipient.IsActive
+                && recipient.Role == AppConstants.Roles.Member
+                && recipient.SubscriptionEndUtc != null
+                && recipient.SubscriptionEndUtc > now
+                && (!excludeUserId.HasValue || recipient.UserId != excludeUserId.Value))
+            .Select(recipient => recipient.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
     }
 
     private async Task ProcessFeedbackSubmittedAsync(FeedbackSubmittedEvent message, CancellationToken cancellationToken)

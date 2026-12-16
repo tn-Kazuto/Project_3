@@ -429,40 +429,40 @@ public final class DaggerJamesThewApp_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
-      static String com_jamesthew_culinary_presentation_auth_AuthViewModel = "com.jamesthew.culinary.presentation.auth.AuthViewModel";
-
-      static String com_jamesthew_culinary_presentation_recipe_RecipeDetailViewModel = "com.jamesthew.culinary.presentation.recipe.RecipeDetailViewModel";
-
-      static String com_jamesthew_culinary_presentation_community_CommunityViewModel = "com.jamesthew.culinary.presentation.community.CommunityViewModel";
-
-      static String com_jamesthew_culinary_presentation_notifications_NotificationsViewModel = "com.jamesthew.culinary.presentation.notifications.NotificationsViewModel";
-
       static String com_jamesthew_culinary_presentation_account_AccountSettingsViewModel = "com.jamesthew.culinary.presentation.account.AccountSettingsViewModel";
-
-      static String com_jamesthew_culinary_presentation_studio_MyRecipesViewModel = "com.jamesthew.culinary.presentation.studio.MyRecipesViewModel";
 
       static String com_jamesthew_culinary_presentation_home_HomeViewModel = "com.jamesthew.culinary.presentation.home.HomeViewModel";
 
-      @KeepFieldType
-      AuthViewModel com_jamesthew_culinary_presentation_auth_AuthViewModel2;
+      static String com_jamesthew_culinary_presentation_community_CommunityViewModel = "com.jamesthew.culinary.presentation.community.CommunityViewModel";
 
-      @KeepFieldType
-      RecipeDetailViewModel com_jamesthew_culinary_presentation_recipe_RecipeDetailViewModel2;
+      static String com_jamesthew_culinary_presentation_studio_MyRecipesViewModel = "com.jamesthew.culinary.presentation.studio.MyRecipesViewModel";
 
-      @KeepFieldType
-      CommunityViewModel com_jamesthew_culinary_presentation_community_CommunityViewModel2;
+      static String com_jamesthew_culinary_presentation_auth_AuthViewModel = "com.jamesthew.culinary.presentation.auth.AuthViewModel";
 
-      @KeepFieldType
-      NotificationsViewModel com_jamesthew_culinary_presentation_notifications_NotificationsViewModel2;
+      static String com_jamesthew_culinary_presentation_notifications_NotificationsViewModel = "com.jamesthew.culinary.presentation.notifications.NotificationsViewModel";
+
+      static String com_jamesthew_culinary_presentation_recipe_RecipeDetailViewModel = "com.jamesthew.culinary.presentation.recipe.RecipeDetailViewModel";
 
       @KeepFieldType
       AccountSettingsViewModel com_jamesthew_culinary_presentation_account_AccountSettingsViewModel2;
 
       @KeepFieldType
+      HomeViewModel com_jamesthew_culinary_presentation_home_HomeViewModel2;
+
+      @KeepFieldType
+      CommunityViewModel com_jamesthew_culinary_presentation_community_CommunityViewModel2;
+
+      @KeepFieldType
       MyRecipesViewModel com_jamesthew_culinary_presentation_studio_MyRecipesViewModel2;
 
       @KeepFieldType
-      HomeViewModel com_jamesthew_culinary_presentation_home_HomeViewModel2;
+      AuthViewModel com_jamesthew_culinary_presentation_auth_AuthViewModel2;
+
+      @KeepFieldType
+      NotificationsViewModel com_jamesthew_culinary_presentation_notifications_NotificationsViewModel2;
+
+      @KeepFieldType
+      RecipeDetailViewModel com_jamesthew_culinary_presentation_recipe_RecipeDetailViewModel2;
     }
   }
 
@@ -521,40 +521,40 @@ public final class DaggerJamesThewApp_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
-      static String com_jamesthew_culinary_presentation_home_HomeViewModel = "com.jamesthew.culinary.presentation.home.HomeViewModel";
+      static String com_jamesthew_culinary_presentation_community_CommunityViewModel = "com.jamesthew.culinary.presentation.community.CommunityViewModel";
 
       static String com_jamesthew_culinary_presentation_notifications_NotificationsViewModel = "com.jamesthew.culinary.presentation.notifications.NotificationsViewModel";
 
-      static String com_jamesthew_culinary_presentation_community_CommunityViewModel = "com.jamesthew.culinary.presentation.community.CommunityViewModel";
-
-      static String com_jamesthew_culinary_presentation_studio_MyRecipesViewModel = "com.jamesthew.culinary.presentation.studio.MyRecipesViewModel";
-
       static String com_jamesthew_culinary_presentation_recipe_RecipeDetailViewModel = "com.jamesthew.culinary.presentation.recipe.RecipeDetailViewModel";
-
-      static String com_jamesthew_culinary_presentation_account_AccountSettingsViewModel = "com.jamesthew.culinary.presentation.account.AccountSettingsViewModel";
 
       static String com_jamesthew_culinary_presentation_auth_AuthViewModel = "com.jamesthew.culinary.presentation.auth.AuthViewModel";
 
-      @KeepFieldType
-      HomeViewModel com_jamesthew_culinary_presentation_home_HomeViewModel2;
+      static String com_jamesthew_culinary_presentation_home_HomeViewModel = "com.jamesthew.culinary.presentation.home.HomeViewModel";
 
-      @KeepFieldType
-      NotificationsViewModel com_jamesthew_culinary_presentation_notifications_NotificationsViewModel2;
+      static String com_jamesthew_culinary_presentation_studio_MyRecipesViewModel = "com.jamesthew.culinary.presentation.studio.MyRecipesViewModel";
+
+      static String com_jamesthew_culinary_presentation_account_AccountSettingsViewModel = "com.jamesthew.culinary.presentation.account.AccountSettingsViewModel";
 
       @KeepFieldType
       CommunityViewModel com_jamesthew_culinary_presentation_community_CommunityViewModel2;
 
       @KeepFieldType
-      MyRecipesViewModel com_jamesthew_culinary_presentation_studio_MyRecipesViewModel2;
+      NotificationsViewModel com_jamesthew_culinary_presentation_notifications_NotificationsViewModel2;
 
       @KeepFieldType
       RecipeDetailViewModel com_jamesthew_culinary_presentation_recipe_RecipeDetailViewModel2;
 
       @KeepFieldType
-      AccountSettingsViewModel com_jamesthew_culinary_presentation_account_AccountSettingsViewModel2;
+      AuthViewModel com_jamesthew_culinary_presentation_auth_AuthViewModel2;
 
       @KeepFieldType
-      AuthViewModel com_jamesthew_culinary_presentation_auth_AuthViewModel2;
+      HomeViewModel com_jamesthew_culinary_presentation_home_HomeViewModel2;
+
+      @KeepFieldType
+      MyRecipesViewModel com_jamesthew_culinary_presentation_studio_MyRecipesViewModel2;
+
+      @KeepFieldType
+      AccountSettingsViewModel com_jamesthew_culinary_presentation_account_AccountSettingsViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -735,7 +735,7 @@ public final class DaggerJamesThewApp_HiltComponents_SingletonC {
     }
 
     @Override
-    public void injectJamesThewApp(JamesThewApp jamesThewApp) {
+    public void injectJamesThewApp(JamesThewApp arg0) {
     }
 
     @Override

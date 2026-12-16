@@ -44,6 +44,39 @@ public static class AppConstants
         public const int AnnualDurationDays = 365;
     }
 
+    public static class RevenueSplit
+    {
+        public const decimal AdminCommissionRate = 0.10m;
+        public const decimal ChefShareRate = 0.90m;
+        public const int AdminCommissionPercentage = 10;
+        public const int ChefSharePercentage = 90;
+
+        public static (decimal AdminShare, decimal ChefShare) CalculateSplit(decimal grossAmount)
+        {
+            var safeGross = Math.Max(0m, grossAmount);
+            var adminShare = Math.Round(safeGross * AdminCommissionRate, 2, MidpointRounding.AwayFromZero);
+            var chefShare = safeGross - adminShare;
+            return (adminShare, chefShare);
+        }
+
+        public static (decimal AdminShare, decimal ChefShare) ResolveSplit(
+            decimal grossAmount,
+            decimal? storedAdminShare,
+            decimal? storedChefShare)
+        {
+            if (storedAdminShare.HasValue &&
+                storedChefShare.HasValue &&
+                storedAdminShare.Value >= 0m &&
+                storedChefShare.Value >= 0m &&
+                storedAdminShare.Value + storedChefShare.Value == grossAmount)
+            {
+                return (storedAdminShare.Value, storedChefShare.Value);
+            }
+
+            return CalculateSplit(grossAmount);
+        }
+    }
+
     public static class ContentTypes
     {
         public const string Article = "Article";

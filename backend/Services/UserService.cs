@@ -165,11 +165,14 @@ namespace backend.Services
 
             userRepo.Update(user);
 
+            var (adminShare, chefShare) = AppConstants.RevenueSplit.CalculateSplit(amount);
             var payment = new Payment
             {
                 UserId = user.UserId,
                 PlanType = user.SubscriptionPlan,
                 Amount = amount,
+                AdminShareAmount = adminShare,
+                ChefShareAmount = chefShare,
                 PaymentDate = now,
                 Status = "COMPLETED"
             };
@@ -354,14 +357,94 @@ namespace backend.Services
 
         public async Task<ApiResponse<RevenueStatsDto>> GetRevenueStatsAsync()
         {
+            var snapshot = await LoadCompletedLedgerSnapshotAsync();
+            return ApiResponse<RevenueStatsDto>.Ok(BuildRevenueStatsDto(snapshot));
+        }
+
+        public async Task<ApiResponse<ChefRevenueStatsDto>> GetChefRevenueStatsAsync(int currentUserId)
+        {
             var userRepo = _uow.Repository<User>();
-            var members = await userRepo.QueryReadOnly()
-                .Where(u => u.Role == AppConstants.Roles.Member)
-                .ToListAsync();
+            var actor = await userRepo.GetByIdAsync(currentUserId);
+            if (actor == null)
+            {
+                return ApiResponse<ChefRevenueStatsDto>.Fail("User account not found.");
+            }
+
+            var snapshot = await LoadCompletedLedgerSnapshotAsync();
+            var chefDisplayName = string.Equals(actor.Role, AppConstants.Roles.Chef, StringComparison.OrdinalIgnoreCase)
+                ? actor.FullName
+                : snapshot.ChefAccountName;
+
+            var monthlyPayments = snapshot.CompletedTransactions.Where(p => p.PlanType == "MONTHLY").ToList();
+            var yearlyPayments = snapshot.CompletedTransactions.Where(p => p.PlanType == "YEARLY").ToList();
+
+            var dto = new ChefRevenueStatsDto
+            {
+                ChefAccountName = chefDisplayName,
+                ChefSharePercentage = AppConstants.RevenueSplit.ChefSharePercentage,
+                AdminCommissionPercentage = AppConstants.RevenueSplit.AdminCommissionPercentage,
+                TotalSubscribersCount = snapshot.TotalMembers,
+                ActiveSubscribersCount = snapshot.ActiveSubscribers,
+                ExpiredSubscribersCount = snapshot.ExpiredSubscribers,
+                MonthlySubscribersCount = snapshot.MonthlyActiveSubscribers,
+                YearlySubscribersCount = snapshot.YearlyActiveSubscribers,
+                TotalTransactions = snapshot.CompletedTransactions.Count,
+                MonthlyTransactionsCount = monthlyPayments.Count,
+                YearlyTransactionsCount = yearlyPayments.Count,
+                TotalGrossRevenue = snapshot.CompletedTransactions.Sum(p => p.Amount),
+                MonthlyGrossRevenue = monthlyPayments.Sum(p => p.Amount),
+                YearlyGrossRevenue = yearlyPayments.Sum(p => p.Amount),
+                ChefNetEarnings = snapshot.CompletedTransactions.Sum(p => p.ChefShareAmount),
+                ChefMonthlyEarnings = monthlyPayments.Sum(p => p.ChefShareAmount),
+                ChefYearlyEarnings = yearlyPayments.Sum(p => p.ChefShareAmount),
+                AdminPlatformFeeTotal = snapshot.CompletedTransactions.Sum(p => p.AdminShareAmount),
+                PaymentGatewayMode = snapshot.GatewayMode,
+                RecentTransactions = snapshot.CompletedTransactions
+                    .Take(20)
+                    .Select(tx => new ChefSubscriptionTransactionDto
+                    {
+                        PaymentId = tx.PaymentId,
+                        SubscriberName = tx.FullName,
+                        PlanType = tx.PlanType,
+                        GrossAmount = tx.Amount,
+                        ChefEarnedAmount = tx.ChefShareAmount,
+                        AdminFeeAmount = tx.AdminShareAmount,
+                        PaymentDate = tx.PaymentDate,
+                        Status = tx.Status
+                    })
+                    .ToList()
+            };
+
+            return ApiResponse<ChefRevenueStatsDto>.Ok(dto);
+        }
+
+        private sealed record LedgerSnapshot(
+            List<PaymentTransactionDto> CompletedTransactions,
+            int ActiveSubscribers,
+            int MonthlyActiveSubscribers,
+            int YearlyActiveSubscribers,
+            int ExpiredSubscribers,
+            int TotalMembers,
+            string ChefAccountName,
+            string GatewayMode);
+
+        private async Task<LedgerSnapshot> LoadCompletedLedgerSnapshotAsync()
+        {
+            var userRepo = _uow.Repository<User>();
+            var allUsers = await userRepo.QueryReadOnly().ToListAsync();
+            var members = allUsers.Where(u => u.Role == AppConstants.Roles.Member).ToList();
+            var primaryChef = allUsers
+                .Where(u => u.Role == AppConstants.Roles.Chef)
+                .OrderBy(u => u.CreatedAt)
+                .FirstOrDefault();
+            var chefAccountName = primaryChef?.FullName ?? "Resident Chef Account";
 
             var now = DateTime.UtcNow;
-            var activeSubscribers = members.Count(u => u.SubscriptionEnd.HasValue && u.SubscriptionEnd.Value > now);
-            var expiredSubscribers = members.Count(u => !u.SubscriptionEnd.HasValue || u.SubscriptionEnd.Value <= now);
+            var activeMemberList = members.Where(u => u.SubscriptionEnd.HasValue && u.SubscriptionEnd.Value > now).ToList();
+            var activeSubscribers = activeMemberList.Count;
+            var monthlyActiveSubscribers = activeMemberList.Count(u => NormalizePlanType(u.SubscriptionPlan) == "MONTHLY");
+            var yearlyActiveSubscribers = activeMemberList.Count(u => NormalizePlanType(u.SubscriptionPlan) == "YEARLY");
+            var expiredSubscribers = members.Count - activeSubscribers;
             var totalMembers = members.Count;
 
             List<PaymentTransactionDto> completedTransactions;
@@ -372,8 +455,7 @@ namespace backend.Services
                 try
                 {
                     var remotePayments = await _billingServiceClient.GetAllPaymentsAsync();
-                    var usersById = await userRepo.QueryReadOnly()
-                        .ToDictionaryAsync(u => u.UserId);
+                    var usersById = allUsers.ToDictionary(u => u.UserId);
 
                     gatewayMode = "MICROSERVICES_SIMULATED_SANDBOX";
                     var completedRemote = remotePayments
@@ -392,6 +474,9 @@ namespace backend.Services
                             displayId++;
                         }
 
+                        var (adminShare, chefShare) = AppConstants.RevenueSplit.ResolveSplit(
+                            p.Amount, p.AdminShareAmount, p.ChefShareAmount);
+
                         return new PaymentTransactionDto
                         {
                             PaymentId = displayId,
@@ -401,13 +486,22 @@ namespace backend.Services
                             Email = owner?.Email ?? string.Empty,
                             PlanType = NormalizePlanType(p.PlanType),
                             Amount = p.Amount,
+                            AdminShareAmount = adminShare,
+                            ChefShareAmount = chefShare,
                             PaymentDate = p.PaymentDateUtc,
                             Status = p.Status
                         };
                     }).ToList();
 
-                    return ApiResponse<RevenueStatsDto>.Ok(BuildRevenueStatsDto(
-                        completedTransactions, activeSubscribers, expiredSubscribers, totalMembers, gatewayMode));
+                    return new LedgerSnapshot(
+                        completedTransactions,
+                        activeSubscribers,
+                        monthlyActiveSubscribers,
+                        yearlyActiveSubscribers,
+                        expiredSubscribers,
+                        totalMembers,
+                        chefAccountName,
+                        gatewayMode);
                 }
                 catch (Exception ex)
                 {
@@ -422,46 +516,67 @@ namespace backend.Services
                 .OrderByDescending(p => p.PaymentDate)
                 .ToListAsync();
 
-            completedTransactions = payments.Select(p => new PaymentTransactionDto
+            completedTransactions = payments.Select(p =>
             {
-                PaymentId = p.PaymentId,
-                UserId = p.UserId,
-                UserName = p.User != null ? p.User.Username : $"Member #{p.UserId}",
-                FullName = p.User != null ? p.User.FullName : $"Member #{p.UserId}",
-                Email = p.User != null ? p.User.Email : string.Empty,
-                PlanType = NormalizePlanType(p.PlanType),
-                Amount = p.Amount,
-                PaymentDate = p.PaymentDate,
-                Status = p.Status
+                var (adminShare, chefShare) = AppConstants.RevenueSplit.ResolveSplit(
+                    p.Amount, p.AdminShareAmount, p.ChefShareAmount);
+
+                return new PaymentTransactionDto
+                {
+                    PaymentId = p.PaymentId,
+                    UserId = p.UserId,
+                    UserName = p.User != null ? p.User.Username : $"Member #{p.UserId}",
+                    FullName = p.User != null ? p.User.FullName : $"Member #{p.UserId}",
+                    Email = p.User != null ? p.User.Email : string.Empty,
+                    PlanType = NormalizePlanType(p.PlanType),
+                    Amount = p.Amount,
+                    AdminShareAmount = adminShare,
+                    ChefShareAmount = chefShare,
+                    PaymentDate = p.PaymentDate,
+                    Status = p.Status
+                };
             }).ToList();
 
-            return ApiResponse<RevenueStatsDto>.Ok(BuildRevenueStatsDto(
-                completedTransactions, activeSubscribers, expiredSubscribers, totalMembers, gatewayMode));
+            return new LedgerSnapshot(
+                completedTransactions,
+                activeSubscribers,
+                monthlyActiveSubscribers,
+                yearlyActiveSubscribers,
+                expiredSubscribers,
+                totalMembers,
+                chefAccountName,
+                gatewayMode);
         }
 
-        private static RevenueStatsDto BuildRevenueStatsDto(
-            List<PaymentTransactionDto> completedTransactions,
-            int activeSubscribers,
-            int expiredSubscribers,
-            int totalMembers,
-            string gatewayMode)
+        private static RevenueStatsDto BuildRevenueStatsDto(LedgerSnapshot snapshot)
         {
-            var monthlyPayments = completedTransactions.Where(p => p.PlanType == "MONTHLY").ToList();
-            var yearlyPayments = completedTransactions.Where(p => p.PlanType == "YEARLY").ToList();
+            var monthlyPayments = snapshot.CompletedTransactions.Where(p => p.PlanType == "MONTHLY").ToList();
+            var yearlyPayments = snapshot.CompletedTransactions.Where(p => p.PlanType == "YEARLY").ToList();
 
             return new RevenueStatsDto
             {
-                TotalRevenue = completedTransactions.Sum(p => p.Amount),
+                TotalRevenue = snapshot.CompletedTransactions.Sum(p => p.Amount),
                 MonthlyRevenue = monthlyPayments.Sum(p => p.Amount),
                 YearlyRevenue = yearlyPayments.Sum(p => p.Amount),
-                TotalTransactions = completedTransactions.Count,
+                AdminCommissionPercentage = AppConstants.RevenueSplit.AdminCommissionPercentage,
+                ChefSharePercentage = AppConstants.RevenueSplit.ChefSharePercentage,
+                AdminEarnings = snapshot.CompletedTransactions.Sum(p => p.AdminShareAmount),
+                AdminMonthlyEarnings = monthlyPayments.Sum(p => p.AdminShareAmount),
+                AdminYearlyEarnings = yearlyPayments.Sum(p => p.AdminShareAmount),
+                ChefPayoutTotal = snapshot.CompletedTransactions.Sum(p => p.ChefShareAmount),
+                ChefMonthlyPayout = monthlyPayments.Sum(p => p.ChefShareAmount),
+                ChefYearlyPayout = yearlyPayments.Sum(p => p.ChefShareAmount),
+                ChefAccountName = snapshot.ChefAccountName,
+                TotalTransactions = snapshot.CompletedTransactions.Count,
                 MonthlyTransactionsCount = monthlyPayments.Count,
                 YearlyTransactionsCount = yearlyPayments.Count,
-                ActiveSubscribersCount = activeSubscribers,
-                ExpiredSubscribersCount = expiredSubscribers,
-                TotalMembersCount = totalMembers,
-                PaymentGatewayMode = gatewayMode,
-                RecentTransactions = completedTransactions.Take(20).ToList()
+                ActiveSubscribersCount = snapshot.ActiveSubscribers,
+                MonthlySubscribersCount = snapshot.MonthlyActiveSubscribers,
+                YearlySubscribersCount = snapshot.YearlyActiveSubscribers,
+                ExpiredSubscribersCount = snapshot.ExpiredSubscribers,
+                TotalMembersCount = snapshot.TotalMembers,
+                PaymentGatewayMode = snapshot.GatewayMode,
+                RecentTransactions = snapshot.CompletedTransactions.Take(20).ToList()
             };
         }
 

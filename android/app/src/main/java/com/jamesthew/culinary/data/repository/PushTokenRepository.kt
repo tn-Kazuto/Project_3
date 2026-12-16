@@ -1,6 +1,7 @@
 package com.jamesthew.culinary.data.repository
 
 import android.content.Context
+import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.jamesthew.culinary.core.datastore.TokenManager
@@ -18,10 +19,16 @@ class PushTokenRepository @Inject constructor(
     private val notificationApi: NotificationApiService,
     private val tokenManager: TokenManager
 ) {
-    /** Fetches the active FCM registration token if Firebase is configured and binds it to the signed-in user. */
+    /** Fetches the active FCM registration token if logged in, or revokes any stale token when signed out. */
     suspend fun syncCurrentDeviceToken() {
         val jwt = tokenManager.getToken()
-        if (jwt.isNullOrBlank() || FirebaseApp.getApps(context).isEmpty()) {
+        if (jwt.isNullOrBlank()) {
+            tokenManager.clearFcmToken()
+            deleteFcmTokenLocally()
+            NotificationManagerCompat.from(context).cancelAll()
+            return
+        }
+        if (FirebaseApp.getApps(context).isEmpty()) {
             return
         }
 
@@ -46,18 +53,36 @@ class PushTokenRepository @Inject constructor(
         }
     }
 
-    /** Unbinds the active FCM token before local JWT credentials are cleared on logout. */
+    /** Unbinds the active FCM token from the server and invalidates it locally on logout. */
     suspend fun unregisterCurrentDeviceToken() {
-        val fcmToken = tokenManager.getFcmToken() ?: return
+        val fcmToken = tokenManager.getFcmToken() ?: fetchFcmTokenOrNull()
         tokenManager.clearFcmToken()
 
         val jwt = tokenManager.getToken()
-        if (jwt.isNullOrBlank()) return
+        if (!jwt.isNullOrBlank() && !fcmToken.isNullOrBlank()) {
+            try {
+                notificationApi.unregisterDeviceToken(fcmToken)
+            } catch (_: Exception) {
+                // Best-effort cleanup; deleting the FCM instance token below also blocks future pushes.
+            }
+        }
 
+        deleteFcmTokenLocally()
+        NotificationManagerCompat.from(context).cancelAll()
+    }
+
+    private suspend fun deleteFcmTokenLocally() = suspendCancellableCoroutine { continuation ->
         try {
-            notificationApi.unregisterDeviceToken(fcmToken)
+            if (FirebaseApp.getApps(context).isEmpty()) {
+                if (continuation.isActive) continuation.resume(Unit)
+                return@suspendCancellableCoroutine
+            }
+            FirebaseMessaging.getInstance().deleteToken()
+                .addOnCompleteListener {
+                    if (continuation.isActive) continuation.resume(Unit)
+                }
         } catch (_: Exception) {
-            // Best-effort cleanup; expired tokens are also removed server-side on delivery failure.
+            if (continuation.isActive) continuation.resume(Unit)
         }
     }
 

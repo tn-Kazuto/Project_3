@@ -20,6 +20,7 @@ namespace backend.Services
         Task<ApiResponse<UserDto>> UpdateUserRoleAsync(int targetUserId, int actingAdminId, UpdateUserRoleRequest request);
         Task<ApiResponse<UserDto>> CreateChefAsync(CreateChefRequest request);
         Task<ApiResponse<RevenueStatsDto>> GetRevenueStatsAsync();
+        Task<ApiResponse<ChefRevenueStatsDto>> GetChefRevenueStatsAsync(int currentUserId);
     }
 }
 

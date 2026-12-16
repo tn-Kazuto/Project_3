@@ -32,6 +32,8 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options)
             entity.HasKey(payment => payment.PaymentId);
             entity.Property(payment => payment.PlanType).HasMaxLength(10).IsRequired();
             entity.Property(payment => payment.Amount).HasPrecision(10, 2);
+            entity.Property(payment => payment.AdminShareAmount).HasPrecision(10, 2);
+            entity.Property(payment => payment.ChefShareAmount).HasPrecision(10, 2);
             entity.Property(payment => payment.Status).HasMaxLength(15).IsRequired();
             entity.Property(payment => payment.IdempotencyKey).HasMaxLength(100).IsRequired();
             entity.HasIndex(payment => new { payment.UserId, payment.IdempotencyKey }).IsUnique();

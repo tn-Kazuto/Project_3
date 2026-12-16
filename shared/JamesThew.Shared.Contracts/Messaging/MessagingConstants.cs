@@ -23,6 +23,7 @@ public static class MessagingConstants
         public const string SubscriptionExpired = "subscription.expired";
         public const string RecipePublished = "recipe.published";
         public const string TipPublished = "tip.published";
+        public const string ContestCreated = "contest.created";
         public const string ContestAnnounced = "contest.announced";
         public const string ContestVoteCasted = "contest.vote.casted";
         public const string FeedbackSubmitted = "feedback.submitted";
