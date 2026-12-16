@@ -568,8 +568,10 @@ public sealed class NotificationApplicationService(
         TimeZoneOffsetMinutes = schedule.TimeZoneOffsetMinutes,
         SendEmail = schedule.SendEmail,
         IsEnabled = schedule.IsEnabled,
-        LastTriggeredUtc = schedule.LastTriggeredUtc,
-        CreatedAtUtc = schedule.CreatedAtUtc
+        LastTriggeredUtc = schedule.LastTriggeredUtc.HasValue
+            ? DateTime.SpecifyKind(schedule.LastTriggeredUtc.Value, DateTimeKind.Utc)
+            : null,
+        CreatedAtUtc = DateTime.SpecifyKind(schedule.CreatedAtUtc, DateTimeKind.Utc)
     };
 
     private static string? NormalizeTargetUrl(string? rawTargetUrl)
