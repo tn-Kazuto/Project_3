@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.js',
-  fullyParallel: true,
+  fullyParallel: false,
   workers: process.env.CI ? 2 : 4,
   reporter: 'list',
   timeout: 20_000,
