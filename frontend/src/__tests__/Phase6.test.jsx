@@ -132,7 +132,7 @@ describe('Phase 6 Frontend Tests - Recipes & Tips', () => {
     fireEvent.change(searchInput, { target: { value: 'chicken' } });
 
     await waitFor(() => {
-      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ search: 'chicken' }));
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ search: 'chicken' }), expect.anything());
     });
   });
 
@@ -154,7 +154,7 @@ describe('Phase 6 Frontend Tests - Recipes & Tips', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Italian' }));
 
     await waitFor(() => {
-      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 3 }));
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 3 }), expect.anything());
     });
   });
 

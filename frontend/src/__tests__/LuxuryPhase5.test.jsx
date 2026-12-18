@@ -11,6 +11,9 @@ import * as apiModule from '../services/api';
 describe('Luxury Phase L5 Tests - Community Pages (Contests, Announcements, Feedback)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(apiModule.announcementApi, 'getAll').mockResolvedValue({
+      data: { success: true, data: [] },
+    });
   });
 
   const mockContests = [

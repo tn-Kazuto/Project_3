@@ -191,7 +191,7 @@ describe('Phase 8 Frontend Tests - Admin Dashboard', () => {
     });
   };
 
-  it('TC8.1 - Regular Member visiting /admin is redirected away', async () => {
+  it('TC8.1 - Regular Member visiting /admin receives a 403 page', async () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: { userId: 2, fullName: 'Regular Member', role: 'MEMBER' },
       isAuthenticated: true,
@@ -215,8 +215,8 @@ describe('Phase 8 Frontend Tests - Admin Dashboard', () => {
       </MemoryRouter>
     );
 
-    // ProtectedRoute should redirect to /
-    expect(screen.getByText('Public Home Page')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '403' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
     expect(screen.queryByText(/Chef James Thew Executive Dashboard/i)).not.toBeInTheDocument();
   });
 

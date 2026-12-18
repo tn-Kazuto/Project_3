@@ -10,6 +10,7 @@ import { RecipeCard } from '../../components/common/RecipeCard';
 import { getSafeHttpsUrl } from '../../utils/safeUrl';
 import { AtelierDropdown } from '../../components/common/AtelierDropdown';
 import { splitHalfText } from '../../utils/contentPreview';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { FALLBACK_RECIPE_IMAGE } from './home/homeData';
 
 const ACCESS_TIER_OPTIONS = [
@@ -33,6 +34,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm.trim());
   const [tierFilter, setTierFilter] = useState('all'); // 'all', 'free', 'members'
   const [formatFilter, setFormatFilter] = useState('ALL'); // 'ALL', 'ARTICLE', 'VIDEO', 'TALKSHOW', 'LIVESHOW'
   const [loading, setLoading] = useState(true);
@@ -75,6 +77,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
   // Fetch recipes or tips based on filters & page
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
     const fetchData = async () => {
       setLoading(true);
       setLoadError('');
@@ -90,8 +93,8 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
         if (!isAuthenticated) params.includePreviews = true;
 
         if (activeTab === 'recipes') {
-          if (searchTerm.trim()) params.search = searchTerm.trim();
-          const res = await recipeApi.getAll(params);
+          if (debouncedSearchTerm) params.search = debouncedSearchTerm;
+          const res = await recipeApi.getAll(params, controller.signal);
           if (!isMounted) return;
           if (res.data?.success) {
             let data = res.data.data;
@@ -123,11 +126,11 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
           }
 
           // Concurrently ensure cooking tips count is available for the tab switcher
-          if (tips.length === 0 || searchTerm.trim()) {
+          if (tips.length === 0 || debouncedSearchTerm) {
             const tipParams = {};
-            if (searchTerm.trim()) tipParams.search = searchTerm.trim();
+            if (debouncedSearchTerm) tipParams.search = debouncedSearchTerm;
             if (!isAuthenticated) tipParams.includePreviews = true;
-            tipApi.getAll(tipParams)
+            tipApi.getAll(tipParams, controller.signal)
               .then((tipRes) => {
                 if (!isMounted || !tipRes.data?.success) return;
                 const tipData = tipRes.data.data;
@@ -142,8 +145,8 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
               });
           }
         } else {
-          if (searchTerm.trim()) params.search = searchTerm.trim();
-          const res = await tipApi.getAll(params);
+          if (debouncedSearchTerm) params.search = debouncedSearchTerm;
+          const res = await tipApi.getAll(params, controller.signal);
           if (!isMounted) return;
           if (res.data?.success) {
             let data = res.data.data;
@@ -169,11 +172,11 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
           }
 
           // Concurrently ensure recipes count is available for the tab switcher
-          if (recipes.length === 0 || searchTerm.trim()) {
+          if (recipes.length === 0 || debouncedSearchTerm) {
             const recipeParams = {};
-            if (searchTerm.trim()) recipeParams.search = searchTerm.trim();
+            if (debouncedSearchTerm) recipeParams.search = debouncedSearchTerm;
             if (!isAuthenticated) recipeParams.includePreviews = true;
-            recipeApi.getAll(recipeParams)
+            recipeApi.getAll(recipeParams, controller.signal)
               .then((recipeRes) => {
                 if (!isMounted || !recipeRes.data?.success) return;
                 const recipeData = recipeRes.data.data;
@@ -189,7 +192,7 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
           }
         }
       } catch (err) {
-        if (!isMounted) return;
+        if (!isMounted || controller.signal.aborted) return;
         console.error('Error loading recipes/tips:', err);
         setLoadError('The culinary library could not be loaded. Check your connection and try again.');
       } finally {
@@ -200,8 +203,9 @@ export const RecipesPage = ({ initialTab = 'recipes' }) => {
     fetchData();
     return () => {
       isMounted = false;
+      controller.abort();
     };
-  }, [activeTab, selectedCategory, searchTerm, tierFilter, formatFilter, currentPage, retryKey, isAuthenticated]);
+  }, [activeTab, selectedCategory, debouncedSearchTerm, tierFilter, formatFilter, currentPage, retryKey, isAuthenticated]);
 
   const handleCardClick = (item, isRecipe = true) => {
     if (isRecipe) {

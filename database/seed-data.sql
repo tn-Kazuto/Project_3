@@ -65,7 +65,7 @@ BEGIN
     '2. Process citrus, ginger, and turmeric through a low-speed masticating cold-press juicer (under 50 RPM) to prevent frictional heat oxidation.' + CHAR(13) + CHAR(10) +
     '3. Whisk wildflower honey and freshly cracked black pepper into the strained elixir. The piperine in black pepper increases curcumin bioavailability by up to 2000%.' + CHAR(13) + CHAR(10) +
     '4. Serve chilled over hand-carved ice with a twist of lemon zest.',
-    'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=1200&q=80', 1, 'ARTICLE', NULL,
+    'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=1200&q=80', 1, 'ARTICLE', 'https://www.youtube.com/watch?v=VI6EBGyStf0',
     'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=600&q=80', 64, DATEADD(day, -10, SYSUTCDATETIME()));
 END;
 
@@ -78,7 +78,7 @@ BEGIN
     '2. In a small glass beaker, dissolve the deep emerald spirulina powder in fresh lime juice to prevent clumping.' + CHAR(13) + CHAR(10) +
     '3. Combine botanical juice with spirulina concentrate; strain through an ultra-fine mesh chinois.' + CHAR(13) + CHAR(10) +
     '4. Garnish with bruised wild mint leaves and consume within 20 minutes for maximum live enzymes.',
-    'https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=1200&q=80', 0, 'VIDEO', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=1200&q=80', 0, 'VIDEO', 'https://www.youtube.com/watch?v=wlYRa8bJEX8',
     'https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=600&q=80', 118, DATEADD(day, -8, SYSUTCDATETIME()));
 END;
 
@@ -91,7 +91,7 @@ BEGIN
     '2. Sauté minced shallots and garlic in cultured butter until translucent; scoop out roasted squash flesh and add to pot.' + CHAR(13) + CHAR(10) +
     '3. Pour in simmering vegetable broth, simmer 15 minutes, then blend in a high-speed blender on maximum speed for 3 minutes until velvety silk.' + CHAR(13) + CHAR(10) +
     '4. Fry sage leaves in foaming butter until crisp. Ladle warm velouté into heated porcelain bowls, drizzle white truffle oil and finish with sage and toasted pepitas.',
-    'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=1200&q=80', 1, 'ARTICLE', NULL,
+    'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=1200&q=80', 1, 'ARTICLE', 'https://www.youtube.com/watch?v=7zF0ySWHlRQ',
     'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=600&q=80', 92, DATEADD(day, -7, SYSUTCDATETIME()));
 END;
 
@@ -104,7 +104,7 @@ BEGIN
     '2. Layer salted heirloom tomato slices, fold pastry edges over in rustic pleats, egg wash with farm yolk.' + CHAR(13) + CHAR(10) +
     '3. Bake at 210°C for 30 minutes until edges are golden bronze and crisp.' + CHAR(13) + CHAR(10) +
     '4. Tear smoked burrata across the warm galette center, spoon molecular basil caviar over top and serve immediately.',
-    'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1200&q=80', 0, 'TALKSHOW', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1200&q=80', 0, 'TALKSHOW', 'https://www.youtube.com/watch?v=o6z9E8qhmYc',
     'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80', 145, DATEADD(day, -6, SYSUTCDATETIME()));
 END;
 
@@ -117,7 +117,7 @@ BEGIN
     '2. Pulse herbs, garlic, and panko into vibrant green crumbs; pack generously over the Dijon-coated lamb rack.' + CHAR(13) + CHAR(10) +
     '3. Roast at 200°C for 14-16 minutes until internal core temperature reaches exactly 54°C (medium rare). Rest 10 minutes on warm carving board.' + CHAR(13) + CHAR(10) +
     '4. Deglaze skillet with Cabernet Sauvignon, reduce by two-thirds, swirl in veal glace and monter au beurre with cold butter. Carve into double chops.',
-    'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=80', 0, 'VIDEO', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=80', 0, 'VIDEO', 'https://www.youtube.com/watch?v=HxOqnF28tWg',
     'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80', 178, DATEADD(day, -4, SYSUTCDATETIME()));
 END;
 
@@ -130,7 +130,7 @@ BEGIN
     '2. Steep saffron threads in warm wine reduction; emulsify with cold butter into golden fragrant nectar.' + CHAR(13) + CHAR(10) +
     '3. Score sea bass skin at 5mm intervals. Place skin-side down in smoking hot pan with parchment paper and gentle weight for 4 minutes to guarantee glass-like crispy skin.' + CHAR(13) + CHAR(10) +
     '4. Flip for 60 seconds on flesh side. Swoosh fennel purée onto warm ceramic plate, rest sea bass on top and pool saffron emulsion around.',
-    'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=1200&q=80', 1, 'ARTICLE', NULL,
+    'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=1200&q=80', 1, 'ARTICLE', 'https://www.youtube.com/watch?v=UHikt76MUOw',
     'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=600&q=80', 135, DATEADD(day, -3, SYSUTCDATETIME()));
 END;
 
@@ -143,7 +143,7 @@ BEGIN
     '2. Cool zabaglione slightly; fold gently into room-temperature mascarpone cheese until glossy and uniform.' + CHAR(13) + CHAR(10) +
     '3. Quickly dip savoiardi ladyfingers in cooled espresso (1 second per side); layer neatly in vintage porcelain dish.' + CHAR(13) + CHAR(10) +
     '4. Spread mascarpone zabaglione cream, repeat for second layer, and chill overnight. Dust generously with bitter Valrhona cocoa powder before serving.',
-    'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=1200&q=80', 1, 'ARTICLE', NULL,
+    'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=1200&q=80', 1, 'ARTICLE', 'https://www.youtube.com/watch?v=9YCaRsHE8g4',
     'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=600&q=80', 230, DATEADD(day, -1, SYSUTCDATETIME()));
 END;
 
@@ -163,7 +163,7 @@ Ice cubes & rosemary sprig for garnish',
 3. Pass blood orange wedges through the juicer, blending naturally with the ruby pomegranate extract.
 4. Bruise the rosemary sprig gently between fingers to release essential oils; steep in the fresh juice for 3 minutes.
 5. Fill chilled crystal tumbler with artisanal ice cubes, pour the elixir over ice, top with a splash of sparkling water, and garnish with wild rosemary.',
-    N'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=1200&q=80', 1, N'ARTICLE', NULL, NULL, 18, SYSUTCDATETIME());
+    N'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=1200&q=80', 1, N'ARTICLE', N'https://www.youtube.com/watch?v=j_5hVE02sQA', NULL, 18, SYSUTCDATETIME());
 END;
 
 IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Royal Green Alkalizer: Cold-Pressed Celery, Green Apple, Baby Spinach & Fresh Ginger')
@@ -182,7 +182,7 @@ Pinch of Celtic Sea Salt',
 3. Bunch baby spinach tightly and press between apple slices for maximal chlorophyll yield.
 4. Add cucumber and young ginger, finishing with fresh lemon to stabilize antioxidants and prevent browning.
 5. Stir gently with a glass rod, add a micro-pinch of Celtic sea salt to unlock natural mineral electrolytes, and serve immediately in a frosted glass.',
-    N'https://images.unsplash.com/photo-1622597467836-f3285f2131b8?auto=format&fit=crop&w=1200&q=80', 0, N'ARTICLE', NULL, NULL, 24, SYSUTCDATETIME());
+    N'https://images.unsplash.com/photo-1622597467836-f3285f2131b8?auto=format&fit=crop&w=1200&q=80', 0, N'ARTICLE', N'https://www.youtube.com/watch?v=9CTbxKbscdA', NULL, 24, SYSUTCDATETIME());
 END;
 
 IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Artisanal Wild Forest Mushroom & Truffle Risotto with Aged Parmigiano')
@@ -206,7 +206,7 @@ Extra Virgin Olive Oil, Sea Salt, White Pepper',
 6. Add simmering stock ladle by ladle, stirring steadily for 16-17 minutes until rice is al dente with creamy starch suspension.
 7. Remove from heat (la mantecatura): vigorously beat in cold butter cubes and Parmigiano Reggiano until glossy and flowing (all''onda).
 8. Plate onto warm flat earthenware, top with sautéed forest mushrooms, and shave generous black truffle over top.',
-    N'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=1200&q=80', 1, N'ARTICLE', NULL, NULL, 35, SYSUTCDATETIME());
+    N'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=1200&q=80', 1, N'ARTICLE', N'https://www.youtube.com/watch?v=a5L7jQoX7fA', NULL, 35, SYSUTCDATETIME());
 END;
 
 IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Salt-Baked Golden & Chioggia Beetroot Carpaccio with Whipped Goat Cheese & Candied Walnuts')
@@ -229,7 +229,7 @@ Baby Arugula & Micro Purple Shiso',
 5. Caramelize walnut halves in wildflower honey over medium heat for 4 minutes until amber; spread on silicone mat to cool.
 6. Slice beets paper-thin (1.5mm) using a Japanese mandoline; arrange in overlapping concentric rosettes on a dark ceramic platter.
 7. Pipe neat quenelles of whipped Chèvre, scatter candied walnuts and micro shiso, and finish with drops of 12-year aged balsamic.',
-    N'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80', 0, N'ARTICLE', NULL, NULL, 42, SYSUTCDATETIME());
+    N'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80', 0, N'ARTICLE', N'https://www.youtube.com/watch?v=54qrYulKPsE', NULL, 42, SYSUTCDATETIME());
 END;
 
 IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Crispy Skin French Duck Breast with Blackberry-Port Wine Reduction & Parsnip Purée')
@@ -250,7 +250,7 @@ Fresh Thyme, Fleur de Sel, Coarse Black Pepper',
 4. Boil parsnips in salted water until knife-tender; blend in high-speed blender with milk and butter until silky smooth.
 5. In the same pan, sauté shallots in 1 tbsp duck fat, deglaze with Port wine, and reduce by half. Add demi-glace and fresh blackberries; simmer until syrupy.
 6. Carve duck breast into thick angled medallions, fan across parsnip purée, and spoon glossy blackberry reduction along the side.',
-    N'https://images.unsplash.com/photo-1518492104633-130d0cc84637?auto=format&fit=crop&w=1200&q=80', 1, N'ARTICLE', NULL, NULL, 56, SYSUTCDATETIME());
+    N'https://images.unsplash.com/photo-1518492104633-130d0cc84637?auto=format&fit=crop&w=1200&q=80', 1, N'ARTICLE', N'https://www.youtube.com/watch?v=-O_IaQ53BxI', NULL, 56, SYSUTCDATETIME());
 END;
 
 IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Prime Australian Wagyu Ribeye MB7+ with Charred Scallion Chimichurri & Bone Marrow Butter')
@@ -269,7 +269,7 @@ Maldon Sea Salt Flakes',
 4. Preheat heavy ridged cast-iron skillet until smoking hot. Sear Wagyu 2.5 minutes per side, creating a caramelized crust.
 5. Add butter, crushed garlic, and thyme sprigs to the pan; baste foaming aromatic butter over steaks for 90 seconds.
 6. Rest steaks for 8 minutes on a warm carving board. Slice against grain and crown with a medallion of bone marrow butter and a spoonful of charred scallion chimichurri.',
-    N'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=80', 0, N'ARTICLE', NULL, NULL, 64, SYSUTCDATETIME());
+    N'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=80', 0, N'ARTICLE', N'https://www.youtube.com/watch?v=XB3cmUWQn40', NULL, 64, SYSUTCDATETIME());
 END;
 
 IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Handmade Tagliolini with White Truffle Butter & 36-Month Parmigiano Reggiano')
@@ -290,7 +290,7 @@ Coarse Sea Salt for pasta water',
 6. In a warm serving skillet, melt truffle butter with 3 tablespoons of starchy pasta water to form an emulsified creamy glaze.
 7. Transfer pasta directly into pan, swirl vigorously with grated Vacche Rosse Parmigiano until coated.
 8. Twirl into high nests on preheated porcelain bowls and shave fresh white truffle tableside.',
-    N'https://images.unsplash.com/photo-1608897013039-887f21d8c804?auto=format&fit=crop&w=1200&q=80', 1, N'ARTICLE', NULL, NULL, 88, SYSUTCDATETIME());
+    N'https://images.unsplash.com/photo-1608897013039-887f21d8c804?auto=format&fit=crop&w=1200&q=80', 1, N'ARTICLE', N'https://www.youtube.com/watch?v=iq1JtzdLWlc', NULL, 88, SYSUTCDATETIME());
 END;
 
 IF NOT EXISTS (SELECT 1 FROM Recipes WHERE Title = N'Traditional Roman Spaghetti alla Carbonara with Crispy Guanciale & Organic Egg Crema')
@@ -310,8 +310,71 @@ Freshly Toasted Sarawak Whole Black Peppercorns (coarsely crushed)',
 6. Transfer pasta into the pan with remaining guanciale fat, tossing over heat for 1 minute with 60ml pasta water.
 7. Remove pan completely from heat (cool 30 seconds to prevent scrambling eggs), pour in egg-Pecorino mixture, and toss vigorously until a glossy, velvety emulsion coats every strand.
 8. Fold in crispy guanciale, dish immediately, and crown with extra Pecorino and cracked Sarawak pepper.',
-    N'https://images.unsplash.com/photo-1612874742237-6526221588e3?auto=format&fit=crop&w=1200&q=80', 0, N'ARTICLE', NULL, NULL, 112, SYSUTCDATETIME());
+    N'https://images.unsplash.com/photo-1612874742237-6526221588e3?auto=format&fit=crop&w=1200&q=80', 0, N'ARTICLE', N'https://www.youtube.com/watch?v=PmxFfs8gYHs', NULL, 112, SYSUTCDATETIME());
 END;
+
+-- Refresh video links on recipes that may already exist in the database.
+UPDATE Recipes
+SET VideoUrl = CASE Title
+    WHEN N'Handmade Fettuccine al Tartufo & Porcini' THEN N'https://www.youtube.com/watch?v=Q_a-D4QP21c'
+    WHEN N'Chef James Weekend Masterclass: Modern Plant-Based Gastronomy' THEN NULL
+    WHEN N'Live Kitchen Session: Autumn Truffle & Risotto Masterclass' THEN N'https://www.youtube.com/watch?v=a5L7jQoX7fA'
+    WHEN N'Golden Turmeric-Ginger Elixir & Cold-Pressed Citrus' THEN N'https://www.youtube.com/watch?v=VI6EBGyStf0'
+    WHEN N'Emerald Botanical Detox: Spirulina, Cucumber & Wild Mint' THEN N'https://www.youtube.com/watch?v=wlYRa8bJEX8'
+    WHEN N'Slow-Roasted Butternut Squash Velouté with Crispy Sage & White Truffle Oil' THEN N'https://www.youtube.com/watch?v=7zF0ySWHlRQ'
+    WHEN N'Heirloom Tomato & Smoked Burrata Galette with Basil Caviar' THEN N'https://www.youtube.com/watch?v=o6z9E8qhmYc'
+    WHEN N'Herb-Crusted Australian Rack of Lamb with Red Wine & Rosemary Jus' THEN N'https://www.youtube.com/watch?v=HxOqnF28tWg'
+    WHEN N'Pan-Seared Mediterranean Sea Bass with Fennel Purée & Saffron Emulsion' THEN N'https://www.youtube.com/watch?v=UHikt76MUOw'
+    WHEN N'Classic Venetian Tiramisù with Single-Origin Espresso & Zabaglione Cream' THEN N'https://www.youtube.com/watch?v=9YCaRsHE8g4'
+    WHEN N'Cold-Pressed Sicilian Blood Orange, Pomegranate & Wild Rosemary Tonic' THEN N'https://www.youtube.com/watch?v=j_5hVE02sQA'
+    WHEN N'Royal Green Alkalizer: Cold-Pressed Celery, Green Apple, Baby Spinach & Fresh Ginger' THEN N'https://www.youtube.com/watch?v=9CTbxKbscdA'
+    WHEN N'Artisanal Wild Forest Mushroom & Truffle Risotto with Aged Parmigiano' THEN N'https://www.youtube.com/watch?v=a5L7jQoX7fA'
+    WHEN N'Salt-Baked Golden & Chioggia Beetroot Carpaccio with Whipped Goat Cheese & Candied Walnuts' THEN N'https://www.youtube.com/watch?v=54qrYulKPsE'
+    WHEN N'Crispy Skin French Duck Breast with Blackberry-Port Wine Reduction & Parsnip Purée' THEN N'https://www.youtube.com/watch?v=-O_IaQ53BxI'
+    WHEN N'Prime Australian Wagyu Ribeye MB7+ with Charred Scallion Chimichurri & Bone Marrow Butter' THEN N'https://www.youtube.com/watch?v=XB3cmUWQn40'
+    WHEN N'Handmade Tagliolini with White Truffle Butter & 36-Month Parmigiano Reggiano' THEN N'https://www.youtube.com/watch?v=iq1JtzdLWlc'
+    WHEN N'Traditional Roman Spaghetti alla Carbonara with Crispy Guanciale & Organic Egg Crema' THEN N'https://www.youtube.com/watch?v=PmxFfs8gYHs'
+    WHEN N'Chef Marco''s Florentine Saffron Ravioli with Brown Butter & Crispy Sage' THEN N'https://www.youtube.com/watch?v=J0vc2OKcziE'
+    WHEN N'Amalfi Lemon & Herb-Brined Veal Osso Buco with Bone Marrow Gremolata' THEN N'https://www.youtube.com/watch?v=y8ri5MWnhXw'
+    WHEN N'Charred Heirloom Artichokes alla Romana with Preserved Lemon & Pecorino Mint Aioli' THEN N'https://www.youtube.com/watch?v=R0G6rbqogHs'
+    WHEN N'Mediterranean Bergamot, White Peach & Basil Botanical Nectar' THEN N'https://www.youtube.com/watch?v=sqHssaeh-f0'
+    WHEN N'Sunburst Valencia Citrus, Honeycrisp Apple & Fresh Organic Ginger Revitalizer' THEN N'https://www.youtube.com/watch?v=F0mvYEFtem8'
+    WHEN N'Pan-Roasted Chilean Sea Bass with Lemongrass-Ginger Beurre Blanc & Caviar' THEN N'https://www.youtube.com/watch?v=iGcF00UjSSg'
+    WHEN N'Heirloom Ancient Grain & Roasted Romanesco Bowl with Tahini Green Goddess Dressing' THEN N'https://www.youtube.com/watch?v=Ai6lM2aNpKA'
+    WHEN N'Crispy Saffron Polenta Cakes with Wild Foraged Morel Mushroom Ragout & Black Truffle' THEN N'https://www.youtube.com/watch?v=W_AMblcTkuc'
+    WHEN N'Pan-Roasted Wild Alaskan King Salmon with Crispy Skin, Dill Velouté & Confit Fennel' THEN N'https://www.youtube.com/watch?v=IoBO7wp31fU'
+    WHEN N'Wood-Fired Neapolitan Pizza Margherita con Bufala Campana & Basilico' THEN N'https://www.youtube.com/watch?v=xjODclCGtR4'
+END
+WHERE Title IN (
+    N'Handmade Fettuccine al Tartufo & Porcini',
+    N'Chef James Weekend Masterclass: Modern Plant-Based Gastronomy',
+    N'Live Kitchen Session: Autumn Truffle & Risotto Masterclass',
+    N'Golden Turmeric-Ginger Elixir & Cold-Pressed Citrus',
+    N'Emerald Botanical Detox: Spirulina, Cucumber & Wild Mint',
+    N'Slow-Roasted Butternut Squash Velouté with Crispy Sage & White Truffle Oil',
+    N'Heirloom Tomato & Smoked Burrata Galette with Basil Caviar',
+    N'Herb-Crusted Australian Rack of Lamb with Red Wine & Rosemary Jus',
+    N'Pan-Seared Mediterranean Sea Bass with Fennel Purée & Saffron Emulsion',
+    N'Classic Venetian Tiramisù with Single-Origin Espresso & Zabaglione Cream',
+    N'Cold-Pressed Sicilian Blood Orange, Pomegranate & Wild Rosemary Tonic',
+    N'Royal Green Alkalizer: Cold-Pressed Celery, Green Apple, Baby Spinach & Fresh Ginger',
+    N'Artisanal Wild Forest Mushroom & Truffle Risotto with Aged Parmigiano',
+    N'Salt-Baked Golden & Chioggia Beetroot Carpaccio with Whipped Goat Cheese & Candied Walnuts',
+    N'Crispy Skin French Duck Breast with Blackberry-Port Wine Reduction & Parsnip Purée',
+    N'Prime Australian Wagyu Ribeye MB7+ with Charred Scallion Chimichurri & Bone Marrow Butter',
+    N'Handmade Tagliolini with White Truffle Butter & 36-Month Parmigiano Reggiano',
+    N'Traditional Roman Spaghetti alla Carbonara with Crispy Guanciale & Organic Egg Crema',
+    N'Chef Marco''s Florentine Saffron Ravioli with Brown Butter & Crispy Sage',
+    N'Amalfi Lemon & Herb-Brined Veal Osso Buco with Bone Marrow Gremolata',
+    N'Charred Heirloom Artichokes alla Romana with Preserved Lemon & Pecorino Mint Aioli',
+    N'Mediterranean Bergamot, White Peach & Basil Botanical Nectar',
+    N'Sunburst Valencia Citrus, Honeycrisp Apple & Fresh Organic Ginger Revitalizer',
+    N'Pan-Roasted Chilean Sea Bass with Lemongrass-Ginger Beurre Blanc & Caviar',
+    N'Heirloom Ancient Grain & Roasted Romanesco Bowl with Tahini Green Goddess Dressing',
+    N'Crispy Saffron Polenta Cakes with Wild Foraged Morel Mushroom Ragout & Black Truffle',
+    N'Pan-Roasted Wild Alaskan King Salmon with Crispy Skin, Dill Velouté & Confit Fennel',
+    N'Wood-Fired Neapolitan Pizza Margherita con Bufala Campana & Basilico'
+);
 
 -- 5. Insert Culinary Tips (Secrets from Chef James Thew)
 IF NOT EXISTS (SELECT 1 FROM Tips WHERE Title = 'The Golden Rule of Pasta Water Emulsification (Mantecatura)')

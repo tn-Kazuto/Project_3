@@ -17,7 +17,7 @@ export const Layout = () => {
       window.scrollTo(0, 0);
     }
   }, [pathname]);
-  const isAdminPage = pathname.startsWith('/admin') || isAdmin;
+  const isAdminPage = isAdmin;
 
   return (
     <div className="d-flex flex-column min-vh-100 luxury-shell">

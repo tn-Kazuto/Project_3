@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { getSafeMediaUrl } from '../../../utils/safeUrl';
+
+const CHEF_PORTRAIT_IMAGE = 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=800&q=80';
 
 const HERO_STATS = [
   { value: '04', label: 'Culinary Pillars' },
@@ -10,10 +11,6 @@ const HERO_STATS = [
 ];
 
 export const HomePrologueSection = ({ fallbackImage, featuredRecipe = null, loading = false }) => {
-  const imageSrc = getSafeMediaUrl(featuredRecipe?.imageUrl)
-    || getSafeMediaUrl(featuredRecipe?.thumbnailUrl)
-    || fallbackImage;
-
   return (
     <section className="hp-hero" aria-labelledby="home-title">
       <div className="container">
@@ -71,8 +68,8 @@ export const HomePrologueSection = ({ fallbackImage, featuredRecipe = null, load
               >
                 <span className="hp-featured__media">
                   <img
-                    src={imageSrc}
-                    alt="Featured dish from the Chef James Thew culinary repertoire"
+                    src={CHEF_PORTRAIT_IMAGE}
+                    alt="Chef James Thew in the kitchen"
                     width="1200"
                     height="900"
                     fetchPriority="high"

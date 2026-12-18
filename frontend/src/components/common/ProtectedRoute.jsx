@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { ForbiddenPage } from '../../pages/public/ForbiddenPage';
 
 export const ProtectedRoute = ({ children, requiredRole }) => {
   const { user, isAuthenticated, loading } = useAuth();
@@ -28,7 +29,7 @@ export const ProtectedRoute = ({ children, requiredRole }) => {
           .map((role) => role.trim())
           .filter(Boolean);
     if (!allowedRoles.includes(user?.role)) {
-      return <Navigate to="/" replace />;
+      return <ForbiddenPage />;
     }
   }
 

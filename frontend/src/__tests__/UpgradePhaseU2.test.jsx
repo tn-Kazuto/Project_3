@@ -81,7 +81,8 @@ describe('Upgrade Phase U2 Tests - Multimedia Content Hub & Facebook Share Engin
 
     await waitFor(() => {
       expect(getAllSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ contentType: 'VIDEO' })
+        expect.objectContaining({ contentType: 'VIDEO' }),
+        expect.anything()
       );
     });
   });

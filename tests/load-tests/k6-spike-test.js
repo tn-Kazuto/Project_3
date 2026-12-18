@@ -28,9 +28,10 @@ const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8000/api';
 
 export default function () {
   const res = http.get(`${BASE_URL}/announcements`);
-  check(res, {
+  const passed = check(res, {
     'Announcements accessible during spike': (r) => r.status === 200,
-  }) || spikeErrors.add(1);
+  });
+  spikeErrors.add(!passed);
 
   sleep(0.2);
 }

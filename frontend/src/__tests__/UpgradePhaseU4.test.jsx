@@ -9,6 +9,9 @@ import * as apiModule from '../services/api';
 describe('Upgrade Phase U4 Tests - Community Contest Voting System', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(apiModule.announcementApi, 'getAll').mockResolvedValue({
+      data: { success: true, data: [] },
+    });
   });
 
   const mockContests = [

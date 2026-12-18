@@ -11,6 +11,9 @@ import * as realtimeModule from '../services/realtimeClient';
 describe('Pub/Sub Real-Time SignalR Integration', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(apiModule.announcementApi, 'getAll').mockResolvedValue({
+      data: { success: true, data: [] },
+    });
   });
 
   it('updates NotificationDropdown unread badge and list when SignalR pushes notificationReceived', async () => {

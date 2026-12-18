@@ -1,38 +1,35 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Layout } from './components/common/Layout';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { ScrollToTop } from './components/common/ScrollToTop';
 
-import { HomePage } from './pages/public/HomePage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
-import { RecipesPage } from './pages/public/RecipesPage';
-import { RecipeDetailPage } from './pages/public/RecipeDetailPage';
-import { MyRecipesPage } from './pages/member/MyRecipesPage';
-import { ContestsPage } from './pages/public/ContestsPage';
-import { ContestDetailPage } from './pages/public/ContestDetailPage';
-import { AnnouncementsPage } from './pages/public/AnnouncementsPage';
-import { FeedbackPage } from './pages/public/FeedbackPage';
-import { FaqPage } from './pages/public/FaqPage';
-import { ProfilePage } from './pages/member/ProfilePage';
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { NotFoundPage } from './pages/public/NotFoundPage';
+const HomePage = lazy(() => import('./pages/public/HomePage'));
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const RecipesPage = lazy(() => import('./pages/public/RecipesPage'));
+const RecipeDetailPage = lazy(() => import('./pages/public/RecipeDetailPage'));
+const MyRecipesPage = lazy(() => import('./pages/member/MyRecipesPage'));
+const ContestsPage = lazy(() => import('./pages/public/ContestsPage'));
+const ContestDetailPage = lazy(() => import('./pages/public/ContestDetailPage'));
+const AnnouncementsPage = lazy(() => import('./pages/public/AnnouncementsPage'));
+const FeedbackPage = lazy(() => import('./pages/public/FeedbackPage'));
+const FaqPage = lazy(() => import('./pages/public/FaqPage'));
+const ProfilePage = lazy(() => import('./pages/member/ProfilePage'));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'));
 
-export const App = () => {
-  return (
-    <AuthProvider>
-      <BrowserRouter>
-        <ScrollToTop />
+export const App = () => (
+  <AuthProvider>
+    <BrowserRouter>
+      <ScrollToTop />
+      <Suspense fallback={<div className="container py-5" role="status">Loading page…</div>}>
         <Routes>
           <Route path="/" element={<Layout />}>
-            {/* Public Phase 5 routes */}
             <Route index element={<HomePage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
-
-            {/* Catalog & Member routes (Phase 6) */}
             <Route path="recipes" element={<RecipesPage />} />
             <Route path="recipes/:id" element={<RecipeDetailPage />} />
             <Route path="tips" element={<RecipesPage initialTab="tips" />} />
@@ -52,15 +49,11 @@ export const App = () => {
                 </ProtectedRoute>
               }
             />
-
-            {/* Public Community routes (Phase 7) */}
             <Route path="contests" element={<ContestsPage />} />
             <Route path="contests/:id" element={<ContestDetailPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="feedback" element={<FeedbackPage />} />
             <Route path="faqs" element={<FaqPage />} />
-
-            {/* Profile route (Phase 7) */}
             <Route
               path="profile"
               element={
@@ -69,8 +62,6 @@ export const App = () => {
                 </ProtectedRoute>
               }
             />
-
-            {/* Admin Dashboard route (Phase 8) */}
             <Route
               path="admin/*"
               element={
@@ -79,15 +70,12 @@ export const App = () => {
                 </ProtectedRoute>
               }
             />
-
-            {/* 404 Not Found */}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
-      </BrowserRouter>
-    </AuthProvider>
-  );
-};
+      </Suspense>
+    </BrowserRouter>
+  </AuthProvider>
+);
 
 export default App;
-

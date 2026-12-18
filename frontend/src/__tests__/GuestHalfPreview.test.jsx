@@ -211,7 +211,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     );
 
     expect(await screen.findByText('Porcini Tagliatelle Masterclass')).toBeInTheDocument();
-    expect(recipeGetAllSpy).toHaveBeenCalledWith(expect.objectContaining({ includePreviews: true }));
+    expect(recipeGetAllSpy).toHaveBeenCalledWith(expect.objectContaining({ includePreviews: true }), expect.anything());
     expect(screen.queryByText(/Preview 50%/i)).not.toBeInTheDocument();
 
     // Members card image must be blurred while Free recipe image remains unblurred
@@ -221,7 +221,7 @@ describe('Members 50% Preview & Free 100% Access Flow (Frontend)', () => {
     // Switch to Cooking Tips tab
     fireEvent.click(screen.getByRole('button', { name: /Cooking Tips/i }));
     await waitFor(() => {
-      expect(tipGetAllSpy).toHaveBeenCalledWith(expect.objectContaining({ includePreviews: true }));
+      expect(tipGetAllSpy).toHaveBeenCalledWith(expect.objectContaining({ includePreviews: true }), expect.anything());
     });
 
     // Click Free Tip -> sees 100% content + unlocked video link
