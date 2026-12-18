@@ -1,54 +1,78 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
-export const AnnouncementSpotlightBar = ({ honoreesCount = 0 }) => {
+export const AnnouncementSpotlightBar = ({
+  honoreesCount = 0,
+  totalCount = 0,
+  latestYear = new Date().getFullYear(),
+  latestWinner = null,
+  onInspectLatestWinner,
+}) => {
   return (
-    <div
-      className="p-4 mb-5 text-white position-relative overflow-hidden"
-      style={{
-        backgroundColor: 'var(--dp-color-field)',
-        borderTop: '2px solid var(--dp-color-accent)',
-        borderBottom: '1px solid var(--dp-color-accent)',
-        backgroundImage:
-          'linear-gradient(rgba(28, 26, 23, 0.85), rgba(28, 26, 23, 0.90)), url("https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1600&q=80")',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
+    <section className="ann-spotlight p-4 p-lg-5 mb-4 position-relative overflow-hidden" aria-label="Hall of Fame summary">
       <div className="row align-items-center g-4">
-        <div className="col-md-8">
-          <span
-            className="font-monospace small text-uppercase"
-            style={{ color: 'var(--dp-color-accent)', letterSpacing: '0.16em' }}
-          >
+        <div className="col-lg-7">
+          <div className="ann-spotlight__eyebrow font-monospace text-uppercase mb-2">
             CHEF JAMES THEW &middot; EXCLUSIVE RECOGNITION
-          </span>
-          <h4 className="brand-font mt-2 mb-2 text-white" style={{ fontSize: '1.4rem' }}>
-            Celebrating Masterful Home Cooks & Emerging Culinary Talents
-          </h4>
-          <p className="small text-white-50 mb-0" style={{ lineHeight: '1.6' }}>
-            Every winning recipe is permanently archived into our culinary annals, endorsed with Chef James Thew's
-            signature certification and monetary accolades.
+          </div>
+          <h2 className="brand-font h3 text-white mb-2">
+            Celebrating Masterful Home Cooks &amp; Emerging Culinary Talents
+          </h2>
+          <p className="ann-spotlight__copy small mb-4">
+            Every winning recipe and kitchen technique is permanently archived into our culinary annals, endorsed with
+            Chef James Thew&apos;s official citation and competition honors.
           </p>
+
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            {latestWinner && onInspectLatestWinner && (
+              <button
+                type="button"
+                className="ann-btn-gold font-monospace"
+                onClick={() => onInspectLatestWinner(latestWinner)}
+              >
+                Inspect Latest Laureate Citation
+              </button>
+            )}
+            <Link to="/contests" className="ann-btn-ghost-light font-monospace d-inline-block">
+              Enter Active Contests
+            </Link>
+          </div>
         </div>
-        <div className="col-md-4 text-md-end">
-          <div
-            className="d-inline-block p-3 border text-start"
-            style={{
-              borderColor: 'var(--dp-color-accent)',
-              backgroundColor: 'rgba(0,0,0,0.4)',
-              minWidth: '180px',
-            }}
-          >
-            <div className="font-monospace small fw-bold" style={{ color: 'var(--dp-color-accent)' }}>
-              TOTAL HONOREES
+
+        <div className="col-lg-5">
+          <div className="ann-spotlight__ledger">
+            <div className="ann-spotlight__stat">
+              <div className="ann-spotlight__stat-label font-monospace text-uppercase fw-bold">
+                TOTAL HONOREES
+              </div>
+              <div className="brand-font h3 mb-0 text-white mt-1">{honoreesCount} Winners</div>
+              <div className="ann-spotlight__stat-sub font-monospace text-uppercase mt-1">
+                CROWNED BY CHEF THEW
+              </div>
             </div>
-            <div className="brand-font h3 mb-0 text-white mt-1">{honoreesCount} Winners</div>
-            <div className="small text-white-50 font-monospace" style={{ fontSize: '0.7rem' }}>
-              CROWNED BY CHEF THEW
+
+            <div className="ann-spotlight__stat">
+              <div className="ann-spotlight__stat-label font-monospace text-uppercase fw-bold">
+                PUBLISHED
+              </div>
+              <div className="brand-font h3 mb-0 text-white mt-1">{totalCount}</div>
+              <div className="ann-spotlight__stat-sub font-monospace text-uppercase mt-1">
+                OFFICIAL DISPATCHES
+              </div>
+            </div>
+
+            <div className="ann-spotlight__stat">
+              <div className="ann-spotlight__stat-label font-monospace text-uppercase fw-bold">
+                CHRONICLE
+              </div>
+              <div className="brand-font h3 mb-0 text-white mt-1">{latestYear}</div>
+              <div className="ann-spotlight__stat-sub font-monospace text-uppercase mt-1">
+                ACTIVE EDITION
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
