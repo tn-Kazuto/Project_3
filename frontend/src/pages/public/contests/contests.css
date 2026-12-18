@@ -1,0 +1,288 @@
+/**
+ * Competitive Arena Editorial Styles — Contests Page
+ * Grounded in luxury-tokens.css
+ */
+
+.ca-showcase {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-on-field);
+  border: 1px solid var(--dp-color-field-line);
+  border-top: 2px solid var(--dp-color-accent);
+  background-image:
+    radial-gradient(circle at 88% 18%, rgba(182, 147, 85, 0.14), transparent 48%),
+    linear-gradient(135deg, rgba(38, 35, 33, 0.98) 0%, rgba(48, 44, 41, 0.95) 100%);
+}
+
+.ca-tab-strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--dp-color-on-field-line-strong);
+  gap: 0.25rem;
+}
+
+.ca-tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--dp-color-on-field-2);
+  padding: 0.5rem 0.9rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.ca-tab-btn:hover {
+  color: var(--dp-color-on-field);
+}
+
+.ca-tab-btn.is-active {
+  color: var(--dp-color-accent-light);
+  border-bottom-color: var(--dp-color-accent);
+  background-color: var(--dp-color-on-field-veil);
+}
+
+.ca-rubric-row {
+  margin-bottom: 0.7rem;
+}
+
+.ca-rubric-row:last-child {
+  margin-bottom: 0;
+}
+
+.ca-rubric-track {
+  height: 5px;
+  background-color: var(--dp-color-on-field-line);
+  width: 100%;
+  overflow: hidden;
+}
+
+.ca-rubric-fill {
+  height: 100%;
+  background-color: var(--dp-color-accent);
+}
+
+.ca-step-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.ca-step-box {
+  border: 1px solid var(--dp-color-on-field-line-strong);
+  background-color: rgba(18, 17, 16, 0.36);
+  padding: 0.85rem;
+}
+
+.ca-step-num {
+  color: var(--dp-color-accent-light);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+}
+
+/* 2x2 Telemetry Matrix */
+.ca-matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--dp-color-accent-hairline);
+  background-color: rgba(18, 17, 16, 0.5);
+  height: 100%;
+}
+
+.ca-matrix__cell {
+  padding: 1.05rem 1.15rem;
+  border-right: 1px solid var(--dp-color-on-field-line);
+  border-bottom: 1px solid var(--dp-color-on-field-line);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ca-matrix__cell:nth-child(2n) {
+  border-right: none;
+}
+
+.ca-matrix__cell:nth-last-child(-n + 2) {
+  border-bottom: none;
+}
+
+.ca-matrix__label {
+  color: var(--dp-color-on-field-2);
+  font-size: 0.68rem;
+  letter-spacing: 0.13em;
+}
+
+.ca-matrix__value {
+  font-size: 2rem;
+  line-height: 1.05;
+  color: var(--dp-color-on-field);
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-matrix__value--gold {
+  color: var(--dp-color-accent-light);
+}
+
+.ca-matrix__value--live {
+  color: var(--dp-color-status-high-on-field);
+}
+
+.ca-matrix__sub {
+  font-size: 0.68rem;
+  color: var(--dp-color-on-field-muted);
+  letter-spacing: 0.08em;
+}
+
+/* Filter Toolbar */
+.ca-toolbar {
+  background-color: var(--dp-color-surface);
+  border: 1px solid var(--dp-color-rule);
+  border-top: 2px solid var(--dp-color-field);
+}
+
+.ca-status-pill {
+  border-radius: 0;
+  letter-spacing: 0.09em;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.48rem 0.95rem;
+  background-color: transparent;
+  color: var(--dp-color-ink);
+  border: 1px solid var(--dp-color-rule);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.ca-status-pill:hover {
+  border-color: var(--dp-color-accent);
+  background-color: var(--dp-color-surface-muted);
+}
+
+.ca-status-pill.is-selected {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-on-field);
+  border-color: var(--dp-color-field);
+}
+
+.ca-control {
+  border-radius: 0;
+  border: 1px solid var(--dp-color-rule);
+  background-color: var(--dp-color-surface-muted);
+  color: var(--dp-color-ink);
+  font-size: 0.85rem;
+}
+
+.ca-control:focus {
+  border-color: var(--dp-color-accent);
+  box-shadow: none;
+  outline: 2px solid var(--dp-color-accent-hairline);
+  background-color: var(--dp-color-surface);
+}
+
+/* Flagship & Regular Contest Cards */
+.ca-card {
+  background-color: var(--dp-color-surface);
+  border: 1px solid var(--dp-color-rule);
+  border-top: 3px solid var(--dp-color-accent);
+  border-radius: 0;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.ca-card--featured {
+  box-shadow: 0 14px 34px rgba(38, 35, 33, 0.08);
+  background: linear-gradient(180deg, var(--dp-color-surface) 0%, var(--dp-color-surface-muted) 100%);
+}
+
+.ca-card:hover {
+  border-color: var(--dp-color-accent);
+  box-shadow: 0 16px 34px rgba(38, 35, 33, 0.1);
+}
+
+.ca-media {
+  position: relative;
+  background-color: var(--dp-color-field);
+  overflow: hidden;
+  height: 215px;
+}
+
+.ca-media--featured {
+  height: 100%;
+  min-height: 320px;
+}
+
+.ca-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 450ms ease;
+}
+
+.ca-card:hover .ca-media img {
+  transform: scale(1.03);
+}
+
+.ca-card-title-link {
+  color: var(--dp-color-ink);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.ca-card-title-link:hover {
+  color: var(--dp-color-accent-text);
+}
+
+.ca-featured-ribbon {
+  display: inline-block;
+  background-color: var(--dp-color-accent);
+  color: var(--dp-color-field);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding: 0.24rem 0.6rem;
+  text-transform: uppercase;
+}
+
+/* Champions Podium */
+.ca-podium-card {
+  background-color: var(--dp-color-surface);
+  border: 1px solid var(--dp-color-rule);
+  border-top: 3px solid var(--dp-color-accent);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ca-podium-card:hover {
+  border-color: var(--dp-color-accent);
+  box-shadow: 0 10px 24px rgba(38, 35, 33, 0.07);
+}
+
+.ca-podium-rank {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-accent-light);
+  border: 1px solid var(--dp-color-accent);
+  padding: 0.18rem 0.5rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+}
+
+@media (max-width: 991.98px) {
+  .ca-media--featured {
+    min-height: 240px;
+    height: 240px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ca-step-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ca-card,
+  .ca-media img,
+  .ca-tab-btn,
+  .ca-status-pill,
+  .ca-podium-card {
+    transition: none;
+  }
+}

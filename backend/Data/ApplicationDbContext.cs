@@ -44,6 +44,8 @@ namespace backend.Data
             modelBuilder.Entity<Payment>(entity =>
             {
                 entity.Property(p => p.Amount).HasPrecision(10, 2);
+                entity.Property(p => p.AdminShareAmount).HasPrecision(10, 2);
+                entity.Property(p => p.ChefShareAmount).HasPrecision(10, 2);
                 entity.HasOne(p => p.User)
                       .WithMany(u => u.Payments)
                       .HasForeignKey(p => p.UserId)

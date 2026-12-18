@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.Text.Json;
 using JamesThew.BillingService.Data;
+using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.DTOs.Billing;
 using JamesThew.Shared.Contracts.Events;
 using Microsoft.EntityFrameworkCore;
@@ -78,6 +79,7 @@ public sealed class BillingApplicationService(
             SourcePaymentId = paymentId,
             CreatedAtUtc = now
         };
+        var (adminShare, chefShare) = AppConstants.RevenueSplit.CalculateSplit(amount);
         var payment = new BillingPayment
         {
             PaymentId = paymentId,
@@ -85,6 +87,8 @@ public sealed class BillingApplicationService(
             SubscriptionId = subscription.SubscriptionId,
             PlanType = plan,
             Amount = amount,
+            AdminShareAmount = adminShare,
+            ChefShareAmount = chefShare,
             PaymentDateUtc = now,
             Status = "COMPLETED",
             IdempotencyKey = idempotencyKey
@@ -168,7 +172,9 @@ public sealed class BillingApplicationService(
                 payment.Amount,
                 payment.PaymentDateUtc,
                 payment.Status,
-                payment.LegacySourcePaymentId))
+                payment.LegacySourcePaymentId,
+                payment.AdminShareAmount,
+                payment.ChefShareAmount))
             .ToListAsync(cancellationToken);
 
     public async Task ImportLegacyDataAsync(
@@ -191,12 +197,15 @@ public sealed class BillingApplicationService(
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         foreach (var legacyPayment in legacyPayments)
         {
+            var (legacyAdminShare, legacyChefShare) = AppConstants.RevenueSplit.CalculateSplit(legacyPayment.Amount);
             dbContext.Payments.Add(new BillingPayment
             {
                 PaymentId = Guid.NewGuid(),
                 UserId = legacyPayment.UserId,
                 PlanType = NormalizeLegacyPlan(legacyPayment.PlanType),
                 Amount = legacyPayment.Amount,
+                AdminShareAmount = legacyAdminShare,
+                ChefShareAmount = legacyChefShare,
                 PaymentDateUtc = NormalizeUtc(legacyPayment.PaymentDate),
                 Status = NormalizeLegacyStatus(legacyPayment.Status),
                 IdempotencyKey = $"legacy-payment-{legacyPayment.PaymentId}",

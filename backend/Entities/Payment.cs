@@ -33,6 +33,14 @@ namespace backend.Entities
         [Column(TypeName = "decimal(10,2)")]
         public decimal Amount { get; set; }
 
+        /// <summary>Platform commission share allocated to Admin (10% of gross Amount).</summary>
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? AdminShareAmount { get; set; }
+
+        /// <summary>Revenue share allocated to the Chef account (90% of gross Amount).</summary>
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? ChefShareAmount { get; set; }
+
         /// <summary>Date and time when the payment was processed.</summary>
         [Required]
         public DateTime PaymentDate { get; set; } = DateTime.UtcNow;

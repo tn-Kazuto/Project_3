@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { notificationApi } from '../../../services/api';
 import { getSafeInternalPath } from '../../../utils/safeUrl';
+import { AdminRecurringSchedulesSection } from './AdminRecurringSchedulesSection';
 
 const NOTIFICATION_CATEGORIES = [
   { label: 'General Announcement', value: 'GENERAL', defaultTarget: '/announcements' },
@@ -378,6 +379,8 @@ export const AdminNotificationsTab = () => {
           </div>
         </div>
       </div>
+
+      <AdminRecurringSchedulesSection onDispatched={loadPushStatus} />
     </div>
   );
 };

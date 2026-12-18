@@ -36,7 +36,7 @@ export const App = () => (
             <Route
               path="my-recipes"
               element={
-                <ProtectedRoute requiredRole="MEMBER">
+                <ProtectedRoute requiredRole="MEMBER,CHEF,ADMIN">
                   <MyRecipesPage />
                 </ProtectedRoute>
               }
@@ -44,7 +44,7 @@ export const App = () => (
             <Route
               path="chef"
               element={
-                <ProtectedRoute requiredRole="CHEF">
+                <ProtectedRoute requiredRole="CHEF,ADMIN">
                   <MyRecipesPage />
                 </ProtectedRoute>
               }

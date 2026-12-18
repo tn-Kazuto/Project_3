@@ -156,6 +156,100 @@ public sealed class AdminBroadcastAndAutomationTests
         }
     }
 
+    [Fact]
+    public async Task RecurringNotificationWorker_dispatches_daily_and_monthly_schedules_once_per_period()
+    {
+        var dbName = $"RecurringSchedule_{Guid.NewGuid():N}";
+        var services = new ServiceCollection();
+        services.AddDbContext<NotificationDbContext>(options => options.UseInMemoryDatabase(dbName));
+        services.AddSingleton<IHubContext<NotificationsHub>, StubHubContext>();
+        var transport = new StubFirebaseTransport();
+        services.AddSingleton<IFirebaseMessagingTransport>(transport);
+        services.AddSingleton<IEmailDispatcher>(new StubEmailDispatcher());
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection().Build());
+        services.AddLogging();
+        services.AddSingleton<IFirebasePushDispatcher, FirebasePushDispatcher>();
+        services.AddScoped<NotificationApplicationService>();
+
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
+        var appService = scope.ServiceProvider.GetRequiredService<NotificationApplicationService>();
+
+        var seedTime = new DateTime(2026, 12, 14, 1, 0, 0, DateTimeKind.Utc);
+        db.Recipients.Add(new NotificationRecipient
+        {
+            UserId = 10,
+            Email = "member@example.com",
+            Role = "MEMBER",
+            SubscriptionEndUtc = seedTime.AddDays(30),
+            IsActive = true
+        });
+        db.DeviceTokens.Add(new NotificationDeviceToken
+        {
+            UserId = 10,
+            Token = "fcm-recurring-token",
+            Platform = "WEB",
+            CreatedAtUtc = seedTime,
+            UpdatedAtUtc = seedTime
+        });
+        await db.SaveChangesAsync();
+
+        var dailyCreated = await appService.CreateRecurringScheduleAsync(new CreateNotificationScheduleRequest
+        {
+            Title = "Daily Tip",
+            Message = "Check today's tip",
+            Frequency = "DAILY",
+            HourLocal = 9,
+            MinuteLocal = 0,
+            TimeZoneOffsetMinutes = 420, // UTC+7 -> 02:00 UTC
+            Audience = "ALL",
+            TargetUrl = "/tips"
+        }, CancellationToken.None);
+        Assert.True(dailyCreated.Success);
+
+        var monthlyCreated = await appService.CreateRecurringScheduleAsync(new CreateNotificationScheduleRequest
+        {
+            Title = "Monthly Contest",
+            Message = "New monthly contest is live",
+            Frequency = "MONTHLY",
+            DayOfMonth = 14,
+            HourLocal = 9,
+            MinuteLocal = 30,
+            TimeZoneOffsetMinutes = 420, // UTC+7 -> 02:30 UTC
+            Audience = "VIP",
+            TargetUrl = "/contests"
+        }, CancellationToken.None);
+        Assert.True(monthlyCreated.Success);
+
+        var worker = new RecurringNotificationWorker(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            provider.GetRequiredService<IConfiguration>(),
+            NullLogger<RecurringNotificationWorker>.Instance);
+
+        // 08:30 UTC+7 -> neither is due yet
+        var beforeDue = await worker.RunOnceAsync(new DateTime(2026, 12, 14, 1, 30, 0, DateTimeKind.Utc), CancellationToken.None);
+        Assert.Equal(0, beforeDue);
+
+        // 09:45 UTC+7 -> both daily and monthly are due
+        var firstRun = await worker.RunOnceAsync(new DateTime(2026, 12, 14, 2, 45, 0, DateTimeKind.Utc), CancellationToken.None);
+        Assert.Equal(2, firstRun);
+        Assert.Equal(2, transport.SentUserTokens.Count);
+
+        // Re-running on the same day/month should not duplicate
+        var secondRun = await worker.RunOnceAsync(new DateTime(2026, 12, 14, 3, 0, 0, DateTimeKind.Utc), CancellationToken.None);
+        Assert.Equal(0, secondRun);
+
+        // Toggle pauses the daily schedule
+        var toggled = await appService.ToggleRecurringScheduleAsync(dailyCreated.Data!.ScheduleId, CancellationToken.None);
+        Assert.True(toggled.Success);
+        Assert.False(toggled.Data!.IsEnabled);
+
+        // Delete removes it
+        var deleted = await appService.DeleteRecurringScheduleAsync(dailyCreated.Data.ScheduleId, CancellationToken.None);
+        Assert.True(deleted.Success);
+    }
+
     private sealed class StubFirebaseTransport : IFirebaseMessagingTransport
     {
         public List<string> SentUserTokens { get; } = [];

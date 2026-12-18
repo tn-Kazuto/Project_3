@@ -156,6 +156,56 @@ public sealed class NotificationsController(
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
+    /// <summary>Lists all Admin-configured recurring daily or monthly notification schedules.</summary>
+    [HttpGet("admin/schedules")]
+    [Authorize(Roles = "ADMIN")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<NotificationScheduleDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAdminSchedules(CancellationToken cancellationToken)
+        => Ok(await notifications.GetRecurringSchedulesAsync(cancellationToken));
+
+    /// <summary>Creates a recurring daily or monthly Admin notification schedule.</summary>
+    [HttpPost("admin/schedules")]
+    [Authorize(Roles = "ADMIN")]
+    [ProducesResponseType(typeof(ApiResponse<NotificationScheduleDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> CreateAdminSchedule(
+        [FromBody] CreateNotificationScheduleRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await notifications.CreateRecurringScheduleAsync(request, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    /// <summary>Toggles an Admin recurring schedule between active and paused.</summary>
+    [HttpPatch("admin/schedules/{scheduleId:int}/toggle")]
+    [Authorize(Roles = "ADMIN")]
+    [ProducesResponseType(typeof(ApiResponse<NotificationScheduleDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ToggleAdminSchedule(int scheduleId, CancellationToken cancellationToken)
+    {
+        var result = await notifications.ToggleRecurringScheduleAsync(scheduleId, cancellationToken);
+        return result.Success ? Ok(result) : NotFound(result);
+    }
+
+    /// <summary>Manually triggers an Admin recurring schedule immediately.</summary>
+    [HttpPost("admin/schedules/{scheduleId:int}/run-now")]
+    [Authorize(Roles = "ADMIN")]
+    [ProducesResponseType(typeof(ApiResponse<AdminBroadcastNotificationResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RunAdminScheduleNow(int scheduleId, CancellationToken cancellationToken)
+    {
+        var periodKey = $"manual.{Guid.NewGuid():N}";
+        var result = await notifications.DispatchScheduleAsync(scheduleId, periodKey, DateTime.UtcNow, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    /// <summary>Deletes an Admin recurring notification schedule.</summary>
+    [HttpDelete("admin/schedules/{scheduleId:int}")]
+    [Authorize(Roles = "ADMIN")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteAdminSchedule(int scheduleId, CancellationToken cancellationToken)
+    {
+        var result = await notifications.DeleteRecurringScheduleAsync(scheduleId, cancellationToken);
+        return result.Success ? Ok(result) : NotFound(result);
+    }
+
     private bool TryGetUserId(out int userId)
     {
         var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;

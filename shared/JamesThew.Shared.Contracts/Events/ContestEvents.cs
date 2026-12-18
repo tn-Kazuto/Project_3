@@ -1,6 +1,21 @@
 namespace JamesThew.Shared.Contracts.Events;
 
 /// <summary>
+/// Sự kiện khi Admin tạo cuộc thi ẩm thực mới (tự động gửi thông báo In-App, SignalR và Firebase Push)
+/// </summary>
+public record ContestCreatedEvent(
+    int ContestId,
+    string Title,
+    string Description,
+    string ContestType,
+    DateTime StartDate,
+    DateTime EndDate,
+    int CreatedBy,
+    string CreatorName,
+    DateTime CreatedAt
+);
+
+/// <summary>
 /// Sự kiện công bố quán quân cuộc thi ẩm thực do Chef James Thew phê duyệt
 /// </summary>
 public record ContestWinnerAnnouncedEvent(

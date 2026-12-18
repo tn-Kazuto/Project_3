@@ -10,6 +10,7 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
     public DbSet<NotificationRecipient> Recipients => Set<NotificationRecipient>();
     public DbSet<NotificationImportMarker> ImportMarkers => Set<NotificationImportMarker>();
     public DbSet<NotificationDeviceToken> DeviceTokens => Set<NotificationDeviceToken>();
+    public DbSet<NotificationSchedule> Schedules => Set<NotificationSchedule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,6 +54,18 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
             entity.Property(device => device.Platform).HasMaxLength(20).IsRequired();
             entity.HasIndex(device => device.Token).IsUnique();
             entity.HasIndex(device => new { device.UserId, device.Platform });
+        });
+
+        modelBuilder.Entity<NotificationSchedule>(entity =>
+        {
+            entity.ToTable("NotificationSchedules");
+            entity.HasKey(schedule => schedule.ScheduleId);
+            entity.Property(schedule => schedule.Title).HasMaxLength(150).IsRequired();
+            entity.Property(schedule => schedule.Message).HasMaxLength(1000).IsRequired();
+            entity.Property(schedule => schedule.TargetUrl).HasMaxLength(500);
+            entity.Property(schedule => schedule.Audience).HasMaxLength(20).IsRequired();
+            entity.Property(schedule => schedule.Frequency).HasMaxLength(20).IsRequired();
+            entity.HasIndex(schedule => new { schedule.IsEnabled, schedule.Frequency });
         });
     }
 }

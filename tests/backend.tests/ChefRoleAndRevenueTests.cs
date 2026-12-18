@@ -356,10 +356,106 @@ public class ChefRoleAndRevenueTests : IClassFixture<CustomWebApplicationFactory
         Assert.Equal(110.00m, result.Data.TotalRevenue);
         Assert.Equal(10.00m, result.Data.MonthlyRevenue);
         Assert.Equal(100.00m, result.Data.YearlyRevenue);
+        Assert.Equal(11.00m, result.Data.AdminEarnings);
+        Assert.Equal(99.00m, result.Data.ChefPayoutTotal);
         Assert.Equal(2, result.Data.TotalTransactions);
         Assert.Equal(1, result.Data.TotalMembersCount);
         Assert.Equal("MICROSERVICES_SIMULATED_SANDBOX", result.Data.PaymentGatewayMode);
         Assert.Contains("Chef James Thew", result.Data.SettlementAccountName);
         Assert.Equal("Vip One", result.Data.RecentTransactions[0].FullName);
+
+        var chefStats = await userService.GetChefRevenueStatsAsync(202);
+        Assert.True(chefStats.Success);
+        Assert.NotNull(chefStats.Data);
+        Assert.Equal("Chef Staff", chefStats.Data.ChefAccountName);
+        Assert.Equal(1, chefStats.Data.TotalSubscribersCount);
+        Assert.Equal(1, chefStats.Data.ActiveSubscribersCount);
+        Assert.Equal(110.00m, chefStats.Data.TotalGrossRevenue);
+        Assert.Equal(99.00m, chefStats.Data.ChefNetEarnings);
+        Assert.Equal(9.00m, chefStats.Data.ChefMonthlyEarnings);
+        Assert.Equal(90.00m, chefStats.Data.ChefYearlyEarnings);
+        Assert.Equal(11.00m, chefStats.Data.AdminPlatformFeeTotal);
+    }
+
+    [Fact]
+    public async Task New_Subscription_Splits_10Percent_Admin_And_90Percent_Chef_Visible_To_Both_Endpoints()
+    {
+        var adminToken = await GetAdminTokenAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+
+        // Provision a Chef to inspect /api/users/chef/revenue
+        var createChefReq = new HttpRequestMessage(HttpMethod.Post, "/api/users/admin/chefs")
+        {
+            Content = JsonContent.Create(new CreateChefRequest
+            {
+                Username = $"chef_rev_{suffix}",
+                FullName = $"Chef Revenue {suffix}",
+                Email = $"chef_rev_{suffix}@jamesthew.test",
+                Password = "ChefPassword!123"
+            })
+        };
+        createChefReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var createChefRes = await _client.SendAsync(createChefReq);
+        Assert.Equal(HttpStatusCode.Created, createChefRes.StatusCode);
+
+        var chefLoginRes = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest
+        {
+            EmailOrUsername = $"chef_rev_{suffix}",
+            Password = "ChefPassword!123"
+        });
+        var chefToken = (await chefLoginRes.Content.ReadFromJsonAsync<ApiResponse<AuthResponseDto>>())!.Data!.Token;
+
+        // Baseline before new member subscribes
+        var beforeChefReq = new HttpRequestMessage(HttpMethod.Get, "/api/users/chef/revenue");
+        beforeChefReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chefToken);
+        var beforeChefRes = await _client.SendAsync(beforeChefReq);
+        Assert.Equal(HttpStatusCode.OK, beforeChefRes.StatusCode);
+        var beforeChefStats = (await beforeChefRes.Content.ReadFromJsonAsync<ApiResponse<ChefRevenueStatsDto>>())!.Data!;
+
+        // Register new YEARLY ($100) subscriber -> Admin +$10, Chef +$90
+        var regRes = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequest
+        {
+            Username = $"sub_{suffix}",
+            FullName = $"Subscriber {suffix}",
+            Email = $"sub_{suffix}@jamesthew.test",
+            Password = "Password123!",
+            ConfirmPassword = "Password123!",
+            PlanType = "YEARLY",
+            CardHolderName = "Subscriber Card",
+            CardNumber = "4000123456789010",
+            ExpiryDate = "12/28",
+            Cvv = "123"
+        });
+        Assert.Equal(HttpStatusCode.Created, regRes.StatusCode);
+        var memberToken = (await regRes.Content.ReadFromJsonAsync<ApiResponse<AuthResponseDto>>())!.Data!.Token;
+
+        // Member is forbidden from accessing Chef revenue endpoint
+        var memberForbiddenReq = new HttpRequestMessage(HttpMethod.Get, "/api/users/chef/revenue");
+        memberForbiddenReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", memberToken);
+        var memberForbiddenRes = await _client.SendAsync(memberForbiddenReq);
+        Assert.Equal(HttpStatusCode.Forbidden, memberForbiddenRes.StatusCode);
+
+        // Chef sees +1 subscriber, +$100 gross, +$90 received
+        var afterChefReq = new HttpRequestMessage(HttpMethod.Get, "/api/users/chef/revenue");
+        afterChefReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chefToken);
+        var afterChefRes = await _client.SendAsync(afterChefReq);
+        Assert.Equal(HttpStatusCode.OK, afterChefRes.StatusCode);
+        var afterChefStats = (await afterChefRes.Content.ReadFromJsonAsync<ApiResponse<ChefRevenueStatsDto>>())!.Data!;
+
+        Assert.Equal(beforeChefStats.TotalSubscribersCount + 1, afterChefStats.TotalSubscribersCount);
+        Assert.Equal(beforeChefStats.TotalGrossRevenue + 100.00m, afterChefStats.TotalGrossRevenue);
+        Assert.Equal(beforeChefStats.ChefNetEarnings + 90.00m, afterChefStats.ChefNetEarnings);
+        Assert.Equal(beforeChefStats.AdminPlatformFeeTotal + 10.00m, afterChefStats.AdminPlatformFeeTotal);
+
+        // Admin sees matching gross, 10% Admin earnings, and 90% Chef payout
+        var adminRevReq = new HttpRequestMessage(HttpMethod.Get, "/api/users/admin/revenue");
+        adminRevReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var adminRevRes = await _client.SendAsync(adminRevReq);
+        Assert.Equal(HttpStatusCode.OK, adminRevRes.StatusCode);
+        var adminStats = (await adminRevRes.Content.ReadFromJsonAsync<ApiResponse<RevenueStatsDto>>())!.Data!;
+
+        Assert.Equal(afterChefStats.TotalGrossRevenue, adminStats.TotalRevenue);
+        Assert.Equal(afterChefStats.AdminPlatformFeeTotal, adminStats.AdminEarnings);
+        Assert.Equal(afterChefStats.ChefNetEarnings, adminStats.ChefPayoutTotal);
     }
 }

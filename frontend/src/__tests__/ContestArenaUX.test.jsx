@@ -80,6 +80,12 @@ describe('Contest Arena UX Enhancements', () => {
     // Hall of Fame renders winner
     expect(screen.getAllByText('Sarah Jenkins').length).toBeGreaterThanOrEqual(1);
 
+    // Interactive Arena Command Deck tabs switch between Charter, Jury Scoring, and Protocol
+    fireEvent.click(screen.getByRole('tab', { name: /Jury Scoring \(100%\)/i }));
+    expect(screen.getByText(/Technique & Culinary Precision/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /How to Compete/i }));
+    expect(screen.getByText(/Choose Your Arena/i)).toBeInTheDocument();
+
     // Filter to Closed contests only
     fireEvent.click(screen.getByRole('button', { name: /Closed \(1\)/i }));
     expect(screen.queryByRole('link', { name: 'Grand Autumn Pasta Championship' })).not.toBeInTheDocument();

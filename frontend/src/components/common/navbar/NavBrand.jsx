@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export const NavBrand = ({ isAdminPage, isChef, onNavClick }) => {
-  const targetPath = isAdminPage ? '/admin' : isChef ? '/chef' : '/';
-  const badgeLabel = isAdminPage ? 'Executive Nexus' : isChef ? 'Chef Studio' : null;
+export const NavBrand = ({ isAdminPage, onNavClick }) => {
+  const targetPath = isAdminPage ? '/admin' : '/';
+  const badgeLabel = isAdminPage ? 'Executive Nexus' : null;
 
   return (
     <Link to={targetPath} className="navbar-brand d-flex align-items-center gap-2 text-decoration-none" onClick={onNavClick}>

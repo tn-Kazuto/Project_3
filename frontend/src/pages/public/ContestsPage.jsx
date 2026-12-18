@@ -1,15 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { announcementApi, contestApi } from '../../services/api';
 import { subscribeToContestVotes } from '../../services/realtimeClient';
 import { useAuth } from '../../context/AuthContext';
 import { CulinarySkeleton } from '../../components/common/CulinarySkeleton';
 import { PageBanner } from '../../components/common/PageBanner';
+import { ContestArenaShowcase } from './contests/ContestArenaShowcase';
+import { ContestFilterToolbar } from './contests/ContestFilterToolbar';
 import { ContestCard } from './contests/ContestCard';
+import { ContestChampionsPodium } from './contests/ContestChampionsPodium';
 import { ContestSubmitModal } from './contests/ContestSubmitModal';
 import { ContestVotingModal } from './contests/ContestVotingModal';
 import { ContestGuestVoteModal } from './contests/ContestGuestVoteModal';
 import { isContestEnded } from './contests/contestUtils';
+import './contests/contests.css';
 
 export const ContestsPage = () => {
   const { user, isAuthenticated } = useAuth();
@@ -17,8 +21,8 @@ export const ContestsPage = () => {
   const [contests, setContests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
-  // Modal / Form state for submitting an entry
+
+  // Entry submission modal state
   const [selectedContest, setSelectedContest] = useState(null);
   const [formData, setFormData] = useState({
     title: '',
@@ -32,7 +36,7 @@ export const ContestsPage = () => {
   const [submitSuccess, setSubmitSuccess] = useState('');
   const [submitError, setSubmitError] = useState('');
 
-  // Voting & Community Gallery State (SRS v2.0)
+  // Voting & Community Gallery state
   const [selectedContestForVoting, setSelectedContestForVoting] = useState(null);
   const [votingEntries, setVotingEntries] = useState([]);
   const [loadingVotingEntries, setLoadingVotingEntries] = useState(false);
@@ -44,52 +48,73 @@ export const ContestsPage = () => {
   const [submittingVote, setSubmittingVote] = useState(false);
   const [liveVoteFeedActive, setLiveVoteFeedActive] = useState(false);
 
-  // Filter & Search State
+  // Filter, sort & search state
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
+  const [sortBy, setSortBy] = useState('FEATURED');
   const [searchQuery, setSearchQuery] = useState('');
   const [recentWinners, setRecentWinners] = useState([]);
   const [winnerByContestId, setWinnerByContestId] = useState({});
 
+  const fetchArenaData = useCallback(async (checkMounted = () => true) => {
+    try {
+      setLoading(true);
+      setError('');
+      const res = await contestApi.getAll();
+      if (!checkMounted()) return;
+      if (res.data && res.data.success) {
+        setContests(res.data.data || []);
+      }
+
+      try {
+        const annRes = await announcementApi.getAll();
+        if (checkMounted() && annRes?.data?.success && Array.isArray(annRes.data.data)) {
+          const announcements = annRes.data.data;
+          const winnerItems = announcements.filter((ann) => Boolean(ann.winnerName || ann.contestId));
+          setRecentWinners(winnerItems.slice(0, 3));
+          const winnerMap = announcements.reduce((acc, ann) => {
+            if (ann.contestId && !acc[ann.contestId]) {
+              acc[ann.contestId] = ann;
+            }
+            return acc;
+          }, {});
+          setWinnerByContestId(winnerMap);
+        }
+      } catch {
+        // Hall of Fame enrichment is optional if announcements endpoint is unavailable
+      }
+    } catch {
+      if (!checkMounted()) return;
+      setError('Failed to load culinary contests. Please try again later.');
+    } finally {
+      if (checkMounted()) setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
-    const fetch = async () => {
-      try {
-        setLoading(true);
-        const res = await contestApi.getAll();
-        if (!isMounted) return;
-        if (res.data && res.data.success) {
-          setContests(res.data.data || []);
-        }
-        try {
-          const annRes = await announcementApi.getAll();
-          if (isMounted && annRes?.data?.success && Array.isArray(annRes.data.data)) {
-            const announcements = annRes.data.data;
-            setRecentWinners(announcements.slice(0, 3));
-            const winnerMap = announcements.reduce((acc, ann) => {
-              if (ann.contestId && !acc[ann.contestId]) {
-                acc[ann.contestId] = ann;
-              }
-              return acc;
-            }, {});
-            setWinnerByContestId(winnerMap);
-          }
-        } catch {
-          // Hall of Fame is optional if announcements endpoint is unavailable
-        }
-      } catch (err) {
-        if (!isMounted) return;
-        console.error(err);
-        setError('Failed to load culinary contests. Please try again later.');
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-    fetch();
+    fetchArenaData(() => isMounted);
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [fetchArenaData]);
+
+  const handleOpenSubmitModal = useCallback(
+    (contest) => {
+      setSelectedContest(contest);
+      setSubmitSuccess('');
+      setSubmitError('');
+      setFormData({
+        title: '',
+        ingredients: '',
+        cookingProcedure: '',
+        tipContent: '',
+        guestName: isAuthenticated ? user?.fullName || user?.username : '',
+        guestEmail: isAuthenticated ? user?.email : '',
+      });
+    },
+    [isAuthenticated, user]
+  );
 
   // Auto-open contest modal if id passed via query param (e.g. /contests?id=1)
   useEffect(() => {
@@ -100,38 +125,21 @@ export const ContestsPage = () => {
         handleOpenSubmitModal(match);
       }
     }
-  }, [searchParams, contests]);
-
-  const handleOpenSubmitModal = (contest) => {
-    setSelectedContest(contest);
-    setSubmitSuccess('');
-    setSubmitError('');
-    setFormData({
-      title: '',
-      ingredients: '',
-      cookingProcedure: '',
-      tipContent: '',
-      guestName: isAuthenticated ? (user?.fullName || user?.username) : '',
-      guestEmail: isAuthenticated ? user?.email : '',
-    });
-  };
+  }, [searchParams, contests, handleOpenSubmitModal]);
 
   const handleSubmitEntry = async (e) => {
     e.preventDefault();
     setSubmitError('');
     setSubmitSuccess('');
 
-    // Form validation
     if (!formData.title.trim()) {
       setSubmitError('Please enter a submission title.');
       return;
     }
 
-    if (!isAuthenticated) {
-      if (!formData.guestName.trim() || !formData.guestEmail.trim()) {
-        setSubmitError('Please provide your name and email as a guest participant.');
-        return;
-      }
+    if (!isAuthenticated && (!formData.guestName.trim() || !formData.guestEmail.trim())) {
+      setSubmitError('Please provide your name and email as a guest participant.');
+      return;
     }
 
     if (selectedContest.contestType === 'RECIPE') {
@@ -139,11 +147,9 @@ export const ContestsPage = () => {
         setSubmitError('Recipe contests require ingredients and cooking procedure.');
         return;
       }
-    } else {
-      if (!formData.tipContent.trim()) {
-        setSubmitError('Tip contests require tip content.');
-        return;
-      }
+    } else if (!formData.tipContent.trim()) {
+      setSubmitError('Tip contests require tip content.');
+      return;
     }
 
     try {
@@ -162,17 +168,13 @@ export const ContestsPage = () => {
         setSubmitSuccess(
           'Your contest entry has been submitted to Chef James Thew’s review atelier! Best of luck in the cook-off.'
         );
-        // Increment local submission count
         setContests((prev) =>
           prev.map((c) =>
-            c.contestId === selectedContest.contestId
-              ? { ...c, entryCount: (c.entryCount || 0) + 1 }
-              : c
+            c.contestId === selectedContest.contestId ? { ...c, entryCount: (c.entryCount || 0) + 1 } : c
           )
         );
       }
     } catch (err) {
-      console.error(err);
       setSubmitError(err.response?.data?.message || 'Failed to submit contest entry. Please check your inputs.');
     } finally {
       setSubmitting(false);
@@ -193,24 +195,15 @@ export const ContestsPage = () => {
         if (eventContestId !== contestId) return;
         setVotingEntries((prev) => {
           const updated = prev.map((item) =>
-            item.entryId === entryId
-              ? { ...item, voteCount: Math.max(item.voteCount || 0, totalVotes) }
-              : item
+            item.entryId === entryId ? { ...item, voteCount: Math.max(item.voteCount || 0, totalVotes) } : item
           );
-          if (!sortVotesDescending) {
-            return updated;
-          }
-          return [...updated].sort((a, b) => (b.voteCount || 0) - (a.voteCount || 0));
+          return sortVotesDescending
+            ? [...updated].sort((a, b) => (b.voteCount || 0) - (a.voteCount || 0))
+            : updated;
         });
       },
     });
   }, [selectedContestForVoting?.contestId, sortVotesDescending]);
-
-  const handleOpenVotingModal = async (contest) => {
-    setSelectedContestForVoting(contest);
-    setVoteMessage({ type: '', text: '' });
-    loadVotingEntries(contest.contestId, sortVotesDescending);
-  };
 
   const loadVotingEntries = async (contestId, sortDesc) => {
     try {
@@ -219,12 +212,17 @@ export const ContestsPage = () => {
       if (res.data?.success) {
         setVotingEntries(res.data.data || []);
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       setVoteMessage({ type: 'danger', text: 'Failed to load entries for community voting.' });
     } finally {
       setLoadingVotingEntries(false);
     }
+  };
+
+  const handleOpenVotingModal = (contest) => {
+    setSelectedContestForVoting(contest);
+    setVoteMessage({ type: '', text: '' });
+    loadVotingEntries(contest.contestId, sortVotesDescending);
   };
 
   const handleToggleSort = () => {
@@ -290,52 +288,73 @@ export const ContestsPage = () => {
     }
   };
 
-  const enrichedContests = contests.map((contest) => {
-    const winnerAnn = winnerByContestId[contest.contestId];
-    if (!winnerAnn) return contest;
-    return {
-      ...contest,
-      hasWinner: true,
-      winnerName: winnerAnn.winnerName || 'Contest Champion',
-    };
-  });
-
-  const arenaStats = enrichedContests.reduce(
-    (acc, contest) => {
-      acc.total += 1;
-      if (isContestEnded(contest)) {
-        acc.closed += 1;
-      } else {
-        acc.active += 1;
-      }
-      acc.submissions += contest.entryCount || 0;
-      return acc;
-    },
-    { total: 0, active: 0, closed: 0, submissions: 0 }
+  const enrichedContests = useMemo(
+    () =>
+      contests.map((contest) => {
+        const winnerAnn = winnerByContestId[contest.contestId];
+        if (!winnerAnn) return contest;
+        return {
+          ...contest,
+          hasWinner: true,
+          winnerName: winnerAnn.winnerName || 'Contest Champion',
+          winnerTitle: winnerAnn.winnerTitle || null,
+          winnerAnnouncementId: winnerAnn.announcementId || null,
+        };
+      }),
+    [contests, winnerByContestId]
   );
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredContests = enrichedContests.filter((contest) => {
-    const ended = isContestEnded(contest);
-    if (statusFilter === 'ACTIVE' && ended) return false;
-    if (statusFilter === 'CLOSED' && !ended) return false;
-    if (typeFilter !== 'ALL' && contest.contestType !== typeFilter) return false;
-    if (normalizedQuery) {
-      const haystack = `${contest.title || ''} ${contest.description || ''}`.toLowerCase();
-      if (!haystack.includes(normalizedQuery)) return false;
+  const arenaStats = useMemo(
+    () =>
+      enrichedContests.reduce(
+        (acc, contest) => {
+          acc.total += 1;
+          if (isContestEnded(contest)) {
+            acc.closed += 1;
+          } else {
+            acc.active += 1;
+          }
+          acc.submissions += contest.entryCount || 0;
+          if (contest.winnerName) acc.crowned += 1;
+          return acc;
+        },
+        { total: 0, active: 0, closed: 0, submissions: 0, crowned: 0 }
+      ),
+    [enrichedContests]
+  );
+
+  const filteredContests = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const list = enrichedContests.filter((contest) => {
+      const ended = isContestEnded(contest);
+      if (statusFilter === 'ACTIVE' && ended) return false;
+      if (statusFilter === 'CLOSED' && !ended) return false;
+      if (typeFilter !== 'ALL' && contest.contestType !== typeFilter) return false;
+      if (normalizedQuery) {
+        const haystack = `${contest.title || ''} ${contest.description || ''} ${contest.winnerName || ''}`.toLowerCase();
+        if (!haystack.includes(normalizedQuery)) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'POPULAR') {
+      return [...list].sort((a, b) => (b.entryCount || 0) - (a.entryCount || 0));
     }
-    return true;
-  });
+    if (sortBy === 'NEWEST') {
+      return [...list].sort((a, b) => new Date(b.startDate || 0) - new Date(a.startDate || 0));
+    }
+    return [...list].sort((a, b) => Number(isContestEnded(a)) - Number(isContestEnded(b)));
+  }, [enrichedContests, statusFilter, typeFilter, searchQuery, sortBy]);
 
   const handleResetFilters = () => {
     setStatusFilter('ALL');
     setTypeFilter('ALL');
+    setSortBy('FEATURED');
     setSearchQuery('');
   };
 
   return (
     <div className="container py-5 luxury-contests">
-      {/* 5-Star Hotel Haute Cuisine Header Banner */}
       <PageBanner
         tag="IV · COMPETITIVE ARENA"
         title="Culinary Contests"
@@ -345,134 +364,41 @@ export const ContestsPage = () => {
 
       {!loading && contests.length > 0 && (
         <>
-          {/* Arena Stats Strip */}
-          <div className="row g-3 mb-4">
-            <div className="col-md-4">
-              <div
-                className="p-3 h-100"
-                style={{
-                  backgroundColor: 'var(--dp-color-surface)',
-                  border: '1px solid var(--dp-color-rule)',
-                }}
-              >
-                <div
-                  className="font-monospace text-uppercase small mb-1"
-                  style={{ color: 'var(--dp-color-ink-2)', letterSpacing: '0.1em' }}
-                >
-                  Total Contests
-                </div>
-                <div className="brand-font fs-3 fw-semibold" style={{ color: 'var(--dp-color-ink)' }}>
-                  {arenaStats.total}
-                </div>
-              </div>
-            </div>
-            <div className="col-md-4">
-              <div
-                className="p-3 h-100"
-                style={{
-                  backgroundColor: 'var(--dp-color-surface)',
-                  border: '1px solid var(--dp-color-rule)',
-                  borderLeft: '3px solid var(--dp-color-success)',
-                }}
-              >
-                <div
-                  className="font-monospace text-uppercase small mb-1"
-                  style={{ color: 'var(--dp-color-ink-2)', letterSpacing: '0.1em' }}
-                >
-                  Active Challenges
-                </div>
-                <div className="brand-font fs-3 fw-semibold" style={{ color: 'var(--dp-color-success)' }}>
-                  {arenaStats.active}
-                </div>
-              </div>
-            </div>
-            <div className="col-md-4">
-              <div
-                className="p-3 h-100"
-                style={{
-                  backgroundColor: 'var(--dp-color-surface)',
-                  border: '1px solid var(--dp-color-rule)',
-                  borderLeft: '3px solid var(--dp-color-accent)',
-                }}
-              >
-                <div
-                  className="font-monospace text-uppercase small mb-1"
-                  style={{ color: 'var(--dp-color-ink-2)', letterSpacing: '0.1em' }}
-                >
-                  Total Submissions
-                </div>
-                <div className="brand-font fs-3 fw-semibold" style={{ color: 'var(--dp-color-accent-text)' }}>
-                  {arenaStats.submissions}
-                </div>
-              </div>
-            </div>
-          </div>
+          <ContestArenaShowcase
+            arenaStats={arenaStats}
+            crownedCount={Math.max(arenaStats.crowned, recentWinners.length)}
+          />
 
-          {/* Filter & Search Bar */}
-          <div
-            className="p-3 mb-4 d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-3"
-            style={{
-              backgroundColor: 'var(--dp-color-surface)',
-              border: '1px solid var(--dp-color-rule)',
-            }}
-          >
-            <div className="d-flex flex-wrap gap-2" role="group" aria-label="Filter contests by status">
-              {[
-                { key: 'ALL', label: `All (${arenaStats.total})` },
-                { key: 'ACTIVE', label: `Active (${arenaStats.active})` },
-                { key: 'CLOSED', label: `Closed (${arenaStats.closed})` },
-              ].map((tab) => {
-                const isSelected = statusFilter === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    className="btn btn-sm font-monospace text-uppercase px-3 py-2"
-                    onClick={() => setStatusFilter(tab.key)}
-                    style={{
-                      borderRadius: 0,
-                      letterSpacing: '0.08em',
-                      backgroundColor: isSelected ? 'var(--dp-color-field)' : 'transparent',
-                      color: isSelected ? 'var(--dp-color-on-field)' : 'var(--dp-color-ink)',
-                      border: `1px solid ${isSelected ? 'var(--dp-color-field)' : 'var(--dp-color-rule)'}`,
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="d-flex flex-column flex-sm-row gap-2">
-              <select
-                className="form-select form-select-sm"
-                aria-label="Filter by contest type"
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                style={{ borderRadius: 0, minWidth: '165px' }}
-              >
-                <option value="ALL">All Types</option>
-                <option value="RECIPE">Recipe Contests</option>
-                <option value="TIP">Tip Contests</option>
-              </select>
-
-              <input
-                type="search"
-                className="form-control form-control-sm"
-                aria-label="Search contests"
-                placeholder="Search contests..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{ borderRadius: 0, minWidth: '210px' }}
-              />
-            </div>
-          </div>
+          <ContestFilterToolbar
+            statusFilter={statusFilter}
+            onStatusChange={setStatusFilter}
+            typeFilter={typeFilter}
+            onTypeChange={setTypeFilter}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            arenaStats={arenaStats}
+            onResetFilters={handleResetFilters}
+          />
         </>
       )}
 
       {error && (
-        <div className="alert alert-danger mb-4" role="alert" style={{ borderRadius: 0 }}>
+        <div
+          className="alert alert-danger mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+          role="alert"
+          style={{ borderRadius: 0 }}
+        >
           <span>{error}</span>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-danger font-monospace text-uppercase"
+            style={{ borderRadius: 0 }}
+            onClick={() => fetchArenaData(() => true)}
+          >
+            Try Again
+          </button>
         </div>
       )}
 
@@ -484,7 +410,7 @@ export const ContestsPage = () => {
         <div
           className="p-5 text-center mb-4"
           style={{
-            backgroundColor: '#ffffff',
+            backgroundColor: 'var(--dp-color-surface)',
             border: '1px solid var(--dp-color-rule)',
           }}
         >
@@ -497,14 +423,12 @@ export const ContestsPage = () => {
         <div
           className="p-5 text-center mb-4"
           style={{
-            backgroundColor: '#ffffff',
+            backgroundColor: 'var(--dp-color-surface)',
             border: '1px solid var(--dp-color-rule)',
           }}
         >
           <h4 className="brand-font mb-2">No Contests Match Your Filters</h4>
-          <p className="text-muted mb-3">
-            Try switching the status tab or clearing your search query.
-          </p>
+          <p className="text-muted mb-3">Try switching the status tab or clearing your search query.</p>
           <button
             type="button"
             className="btn btn-outline-secondary font-monospace text-uppercase"
@@ -516,10 +440,11 @@ export const ContestsPage = () => {
         </div>
       ) : (
         <div className="row g-4">
-          {filteredContests.map((c) => (
+          {filteredContests.map((c, index) => (
             <ContestCard
               key={c.contestId}
               contest={c}
+              isFeatured={index === 0 && filteredContests.length > 1}
               onOpenVoting={handleOpenVotingModal}
               onOpenSubmit={handleOpenSubmitModal}
             />
@@ -527,54 +452,8 @@ export const ContestsPage = () => {
         </div>
       )}
 
-      {/* Hall of Fame / Recent Winners Spotlight */}
-      {!loading && recentWinners.length > 0 && (
-        <section className="mt-5 pt-4 border-top" style={{ borderColor: 'var(--dp-color-rule)' }}>
-          <div className="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
-            <div>
-              <span
-                className="font-monospace small text-uppercase"
-                style={{ color: 'var(--dp-color-accent-text)', letterSpacing: '0.12em' }}
-              >
-                Hall of Fame
-              </span>
-              <h2 className="brand-font h4 m-0">Recent Contest Champions</h2>
-            </div>
-            <Link
-              to="/announcements"
-              className="font-monospace small text-uppercase text-decoration-none"
-              style={{ color: 'var(--dp-color-accent-text)', letterSpacing: '0.1em' }}
-            >
-              View All Winners &rarr;
-            </Link>
-          </div>
-          <div className="row g-3">
-            {recentWinners.map((winner) => (
-              <div key={winner.announcementId} className="col-md-4">
-                <div
-                  className="p-3 h-100"
-                  style={{
-                    backgroundColor: 'var(--dp-color-surface)',
-                    border: '1px solid var(--dp-color-rule)',
-                    borderTop: '2px solid var(--dp-color-accent)',
-                  }}
-                >
-                  <div
-                    className="font-monospace text-uppercase small mb-1"
-                    style={{ color: 'var(--dp-color-accent-text)', fontSize: '0.7rem' }}
-                  >
-                    Honored Winner
-                  </div>
-                  <div className="brand-font fs-5 mb-1">{winner.winnerName || 'Champion'}</div>
-                  <div className="small text-muted">{winner.contestTitle || winner.title}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {!loading && <ContestChampionsPodium recentWinners={recentWinners} />}
 
-      {/* Entry Submission Modal */}
       <ContestSubmitModal
         selectedContest={selectedContest}
         onClose={() => setSelectedContest(null)}
@@ -588,7 +467,6 @@ export const ContestsPage = () => {
         user={user}
       />
 
-      {/* Community Entries & Voting Modal */}
       <ContestVotingModal
         selectedContestForVoting={selectedContestForVoting}
         onClose={() => setSelectedContestForVoting(null)}
@@ -603,7 +481,6 @@ export const ContestsPage = () => {
         liveVoteFeedActive={liveVoteFeedActive}
       />
 
-      {/* Guest Email Verification for Voting Modal */}
       <ContestGuestVoteModal
         show={showGuestVoteModal}
         activeVoteEntry={activeVoteEntry}

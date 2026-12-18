@@ -1,6 +1,7 @@
 using System.Text;
 using JamesThew.NotificationService.Services;
 using JamesThew.Shared.Contracts.Constants;
+using JamesThew.Shared.Contracts.Messaging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -22,9 +23,14 @@ public sealed class RabbitMqNotificationWorker(
     private const string DeadLetterQueue = "jamesthew.notification.dead.queue";
     private static readonly string[] RoutingKeys =
     [
-        "subscription.activated",
-        "subscription.expired",
-        "contest.announced"
+        MessagingConstants.RoutingKeys.SubscriptionActivated,
+        MessagingConstants.RoutingKeys.SubscriptionExpired,
+        MessagingConstants.RoutingKeys.ContestCreated,
+        MessagingConstants.RoutingKeys.ContestAnnounced,
+        MessagingConstants.RoutingKeys.ContestVoteCasted,
+        MessagingConstants.RoutingKeys.RecipePublished,
+        MessagingConstants.RoutingKeys.TipPublished,
+        MessagingConstants.RoutingKeys.FeedbackSubmitted
     ];
 
     private IConnection? _connection;

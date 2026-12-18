@@ -133,6 +133,12 @@ namespace backend.tests
             Assert.Equal(210.00m, stats.TotalRevenue);
             Assert.Equal(10.00m, stats.MonthlyRevenue);
             Assert.Equal(200.00m, stats.YearlyRevenue);
+            Assert.Equal(21.00m, stats.AdminEarnings);
+            Assert.Equal(1.00m, stats.AdminMonthlyEarnings);
+            Assert.Equal(20.00m, stats.AdminYearlyEarnings);
+            Assert.Equal(189.00m, stats.ChefPayoutTotal);
+            Assert.Equal(9.00m, stats.ChefMonthlyPayout);
+            Assert.Equal(180.00m, stats.ChefYearlyPayout);
             Assert.Equal(3, stats.TotalTransactions);
             Assert.Equal(1, stats.MonthlyTransactionsCount);
             Assert.Equal(2, stats.YearlyTransactionsCount);
@@ -146,6 +152,8 @@ namespace backend.tests
             Assert.Equal(3, topTransaction.PaymentId);
             Assert.Equal("Bob Gourmet", topTransaction.FullName);
             Assert.Equal("YEARLY", topTransaction.PlanType);
+            Assert.Equal(10.00m, topTransaction.AdminShareAmount);
+            Assert.Equal(90.00m, topTransaction.ChefShareAmount);
         }
     }
 }

@@ -180,6 +180,31 @@ namespace backend.Controllers
         }
 
         /// <summary>
+        /// Retrieves subscriber counts, gross subscription income, and the 90% Chef payout ledger for the Chef Studio.
+        /// </summary>
+        [HttpGet("chef/revenue")]
+        [Authorize(Roles = AppConstants.RoleGroups.EditorialChefs)]
+        [ProducesResponseType(typeof(ApiResponse<ChefRevenueStatsDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetChefRevenueStats()
+        {
+            var userId = GetCurrentUserId();
+            if (userId == null)
+            {
+                return Unauthorized(ApiResponse<ChefRevenueStatsDto>.Fail("Unauthorized access."));
+            }
+
+            var result = await _userService.GetChefRevenueStatsAsync(userId.Value);
+            if (!result.Success)
+            {
+                return NotFound(result);
+            }
+
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Updates an existing account role between MEMBER and CHEF. Restricted to Admin.
         /// </summary>
         [HttpPut("admin/{id:int}/role")]

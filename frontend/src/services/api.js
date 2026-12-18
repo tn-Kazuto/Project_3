@@ -201,6 +201,11 @@ export const notificationApi = {
     }),
   getAdminPushStatus: () => api.get('/notifications/admin/push-status'),
   broadcastAdminNotification: (data) => api.post('/notifications/admin/broadcast', data),
+  getAdminSchedules: () => api.get('/notifications/admin/schedules'),
+  createAdminSchedule: (data) => api.post('/notifications/admin/schedules', data),
+  toggleAdminSchedule: (scheduleId) => api.patch(`/notifications/admin/schedules/${scheduleId}/toggle`),
+  runAdminScheduleNow: (scheduleId) => api.post(`/notifications/admin/schedules/${scheduleId}/run-now`),
+  deleteAdminSchedule: (scheduleId) => api.delete(`/notifications/admin/schedules/${scheduleId}`),
 };
 
 export const mediaApi = {

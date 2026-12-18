@@ -42,3 +42,23 @@ public sealed class NotificationDeviceToken
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }
+
+/// <summary>Admin-configured recurring daily or monthly notification schedule.</summary>
+public sealed class NotificationSchedule
+{
+    public int ScheduleId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public string? TargetUrl { get; set; }
+    public string Audience { get; set; } = "ALL";
+    public string Frequency { get; set; } = "DAILY"; // DAILY | MONTHLY
+    public int? DayOfMonth { get; set; }
+    public int HourLocal { get; set; } = 9;
+    public int MinuteLocal { get; set; }
+    public int TimeZoneOffsetMinutes { get; set; } = 420; // Default UTC+7
+    public bool SendEmail { get; set; }
+    public bool IsEnabled { get; set; } = true;
+    public DateTime? LastTriggeredUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
+}

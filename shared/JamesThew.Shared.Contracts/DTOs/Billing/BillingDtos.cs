@@ -71,7 +71,9 @@ public sealed record InternalBillingPaymentDto(
     decimal Amount,
     DateTime PaymentDateUtc,
     string Status,
-    int? LegacySourcePaymentId);
+    int? LegacySourcePaymentId,
+    decimal? AdminShareAmount = null,
+    decimal? ChefShareAmount = null);
 
 public sealed class PaymentChargeRequest
 {
