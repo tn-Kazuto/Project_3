@@ -11,6 +11,14 @@ const SCHEDULE_TARGET_PRESETS = [
   { label: 'Custom Path', value: '__custom__' },
 ];
 
+const formatUtcDateTime = (value) => {
+  if (!value) return '';
+  const raw = String(value).trim();
+  const normalized = /(Z|[+-]\d{2}:\d{2})$/i.test(raw) ? raw : `${raw}Z`;
+  const parsed = new Date(normalized);
+  return Number.isNaN(parsed.getTime()) ? raw : parsed.toLocaleString();
+};
+
 const formatScheduleTiming = (schedule) => {
   const hh = String(schedule.hourLocal ?? 0).padStart(2, '0');
   const mm = String(schedule.minuteLocal ?? 0).padStart(2, '0');
@@ -435,7 +443,7 @@ export const AdminRecurringSchedulesSection = ({ onDispatched }) => {
                           <div className="small font-monospace text-muted">
                             {formatScheduleTiming(item)} &middot; {item.targetUrl}
                             {item.lastTriggeredUtc
-                              ? ` · Last run: ${new Date(item.lastTriggeredUtc).toLocaleString()}`
+                              ? ` · Last run: ${formatUtcDateTime(item.lastTriggeredUtc)}`
                               : ' · Not run yet'}
                           </div>
                         </div>

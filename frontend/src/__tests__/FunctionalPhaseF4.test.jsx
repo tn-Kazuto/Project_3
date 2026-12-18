@@ -117,16 +117,32 @@ describe('Functional Phase F4 - Announcements & Feedback Moderation', () => {
     // Verify Title and Hall of Fame header
     expect(await screen.findByText(/Winner Announcements & News/i)).toBeInTheDocument();
 
-    // Verify Contest Winner card details
+    // Verify Contest Winner card details (pure typography, zero emoji icons)
     expect(await screen.findByText('Official Winner Declaration: Master Risotto Championship')).toBeInTheDocument();
     expect(screen.getByText(/HONORED WINNER/i)).toBeInTheDocument();
     expect(screen.getByText('Chef Antoine Laurent')).toBeInTheDocument();
     expect(screen.getByText(/Competition: Autumn Risotto Challenge/i)).toBeInTheDocument();
-    expect(screen.getByText(/🏆 Contest Winner Announcement/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Contest Winner Announcement$/i)).toBeInTheDocument();
+    expect(screen.queryByText(/🏆|📢/)).not.toBeInTheDocument();
 
     // Verify standard announcement
     expect(screen.getByText('Special Autumn Truffle Masterclass Schedule')).toBeInTheDocument();
-    expect(screen.getByText(/📢 Official News/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Official News$/i)).toBeInTheDocument();
+
+    // Filter to Official Bulletins only and back to All Dispatches
+    fireEvent.click(screen.getByRole('tab', { name: /Official Bulletins/i }));
+    expect(screen.queryByText('Official Winner Declaration: Master Risotto Championship')).not.toBeInTheDocument();
+    expect(screen.getByText('Special Autumn Truffle Masterclass Schedule')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /All Dispatches/i }));
+    expect(screen.getByText('Official Winner Declaration: Master Risotto Championship')).toBeInTheDocument();
+
+    // Open Official Citation certificate modal and close with Escape
+    fireEvent.click(screen.getByRole('button', { name: /View Citation/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/Atelier Culinary Citation of Excellence/i)).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('submits general website feedback on FeedbackPage for guests', async () => {

@@ -1,0 +1,453 @@
+/**
+ * Editorial Gazette & Hall of Fame Styles — Announcements Page
+ * Uses authoritative tokens from luxury-tokens.css
+ */
+
+.ann-spotlight {
+  background-color: var(--dp-color-field);
+  border-top: 2px solid var(--dp-color-accent);
+  border-bottom: 1px solid var(--dp-color-accent);
+  background-image:
+    linear-gradient(105deg, rgba(26, 24, 22, 0.94) 0%, rgba(38, 35, 33, 0.86) 58%, rgba(26, 24, 22, 0.93) 100%),
+    url("https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1600&q=80");
+  background-size: cover;
+  background-position: center;
+  color: var(--dp-color-on-field);
+}
+
+.ann-spotlight__eyebrow {
+  color: var(--dp-color-accent-light);
+  letter-spacing: 0.16em;
+  font-size: var(--dp-typography-label);
+}
+
+.ann-spotlight__copy {
+  color: var(--dp-color-on-field-2);
+  line-height: 1.65;
+  max-width: 64ch;
+}
+
+.ann-spotlight__ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--dp-color-accent-hairline);
+  background-color: rgba(18, 17, 16, 0.62);
+}
+
+.ann-spotlight__stat {
+  padding: 0.9rem 1rem;
+  border-right: 1px solid var(--dp-color-on-field-line);
+}
+
+.ann-spotlight__stat:last-child {
+  border-right: none;
+}
+
+.ann-spotlight__stat-label {
+  color: var(--dp-color-accent-light);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+}
+
+.ann-spotlight__stat-sub {
+  color: var(--dp-color-on-field-2);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+.ann-btn-gold {
+  background-color: var(--dp-color-accent);
+  color: var(--dp-color-field);
+  border: 1px solid var(--dp-color-accent);
+  border-radius: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.55rem 1.1rem;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.ann-btn-gold:hover,
+.ann-btn-gold:focus-visible {
+  background-color: var(--dp-color-accent-light);
+  border-color: var(--dp-color-accent-light);
+  color: var(--dp-color-field);
+}
+
+.ann-btn-ghost-light {
+  background-color: transparent;
+  color: var(--dp-color-on-field);
+  border: 1px solid var(--dp-color-on-field-line-strong);
+  border-radius: 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.55rem 1.1rem;
+  text-decoration: none;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+
+.ann-btn-ghost-light:hover,
+.ann-btn-ghost-light:focus-visible {
+  border-color: var(--dp-color-accent-light);
+  color: var(--dp-color-accent-light);
+}
+
+/* Gazette Filter & Controls Bar */
+.ann-toolbar {
+  background-color: var(--dp-color-surface);
+  border: 1px solid var(--dp-color-rule);
+  border-top: 2px solid var(--dp-color-field);
+}
+
+.ann-tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--dp-color-ink-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.55rem 0.9rem;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.ann-tab-btn:hover {
+  color: var(--dp-color-ink);
+  background-color: var(--dp-color-surface-muted);
+}
+
+.ann-tab-btn.is-active {
+  color: var(--dp-color-ink);
+  border-bottom-color: var(--dp-color-accent);
+  background-color: var(--dp-color-accent-wash);
+}
+
+.ann-tab-count {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.08rem 0.4rem;
+  font-size: 0.7rem;
+  background-color: var(--dp-color-ground);
+  color: var(--dp-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ann-tab-btn.is-active .ann-tab-count {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-accent-light);
+}
+
+.ann-input,
+.ann-select {
+  border-radius: 0;
+  border: 1px solid var(--dp-color-rule);
+  background-color: var(--dp-color-surface-muted);
+  color: var(--dp-color-ink);
+  font-size: 0.875rem;
+}
+
+.ann-input:focus,
+.ann-select:focus {
+  border-color: var(--dp-color-accent);
+  box-shadow: none;
+  outline: 2px solid var(--dp-color-accent-hairline);
+  background-color: var(--dp-color-surface);
+}
+
+.ann-view-switch {
+  display: inline-flex;
+  border: 1px solid var(--dp-color-rule);
+}
+
+.ann-view-btn {
+  background-color: var(--dp-color-surface);
+  color: var(--dp-color-ink-2);
+  border: none;
+  border-right: 1px solid var(--dp-color-rule);
+  padding: 0.42rem 0.75rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ann-view-btn:last-child {
+  border-right: none;
+}
+
+.ann-view-btn.is-active {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-on-field);
+}
+
+/* Editorial Cards */
+.ann-card {
+  background-color: var(--dp-color-surface);
+  border: 1px solid var(--dp-color-rule);
+  border-top: 2px solid var(--dp-color-field);
+  border-radius: 0;
+  position: relative;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.ann-card--winner {
+  border-top: 3px solid var(--dp-color-accent);
+}
+
+.ann-card--featured {
+  background: linear-gradient(180deg, var(--dp-color-surface) 0%, var(--dp-color-surface-muted) 100%);
+  box-shadow: 0 12px 28px rgba(38, 35, 33, 0.06);
+}
+
+.ann-card:hover {
+  border-color: var(--dp-color-accent);
+  box-shadow: 0 14px 30px rgba(38, 35, 33, 0.08);
+}
+
+.ann-tag {
+  display: inline-block;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.ann-tag--winner {
+  background-color: var(--dp-color-accent);
+  color: var(--dp-color-surface);
+}
+
+.ann-tag--news {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-on-field);
+}
+
+.ann-tag--lead {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-accent-light);
+  border: 1px solid var(--dp-color-accent);
+}
+
+.ann-serial {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--dp-color-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ann-title {
+  color: var(--dp-color-ink);
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+}
+
+.ann-title--featured {
+  font-size: clamp(1.55rem, 2.4vw, 2.05rem);
+}
+
+.ann-title--regular {
+  font-size: 1.42rem;
+}
+
+.ann-body {
+  color: var(--dp-color-ink-2);
+  white-space: pre-line;
+  line-height: 1.75;
+  max-width: 70ch;
+}
+
+/* Engraved Laureate Plaque */
+.ann-plaque {
+  background-color: var(--dp-color-ground);
+  border: 1px solid var(--dp-color-accent);
+  position: relative;
+}
+
+.ann-plaque--dark {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-on-field);
+  border: 1px solid var(--dp-color-accent);
+}
+
+.ann-plaque__seal {
+  background-color: var(--dp-color-field);
+  color: var(--dp-color-accent-light);
+  border: 1px solid var(--dp-color-accent);
+  min-width: 46px;
+  height: 46px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+
+.ann-plaque--dark .ann-plaque__seal {
+  background-color: var(--dp-color-accent);
+  color: var(--dp-color-field);
+}
+
+.ann-plaque__kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--dp-color-accent-text);
+  font-weight: 600;
+}
+
+.ann-plaque--dark .ann-plaque__kicker {
+  color: var(--dp-color-accent-light);
+}
+
+.ann-plaque__dish {
+  border-top: 1px dashed var(--dp-color-panel-line);
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  font-size: 0.85rem;
+}
+
+.ann-plaque--dark .ann-plaque__dish {
+  border-top-color: var(--dp-color-on-field-line-strong);
+  color: var(--dp-color-on-field-2);
+}
+
+.ann-contest-link {
+  color: var(--dp-color-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+.ann-plaque--dark .ann-contest-link {
+  color: var(--dp-color-accent-light);
+}
+
+/* Card Footer Interactive Controls */
+.ann-action-btn {
+  background-color: transparent;
+  border: 1px solid var(--dp-color-panel-line);
+  color: var(--dp-color-ink);
+  border-radius: 0;
+  padding: 0.32rem 0.7rem;
+  font-size: 0.73rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.ann-action-btn:hover,
+.ann-action-btn:focus-visible {
+  border-color: var(--dp-color-accent);
+  background-color: var(--dp-color-accent-wash);
+  color: var(--dp-color-ink);
+}
+
+.ann-action-btn.is-applauded {
+  background-color: var(--dp-color-field);
+  border-color: var(--dp-color-field);
+  color: var(--dp-color-accent-light);
+}
+
+/* Chronological Timeline Mode */
+.ann-timeline {
+  position: relative;
+  padding-left: 1.75rem;
+  border-left: 2px solid var(--dp-color-panel-line);
+  margin-left: 0.5rem;
+}
+
+.ann-timeline__item {
+  position: relative;
+  margin-bottom: 1.75rem;
+}
+
+.ann-timeline__node {
+  position: absolute;
+  left: -2.22rem;
+  top: 1.5rem;
+  width: 14px;
+  height: 14px;
+  background-color: var(--dp-color-ground);
+  border: 2px solid var(--dp-color-field);
+}
+
+.ann-timeline__node--winner {
+  background-color: var(--dp-color-accent);
+  border-color: var(--dp-color-accent);
+}
+
+/* Official Citation Certificate Modal */
+.ann-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--dp-color-scrim);
+  z-index: 1055;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.ann-certificate {
+  background-color: var(--dp-color-surface-muted);
+  border: 2px solid var(--dp-color-accent);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  max-width: 680px;
+  width: 100%;
+  padding: 0.5rem;
+}
+
+.ann-certificate__inner {
+  border: 1px solid var(--dp-color-panel-line);
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  background-color: var(--dp-color-surface);
+}
+
+.ann-certificate__seal-stamp {
+  display: inline-block;
+  border: 1px solid var(--dp-color-accent);
+  padding: 0.35rem 0.85rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  color: var(--dp-color-accent-text);
+  background-color: var(--dp-color-accent-wash);
+}
+
+@media (max-width: 767.98px) {
+  .ann-spotlight__ledger {
+    grid-template-columns: 1fr;
+  }
+
+  .ann-spotlight__stat {
+    border-right: none;
+    border-bottom: 1px solid var(--dp-color-on-field-line);
+  }
+
+  .ann-spotlight__stat:last-child {
+    border-bottom: none;
+  }
+
+  .ann-timeline {
+    padding-left: 1.15rem;
+    margin-left: 0.25rem;
+  }
+
+  .ann-timeline__node {
+    left: -1.62rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ann-card,
+  .ann-btn-gold,
+  .ann-btn-ghost-light,
+  .ann-tab-btn,
+  .ann-view-btn,
+  .ann-action-btn {
+    transition: none;
+  }
+}
