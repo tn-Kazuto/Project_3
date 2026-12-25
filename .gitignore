@@ -497,3 +497,9 @@ android/build/
 android/app/build/
 android/local.properties
 android/**/*.iml
+
+# Runtime uploads and database backups
+backend/wwwroot/uploads/
+uploads/
+*.bak
+secrets/

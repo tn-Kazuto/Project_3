@@ -39,6 +39,10 @@ public sealed class ContestDbContext(DbContextOptions<ContestDbContext> options)
             entity.Property(entry => entry.Ingredients).HasColumnType("nvarchar(max)");
             entity.Property(entry => entry.CookingProcedure).HasColumnType("nvarchar(max)");
             entity.Property(entry => entry.TipContent).HasColumnType("nvarchar(max)");
+            entity.Property(entry => entry.ImageUrl).HasMaxLength(500);
+            entity.Property(entry => entry.VideoUrl).HasMaxLength(500);
+            entity.Property(entry => entry.AttachmentUrl).HasMaxLength(500);
+            entity.Property(entry => entry.AttachmentName).HasMaxLength(200);
             entity.HasIndex(entry => new { entry.ContestId, entry.VoteCount });
         });
 

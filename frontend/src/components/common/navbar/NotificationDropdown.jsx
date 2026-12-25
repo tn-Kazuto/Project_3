@@ -477,7 +477,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
                   )}
                   <button
                     type="button"
-                    className="btn luxury-notif-close-btn flex-shrink-0"
+                    className="luxury-notif-close-btn flex-shrink-0"
                     onClick={() => setShowNotifDropdown(false)}
                     aria-label="Close notifications"
                     title="Close (Esc)"
@@ -513,8 +513,8 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
 
               {pushAvailable && (
                 <div
-                  className="d-flex align-items-center justify-content-between gap-2 mt-2 pt-2 border-top"
-                  style={{ borderColor: 'var(--dp-color-panel-line)' }}
+                  className="d-flex align-items-center justify-content-between gap-2 mt-2 pt-1 border-top"
+                  style={{ borderColor: 'rgba(198, 184, 159, 0.45)' }}
                 >
                   <span className="font-monospace text-muted" style={{ fontSize: '0.68rem', letterSpacing: '0.06em' }}>
                     {pushPermission === 'granted'
@@ -620,7 +620,7 @@ export const NotificationDropdown = ({ isAuthenticated, userId, token }) => {
 
                           {/* Action link */}
                           {getSafeInternalPath(n.targetUrl) && (
-                            <div className="luxury-notif-action d-flex align-items-center justify-content-between mt-2 pt-2 border-top border-light">
+                            <div className="luxury-notif-action d-flex align-items-center justify-content-between mt-1 pt-1 border-top border-light">
                               <span className="luxury-notif-action-link d-inline-flex align-items-center gap-1">
                                 <span>{meta.ctaText || 'View details'}</span>
                                 <span>&rarr;</span>

@@ -41,6 +41,22 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ContestDbContext>();
     await dbContext.Database.EnsureCreatedAsync();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.ContestEntries', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH(N'dbo.ContestEntries', N'ImageUrl') IS NULL
+                    ALTER TABLE dbo.ContestEntries ADD ImageUrl nvarchar(500) NULL;
+                IF COL_LENGTH(N'dbo.ContestEntries', N'VideoUrl') IS NULL
+                    ALTER TABLE dbo.ContestEntries ADD VideoUrl nvarchar(500) NULL;
+                IF COL_LENGTH(N'dbo.ContestEntries', N'AttachmentUrl') IS NULL
+                    ALTER TABLE dbo.ContestEntries ADD AttachmentUrl nvarchar(500) NULL;
+                IF COL_LENGTH(N'dbo.ContestEntries', N'AttachmentName') IS NULL
+                    ALTER TABLE dbo.ContestEntries ADD AttachmentName nvarchar(200) NULL;
+            END;
+            """);
+    }
     await scope.ServiceProvider.GetRequiredService<ContestLegacyImporter>()
         .ImportAsync(CancellationToken.None);
 }

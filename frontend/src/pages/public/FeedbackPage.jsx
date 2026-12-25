@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { feedbackApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageBanner } from '../../components/common/PageBanner';
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from '../../utils/profanityFilter';
 
 export const FeedbackPage = () => {
   const { user, isAuthenticated } = useAuth();
@@ -21,6 +22,11 @@ export const FeedbackPage = () => {
 
     if (!formData.comment.trim()) {
       setErrorMsg('Please write your feedback message.');
+      return;
+    }
+
+    if (containsProfanity(formData.senderName, formData.comment)) {
+      setErrorMsg(PROFANITY_ERROR_MESSAGE);
       return;
     }
 

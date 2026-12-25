@@ -27,21 +27,23 @@ jobs:
       - name: Restore Solution Dependencies
         run: dotnet restore JamesThew.slnx
 
-      - name: Build Solution
-        run: dotnet build JamesThew.slnx --no-restore -c Release
-
-      - name: Run Backend & Microservices Tests
-        run: |
-          if [ -f "plans/test-cases/00-JamesThew-test-cases-master.csv" ]; then
-            dotnet test tests/backend.tests --no-build -c Release
-          else
-            dotnet test tests/backend.tests --no-build -c Release --filter "FullyQualifiedName!~CsvMasterRegister1To1"
-          fi
+      - name: Build Solution (Release)
+        run: dotnet build JamesThew.slnx --no-restore --configuration Release
 
       - name: Run Notification Service Tests
         run: |
           if [ -f "plans/test-cases/00-JamesThew-test-cases-master.csv" ]; then
-            dotnet test tests/notification.tests --no-build -c Release
+            dotnet test tests/notification.tests/JamesThew.NotificationService.Tests.csproj --no-build --configuration Release
           else
-            dotnet test tests/notification.tests --no-build -c Release --filter "FullyQualifiedName!~CsvMasterRegister1To1"
+            dotnet test tests/notification.tests/JamesThew.NotificationService.Tests.csproj --no-build --configuration Release --filter "FullyQualifiedName!~CsvMasterRegister1To1"
+          fi
+
+      - name: Run Backend & Microservices Tests
+        env:
+          ASPNETCORE_ENVIRONMENT: Testing
+        run: |
+          if [ -f "plans/test-cases/00-JamesThew-test-cases-master.csv" ]; then
+            dotnet test tests/backend.tests/backend.tests.csproj --no-build --configuration Release
+          else
+            dotnet test tests/backend.tests/backend.tests.csproj --no-build --configuration Release --filter "FullyQualifiedName!~CsvMasterRegister1To1"
           fi

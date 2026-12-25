@@ -5,6 +5,7 @@ using JamesThew.ContestService.Models;
 using JamesThew.Shared.Contracts.DTOs.Common;
 using JamesThew.Shared.Contracts.Events;
 using JamesThew.Shared.Contracts.Messaging;
+using JamesThew.Shared.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
 
@@ -386,9 +387,43 @@ public sealed class ContestApplicationService(
             return "Recipe submissions must include the ingredients list and cooking procedure.";
         }
 
-        return contest.ContestType == "TIP" && string.IsNullOrWhiteSpace(request.TipContent)
-            ? "Tip submissions must include the tip content."
-            : null;
+        if (contest.ContestType == "TIP" && string.IsNullOrWhiteSpace(request.TipContent))
+        {
+            return "Tip submissions must include the tip content.";
+        }
+
+        if (!IsNullOrSafeMediaUrl(request.ImageUrl) ||
+            !IsNullOrSafeMediaUrl(request.VideoUrl) ||
+            !IsNullOrSafeMediaUrl(request.AttachmentUrl))
+        {
+            return "Attached media URLs must be uploaded files (/api/upload/...) or valid https:// links.";
+        }
+
+        if (ProfanityGuard.ContainsProfanity(
+            request.GuestName,
+            request.Title,
+            request.Ingredients,
+            request.CookingProcedure,
+            request.TipContent))
+        {
+            return ProfanityGuard.DefaultViolationMessage;
+        }
+
+        return null;
+    }
+
+    private static bool IsNullOrSafeMediaUrl(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl)) return true;
+        var trimmed = rawUrl.Trim();
+        if (trimmed.Contains('\\') || trimmed.Contains("..", StringComparison.Ordinal)) return false;
+        if (trimmed.StartsWith("/api/upload/", StringComparison.Ordinal) ||
+            trimmed.StartsWith("/uploads/", StringComparison.Ordinal))
+        {
+            return true;
+        }
+        return Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed) &&
+               string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
     }
 
     private static ContestEntryRecord CreateEntry(
@@ -410,6 +445,10 @@ public sealed class ContestApplicationService(
         Ingredients = contest.ContestType == "RECIPE" ? request.Ingredients?.Trim() : null,
         CookingProcedure = contest.ContestType == "RECIPE" ? request.CookingProcedure?.Trim() : null,
         TipContent = contest.ContestType == "TIP" ? request.TipContent?.Trim() : null,
+        ImageUrl = string.IsNullOrWhiteSpace(request.ImageUrl) ? null : request.ImageUrl.Trim(),
+        VideoUrl = string.IsNullOrWhiteSpace(request.VideoUrl) ? null : request.VideoUrl.Trim(),
+        AttachmentUrl = string.IsNullOrWhiteSpace(request.AttachmentUrl) ? null : request.AttachmentUrl.Trim(),
+        AttachmentName = string.IsNullOrWhiteSpace(request.AttachmentName) ? null : request.AttachmentName.Trim(),
         SubmittedAt = DateTime.UtcNow
     };
 
@@ -569,6 +608,10 @@ public sealed class ContestApplicationService(
         Ingredients = entry.Ingredients,
         CookingProcedure = entry.CookingProcedure,
         TipContent = entry.TipContent,
+        ImageUrl = entry.ImageUrl,
+        VideoUrl = entry.VideoUrl,
+        AttachmentUrl = entry.AttachmentUrl,
+        AttachmentName = entry.AttachmentName,
         SubmittedAt = entry.SubmittedAt,
         IsWinner = entry.IsWinner,
         VoteCount = entry.VoteCount

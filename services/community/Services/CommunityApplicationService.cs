@@ -5,6 +5,7 @@ using JamesThew.CommunityService.Models;
 using JamesThew.Shared.Contracts.DTOs.Common;
 using JamesThew.Shared.Contracts.Events;
 using JamesThew.Shared.Contracts.Messaging;
+using JamesThew.Shared.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace JamesThew.CommunityService.Services;
@@ -318,6 +319,11 @@ public sealed class CommunityApplicationService(CommunityDbContext dbContext)
              mediaUri.Scheme != Uri.UriSchemeHttps))
         {
             return "Media URL must be a valid HTTPS URL.";
+        }
+
+        if (ProfanityGuard.ContainsProfanity(request.SenderName, request.Comment))
+        {
+            return ProfanityGuard.DefaultViolationMessage;
         }
 
         return null;

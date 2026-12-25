@@ -653,12 +653,14 @@ p {
   position: fixed;
   top: 0;
   right: 0;
-  bottom: 0;
-  width: 460px;
+  width: 430px;
   max-width: 100vw;
-  height: 100vh;
+  height: auto;
+  max-height: 100vh;
+  max-height: 100dvh;
   background-color: #ffffff;
   border-left: 1px solid var(--dp-color-panel-line);
+  border-bottom: 1px solid var(--dp-color-panel-line);
   box-shadow: -14px 0 45px rgba(38, 35, 33, 0.25), -2px 0 10px rgba(182, 147, 85, 0.15);
   z-index: 1070;
   display: flex;
@@ -679,17 +681,20 @@ p {
 
 /* Close Button */
 .luxury-notif-close-btn {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  border: 1px solid rgba(198, 184, 159, 0.45);
-  background: rgba(255, 255, 255, 0.85);
+  border-radius: 0;
+  border: 1px solid rgba(198, 184, 159, 0.55);
+  background: rgba(255, 255, 255, 0.9);
   color: var(--dp-color-ink);
+  font-size: 0.85rem;
+  line-height: 1;
   padding: 0;
-  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -698,7 +703,6 @@ p {
   background-color: var(--dp-color-field);
   color: #ffffff;
   border-color: var(--dp-color-field);
-  transform: rotate(90deg);
 }
 
 /* Luxury Notification Dropdown Container (Fallback) */
@@ -750,13 +754,12 @@ p {
 
 /* Header */
 .luxury-notif-header {
-  padding: 1rem 1.15rem 0.65rem;
+  padding: 0.8rem 1.05rem 0.6rem;
   background: linear-gradient(180deg, #fbf9f5 0%, #f4efe6 100%);
   border-bottom: 1px solid var(--dp-color-panel-line);
-  border-top-left-radius: 4px;
-  border-top-right-radius: 4px;
   position: relative;
   z-index: 3;
+  flex-shrink: 0;
 }
 
 .luxury-notif-eyebrow {
@@ -817,9 +820,8 @@ p {
 
 /* Filter Tabs */
 .luxury-notif-tabs {
-  margin-top: 0.65rem;
-  border-bottom: 1px solid rgba(198, 184, 159, 0.35);
-  padding-bottom: 0.35rem;
+  margin-top: 0.5rem;
+  padding-bottom: 0;
 }
 
 .luxury-notif-tab {
@@ -853,6 +855,12 @@ p {
   overscroll-behavior: contain;
 }
 
+.luxury-notif-drawer .luxury-notif-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
 .luxury-notif-list::-webkit-scrollbar {
   width: 5px;
 }
@@ -872,7 +880,7 @@ p {
 
 /* Notification Item */
 .luxury-notif-item {
-  padding: 0.95rem 1.15rem;
+  padding: 0.75rem 1.05rem;
   border-bottom: 1px solid rgba(198, 184, 159, 0.3);
   transition: background-color 0.2s ease, border-color 0.2s ease;
   position: relative;
@@ -990,27 +998,37 @@ p {
   color: #8c8278;
 }
 
-.luxury-notif-title {
+.luxury-notif-title,
+.luxury-notif-item-title {
   font-family: var(--dp-typography-serif);
-  font-size: 0.975rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--dp-color-field);
-  line-height: 1.3;
+  line-height: 1.28;
 }
 
-.luxury-notif-message {
+.luxury-notif-message,
+.luxury-notif-item-message {
   font-family: var(--dp-typography-sans);
   font-size: 0.8125rem;
   color: var(--dp-color-ink-2);
-  line-height: 1.45;
+  line-height: 1.42;
 }
 
-.luxury-notif-cta {
+.luxury-notif-cta,
+.luxury-notif-action-link {
   font-family: var(--dp-typography-sans);
-  font-size: 0.725rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--dp-color-accent-text);
   transition: color 0.15s ease;
+}
+
+.luxury-notif-perk {
+  font-family: var(--dp-typography-sans);
+  font-size: 0.7rem;
+  color: var(--dp-color-accent-text);
+  margin: 0.25rem 0 0;
 }
 
 /* Action button row inside notification item */
@@ -1156,11 +1174,10 @@ p {
 
 /* Footer */
 .luxury-notif-footer {
-  padding: 0.75rem 1.15rem;
+  padding: 0.6rem 1.05rem;
   background-color: #faf7f2;
   border-top: 1px solid var(--dp-color-panel-line);
-  border-bottom-left-radius: 4px;
-  border-bottom-right-radius: 4px;
+  flex-shrink: 0;
 }
 
 .luxury-notif-footer-link {

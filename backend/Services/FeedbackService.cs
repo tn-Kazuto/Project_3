@@ -1,6 +1,7 @@
 using backend.DTOs;
 using backend.Entities;
 using backend.Repositories;
+using JamesThew.Shared.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services
@@ -23,6 +24,11 @@ namespace backend.Services
         public async Task<ApiResponse<FeedbackDto>> CreateAsync(
             CreateFeedbackRequest request, int? currentUserId)
         {
+            if (ProfanityGuard.ContainsProfanity(request.SenderName, request.Comment))
+            {
+                return ApiResponse<FeedbackDto>.Fail(ProfanityGuard.DefaultViolationMessage);
+            }
+
             Recipe? recipe = null;
             if (request.RecipeId.HasValue)
             {

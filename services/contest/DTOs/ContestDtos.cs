@@ -32,6 +32,10 @@ public sealed class SubmitEntryRequest
     public string? Ingredients { get; set; }
     public string? CookingProcedure { get; set; }
     public string? TipContent { get; set; }
+    [StringLength(500)] public string? ImageUrl { get; set; }
+    [StringLength(500)] public string? VideoUrl { get; set; }
+    [StringLength(500)] public string? AttachmentUrl { get; set; }
+    [StringLength(200)] public string? AttachmentName { get; set; }
     [StringLength(100)] public string? GuestName { get; set; }
     [EmailAddress, StringLength(150)] public string? GuestEmail { get; set; }
 }
@@ -50,6 +54,10 @@ public sealed class ContestEntryDto
     public string? Ingredients { get; set; }
     public string? CookingProcedure { get; set; }
     public string? TipContent { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? VideoUrl { get; set; }
+    public string? AttachmentUrl { get; set; }
+    public string? AttachmentName { get; set; }
     public DateTime SubmittedAt { get; set; }
     public bool IsWinner { get; set; }
     public int VoteCount { get; set; }

@@ -4,6 +4,7 @@ import { RecipeVideoField } from '../../components/common/RecipeVideoField';
 import { useDialogAccessibility } from '../../hooks/useDialogAccessibility';
 import { isSupportedRecipeVideoUrl } from '../../utils/recipeVideo';
 import { getSafeMediaUrl } from '../../utils/safeUrl';
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from '../../utils/profanityFilter';
 import { useAuth } from '../../context/AuthContext';
 import { CulinarySkeleton } from '../../components/common/CulinarySkeleton';
 import { PageBanner } from '../../components/common/PageBanner';
@@ -202,6 +203,18 @@ export const MyRecipesPage = () => {
         setFormError('Tip content is required.');
         return;
       }
+    }
+
+    if (
+      containsProfanity(
+        formData.title,
+        formData.ingredients,
+        formData.cookingProcedure,
+        formData.content
+      )
+    ) {
+      setFormError(PROFANITY_ERROR_MESSAGE);
+      return;
     }
 
     setSubmitting(true);

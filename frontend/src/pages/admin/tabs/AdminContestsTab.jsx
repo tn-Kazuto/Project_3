@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import AdminPagination from '../components/AdminPagination';
+import { ContestEntryMediaPreview } from '../../../components/common/ContestEntryMediaPreview';
 
 export const AdminContestsTab = ({
   contests = [],
@@ -204,7 +205,18 @@ export const AdminContestsTab = ({
                               ? (e.ingredients || '—')
                               : (e.tipContent || '—')}
                           </div>
-                          {(e.ingredients || e.tipContent) && (
+                          {(e.imageUrl || e.videoUrl || e.attachmentUrl) && (
+                            <div className="small font-monospace text-muted mt-1" style={{ fontSize: '0.68rem' }}>
+                              {[
+                                e.imageUrl ? 'Photo' : null,
+                                e.videoUrl ? 'Video' : null,
+                                e.attachmentUrl ? 'File' : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </div>
+                          )}
+                          {(e.ingredients || e.tipContent || e.imageUrl || e.videoUrl || e.attachmentUrl) && (
                             <button
                               type="button"
                               className="btn btn-link btn-sm p-0 text-decoration-none gold-underline"
@@ -310,22 +322,44 @@ export const AdminContestsTab = ({
                       </span>
                     </div>
 
+                    <ContestEntryMediaPreview entry={viewingEntryModal} />
+
                     {viewingEntryModal.contestType === 'RECIPE' ? (
-                      <div>
-                        <div className="small fw-semibold text-uppercase font-monospace text-muted mb-2">
-                          Ingredients &amp; Recipe Description
+                      <div className="d-flex flex-column gap-3">
+                        <div>
+                          <div className="small fw-semibold text-uppercase font-monospace text-muted mb-2">
+                            Ingredients
+                          </div>
+                          <div
+                            className="p-3 border small"
+                            style={{
+                              backgroundColor: 'var(--dp-color-ground)',
+                              borderColor: 'var(--dp-color-panel-line)',
+                              whiteSpace: 'pre-line',
+                              lineHeight: '1.7',
+                            }}
+                          >
+                            {viewingEntryModal.ingredients}
+                          </div>
                         </div>
-                        <div
-                          className="p-3 border small"
-                          style={{
-                            backgroundColor: 'var(--dp-color-ground)',
-                            borderColor: 'var(--dp-color-panel-line)',
-                            whiteSpace: 'pre-line',
-                            lineHeight: '1.7',
-                          }}
-                        >
-                          {viewingEntryModal.ingredients}
-                        </div>
+                        {viewingEntryModal.cookingProcedure && (
+                          <div>
+                            <div className="small fw-semibold text-uppercase font-monospace text-muted mb-2">
+                              Cooking Procedure
+                            </div>
+                            <div
+                              className="p-3 border small"
+                              style={{
+                                backgroundColor: 'var(--dp-color-ground)',
+                                borderColor: 'var(--dp-color-panel-line)',
+                                whiteSpace: 'pre-line',
+                                lineHeight: '1.7',
+                              }}
+                            >
+                              {viewingEntryModal.cookingProcedure}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div>

@@ -6,6 +6,7 @@ using JamesThew.Shared.Contracts.DTOs.Common;
 using JamesThew.Shared.Contracts.Events;
 using JamesThew.Shared.Contracts.Helpers;
 using JamesThew.Shared.Contracts.Messaging;
+using JamesThew.Shared.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace JamesThew.CatalogService.Services;
@@ -162,6 +163,11 @@ public sealed class RecipeCatalogService(
         CatalogActor actor,
         CancellationToken cancellationToken)
     {
+        if (ProfanityGuard.ContainsProfanity(request.Title, request.Ingredients, request.CookingProcedure))
+        {
+            return ApiResponse<RecipeDto>.Fail(ProfanityGuard.DefaultViolationMessage);
+        }
+
         var category = await dbContext.Categories
             .FirstOrDefaultAsync(item => item.CategoryId == request.CategoryId, cancellationToken);
         if (category is null)
@@ -240,6 +246,11 @@ public sealed class RecipeCatalogService(
         CatalogActor actor,
         CancellationToken cancellationToken)
     {
+        if (ProfanityGuard.ContainsProfanity(request.Title, request.Ingredients, request.CookingProcedure))
+        {
+            return ApiResponse<RecipeDto>.Fail(ProfanityGuard.DefaultViolationMessage);
+        }
+
         var recipe = await dbContext.Recipes.Include(item => item.Category)
             .FirstOrDefaultAsync(item => item.RecipeId == id, cancellationToken);
         if (recipe is null) return ApiResponse<RecipeDto>.Fail("Recipe not found.");

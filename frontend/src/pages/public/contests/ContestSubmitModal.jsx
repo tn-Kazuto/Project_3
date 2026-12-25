@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ContestEntryMediaPicker } from './ContestEntryMediaPicker';
 
 export const ContestSubmitModal = ({
   selectedContest,
@@ -12,6 +13,8 @@ export const ContestSubmitModal = ({
   isAuthenticated,
   user,
 }) => {
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
   if (!selectedContest) return null;
 
   return (
@@ -181,6 +184,12 @@ export const ContestSubmitModal = ({
                   </div>
                 )}
 
+                <ContestEntryMediaPicker
+                  formData={formData}
+                  setFormData={setFormData}
+                  onUploadingChange={setUploadingMedia}
+                />
+
                 <div className="modal-footer px-0 pb-0 pt-3 border-top" style={{ borderColor: 'var(--dp-color-rule)' }}>
                   <button
                     type="button"
@@ -193,7 +202,7 @@ export const ContestSubmitModal = ({
                   <button
                     type="submit"
                     className="btn btn-primary"
-                    disabled={submitting}
+                    disabled={submitting || uploadingMedia}
                     style={{
                       backgroundColor: 'var(--dp-color-field)',
                       color: 'var(--dp-color-on-field)',
@@ -201,7 +210,11 @@ export const ContestSubmitModal = ({
                       letterSpacing: '0.14em',
                     }}
                   >
-                    {submitting ? 'Submitting to Atelier...' : 'Submit Entry'}
+                    {uploadingMedia
+                      ? 'Uploading Media...'
+                      : submitting
+                        ? 'Submitting to Atelier...'
+                        : 'Submit Entry'}
                   </button>
                 </div>
               </form>

@@ -13,6 +13,7 @@ import { ContestSubmitModal } from './contests/ContestSubmitModal';
 import { ContestVotingModal } from './contests/ContestVotingModal';
 import { ContestGuestVoteModal } from './contests/ContestGuestVoteModal';
 import { isContestEnded } from './contests/contestUtils';
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from '../../utils/profanityFilter';
 import './contests/contests.css';
 
 export const ContestsPage = () => {
@@ -29,6 +30,10 @@ export const ContestsPage = () => {
     ingredients: '',
     cookingProcedure: '',
     tipContent: '',
+    imageUrl: '',
+    videoUrl: '',
+    attachmentUrl: '',
+    attachmentName: '',
     guestName: '',
     guestEmail: '',
   });
@@ -109,6 +114,10 @@ export const ContestsPage = () => {
         ingredients: '',
         cookingProcedure: '',
         tipContent: '',
+        imageUrl: '',
+        videoUrl: '',
+        attachmentUrl: '',
+        attachmentName: '',
         guestName: isAuthenticated ? user?.fullName || user?.username : '',
         guestEmail: isAuthenticated ? user?.email : '',
       });
@@ -152,6 +161,19 @@ export const ContestsPage = () => {
       return;
     }
 
+    if (
+      containsProfanity(
+        formData.guestName,
+        formData.title,
+        formData.ingredients,
+        formData.cookingProcedure,
+        formData.tipContent
+      )
+    ) {
+      setSubmitError(PROFANITY_ERROR_MESSAGE);
+      return;
+    }
+
     try {
       setSubmitting(true);
       const payload = {
@@ -161,6 +183,10 @@ export const ContestsPage = () => {
         tipContent: selectedContest.contestType === 'TIP' ? formData.tipContent.trim() : null,
         guestName: !isAuthenticated ? formData.guestName.trim() : null,
         guestEmail: !isAuthenticated ? formData.guestEmail.trim() : null,
+        ...(formData.imageUrl?.trim() ? { imageUrl: formData.imageUrl.trim() } : {}),
+        ...(formData.videoUrl?.trim() ? { videoUrl: formData.videoUrl.trim() } : {}),
+        ...(formData.attachmentUrl?.trim() ? { attachmentUrl: formData.attachmentUrl.trim() } : {}),
+        ...(formData.attachmentName?.trim() ? { attachmentName: formData.attachmentName.trim() } : {}),
       };
 
       const res = await contestApi.submitEntry(selectedContest.contestId, payload);

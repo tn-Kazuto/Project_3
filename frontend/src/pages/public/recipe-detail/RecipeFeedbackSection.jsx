@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { feedbackApi } from '../../../services/api';
 import { getSafeHttpsUrl } from '../../../utils/safeUrl';
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from '../../../utils/profanityFilter';
 
 const STAR_COUNT = [1, 2, 3, 4, 5];
 
@@ -29,6 +30,11 @@ export const RecipeFeedbackSection = ({ recipeId, feedbacks = [], isAuthenticate
 
     if (!comment.trim()) {
       setFeedbackError('Please enter a comment.');
+      return;
+    }
+
+    if (containsProfanity(senderName, comment)) {
+      setFeedbackError(PROFANITY_ERROR_MESSAGE);
       return;
     }
 
