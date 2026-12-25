@@ -8,7 +8,7 @@ const api = axios.create({
   },
 });
 
-const withCommunityShareCounts = async (response) => {
+const withCommunityShareCounts = async (response, signal) => {
   const recipeData = response.data?.data;
   const recipes = Array.isArray(recipeData)
     ? recipeData
@@ -20,7 +20,7 @@ const withCommunityShareCounts = async (response) => {
   if (!response.data?.success || recipeIds.length === 0) return response;
 
   const [shareCountsResult] = await Promise.allSettled([
-    api.get('/recipes/share-counts', { params: { ids: recipeIds.join(',') }, timeout: 5000 }),
+    api.get('/recipes/share-counts', { params: { ids: recipeIds.join(',') }, timeout: 5000, signal }),
   ]);
   if (shareCountsResult.status === 'rejected' || !shareCountsResult.value.data?.success) return response;
 
@@ -124,8 +124,8 @@ export const adminUsersApi = {
 };
 
 export const recipeApi = {
-  getAll: async (params) => withCommunityShareCounts(await api.get('/recipes', { params })),
-  getPaged: async (params) => withCommunityShareCounts(await api.get('/recipes/paged', { params })),
+  getAll: async (params, signal) => withCommunityShareCounts(await api.get('/recipes', { params, signal }), signal),
+  getPaged: async (params, signal) => withCommunityShareCounts(await api.get('/recipes/paged', { params, signal }), signal),
   getById: (id) => api.get(`/recipes/${id}`),
   getMyRecipes: () => api.get('/recipes/my-recipes'),
   create: (data) => api.post('/recipes', data),
@@ -136,8 +136,8 @@ export const recipeApi = {
 };
 
 export const tipApi = {
-  getAll: (params) => api.get('/tips', { params }),
-  getPaged: (params) => api.get('/tips/paged', { params }),
+  getAll: (params, signal) => api.get('/tips', { params, signal }),
+  getPaged: (params, signal) => api.get('/tips/paged', { params, signal }),
   getById: (id) => api.get(`/tips/${id}`),
   getMyTips: () => api.get('/tips/my-tips'),
   create: (data) => api.post('/tips', data),

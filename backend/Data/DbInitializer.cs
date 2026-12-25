@@ -13,6 +13,39 @@ namespace backend.Data
     /// </summary>
     public static class DbInitializer
     {
+        private static readonly IReadOnlyDictionary<string, string?> SeedRecipeVideoUrls =
+            new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["Handmade Fettuccine al Tartufo & Porcini"] = "https://www.youtube.com/watch?v=Q_a-D4QP21c",
+                ["Chef James Weekend Masterclass: Modern Plant-Based Gastronomy"] = null,
+                ["Live Kitchen Session: Autumn Truffle & Risotto Masterclass"] = "https://www.youtube.com/watch?v=a5L7jQoX7fA",
+                ["Golden Turmeric-Ginger Elixir & Cold-Pressed Citrus"] = "https://www.youtube.com/watch?v=VI6EBGyStf0",
+                ["Emerald Botanical Detox: Spirulina, Cucumber & Wild Mint"] = "https://www.youtube.com/watch?v=wlYRa8bJEX8",
+                ["Slow-Roasted Butternut Squash Velouté with Crispy Sage & White Truffle Oil"] = "https://www.youtube.com/watch?v=7zF0ySWHlRQ",
+                ["Heirloom Tomato & Smoked Burrata Galette with Basil Caviar"] = "https://www.youtube.com/watch?v=o6z9E8qhmYc",
+                ["Herb-Crusted Australian Rack of Lamb with Red Wine & Rosemary Jus"] = "https://www.youtube.com/watch?v=HxOqnF28tWg",
+                ["Pan-Seared Mediterranean Sea Bass with Fennel Purée & Saffron Emulsion"] = "https://www.youtube.com/watch?v=UHikt76MUOw",
+                ["Classic Venetian Tiramisù with Single-Origin Espresso & Zabaglione Cream"] = "https://www.youtube.com/watch?v=9YCaRsHE8g4",
+                ["Cold-Pressed Sicilian Blood Orange, Pomegranate & Wild Rosemary Tonic"] = "https://www.youtube.com/watch?v=j_5hVE02sQA",
+                ["Royal Green Alkalizer: Cold-Pressed Celery, Green Apple, Baby Spinach & Fresh Ginger"] = "https://www.youtube.com/watch?v=9CTbxKbscdA",
+                ["Artisanal Wild Forest Mushroom & Truffle Risotto with Aged Parmigiano"] = "https://www.youtube.com/watch?v=a5L7jQoX7fA",
+                ["Salt-Baked Golden & Chioggia Beetroot Carpaccio with Whipped Goat Cheese & Candied Walnuts"] = "https://www.youtube.com/watch?v=54qrYulKPsE",
+                ["Crispy Skin French Duck Breast with Blackberry-Port Wine Reduction & Parsnip Purée"] = "https://www.youtube.com/watch?v=-O_IaQ53BxI",
+                ["Prime Australian Wagyu Ribeye MB7+ with Charred Scallion Chimichurri & Bone Marrow Butter"] = "https://www.youtube.com/watch?v=XB3cmUWQn40",
+                ["Handmade Tagliolini with White Truffle Butter & 36-Month Parmigiano Reggiano"] = "https://www.youtube.com/watch?v=iq1JtzdLWlc",
+                ["Traditional Roman Spaghetti alla Carbonara with Crispy Guanciale & Organic Egg Crema"] = "https://www.youtube.com/watch?v=PmxFfs8gYHs",
+                ["Chef Marco's Florentine Saffron Ravioli with Brown Butter & Crispy Sage"] = "https://www.youtube.com/watch?v=J0vc2OKcziE",
+                ["Amalfi Lemon & Herb-Brined Veal Osso Buco with Bone Marrow Gremolata"] = "https://www.youtube.com/watch?v=y8ri5MWnhXw",
+                ["Charred Heirloom Artichokes alla Romana with Preserved Lemon & Pecorino Mint Aioli"] = "https://www.youtube.com/watch?v=R0G6rbqogHs",
+                ["Mediterranean Bergamot, White Peach & Basil Botanical Nectar"] = "https://www.youtube.com/watch?v=sqHssaeh-f0",
+                ["Sunburst Valencia Citrus, Honeycrisp Apple & Fresh Organic Ginger Revitalizer"] = "https://www.youtube.com/watch?v=F0mvYEFtem8",
+                ["Pan-Roasted Chilean Sea Bass with Lemongrass-Ginger Beurre Blanc & Caviar"] = "https://www.youtube.com/watch?v=iGcF00UjSSg",
+                ["Heirloom Ancient Grain & Roasted Romanesco Bowl with Tahini Green Goddess Dressing"] = "https://www.youtube.com/watch?v=Ai6lM2aNpKA",
+                ["Crispy Saffron Polenta Cakes with Wild Foraged Morel Mushroom Ragout & Black Truffle"] = "https://www.youtube.com/watch?v=W_AMblcTkuc",
+                ["Pan-Roasted Wild Alaskan King Salmon with Crispy Skin, Dill Velouté & Confit Fennel"] = "https://www.youtube.com/watch?v=IoBO7wp31fU",
+                ["Wood-Fired Neapolitan Pizza Margherita con Bufala Campana & Basilico"] = "https://www.youtube.com/watch?v=xjODclCGtR4"
+            };
+
         public static async Task InitializeAsync(
             ApplicationDbContext context,
             string? adminSeedPassword,
@@ -360,7 +393,7 @@ END;
                             ImageUrl = "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1200&q=80",
                             IsFree = true,
                             ContentType = "VIDEO",
-                            VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                            VideoUrl = "https://www.youtube.com/watch?v=Q_a-D4QP21c",
                             ThumbnailUrl = "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=600&q=80",
                             ShareCount = 142,
                             CreatedAt = DateTime.UtcNow.AddDays(-5)
@@ -375,7 +408,7 @@ END;
                             ImageUrl = "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80",
                             IsFree = false,
                             ContentType = "TALKSHOW",
-                            VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                            VideoUrl = null,
                             ThumbnailUrl = "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80",
                             ShareCount = 89,
                             CreatedAt = DateTime.UtcNow.AddDays(-2)
@@ -390,7 +423,7 @@ END;
                             ImageUrl = "https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=1200&q=80",
                             IsFree = false,
                             ContentType = "LIVESHOW",
-                            VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                            VideoUrl = "https://www.youtube.com/watch?v=a5L7jQoX7fA",
                             ThumbnailUrl = "https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=600&q=80",
                             ShareCount = 215,
                             CreatedAt = DateTime.UtcNow.AddHours(-12)
@@ -439,7 +472,7 @@ END;
                             ImageUrl = "https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=1200&q=80",
                             IsFree = false,
                             ContentType = "VIDEO",
-                            VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                            VideoUrl = "https://www.youtube.com/watch?v=wlYRa8bJEX8",
                             ThumbnailUrl = "https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=600&q=80",
                             ShareCount = 118,
                             CreatedAt = DateTime.UtcNow.AddDays(-8)
@@ -468,7 +501,7 @@ END;
                             ImageUrl = "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=80",
                             IsFree = false,
                             ContentType = "VIDEO",
-                            VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                            VideoUrl = "https://www.youtube.com/watch?v=HxOqnF28tWg",
                             ThumbnailUrl = "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
                             ShareCount = 178,
                             CreatedAt = DateTime.UtcNow.AddDays(-4)
@@ -640,6 +673,8 @@ END;
                     await context.SaveChangesAsync();
                 }
             }
+
+            await SyncSeedRecipeVideoUrlsAsync(context);
 
             // 5. Seed Culinary Tips
             if (!await context.Tips.AnyAsync())
@@ -925,6 +960,32 @@ END;
                     await context.Notifications.AddRangeAsync(notifications);
                     await context.SaveChangesAsync();
                 }
+            }
+        }
+
+        private static async Task SyncSeedRecipeVideoUrlsAsync(ApplicationDbContext context)
+        {
+            var seedRecipeTitles = SeedRecipeVideoUrls.Keys.ToArray();
+            var seededRecipes = await context.Recipes
+                .Where(recipe => seedRecipeTitles.Contains(recipe.Title))
+                .ToListAsync();
+
+            var hasVideoUpdates = false;
+            foreach (var recipe in seededRecipes)
+            {
+                var videoUrl = SeedRecipeVideoUrls[recipe.Title];
+                if (recipe.VideoUrl == videoUrl)
+                {
+                    continue;
+                }
+
+                recipe.VideoUrl = videoUrl;
+                hasVideoUpdates = true;
+            }
+
+            if (hasVideoUpdates)
+            {
+                await context.SaveChangesAsync();
             }
         }
 

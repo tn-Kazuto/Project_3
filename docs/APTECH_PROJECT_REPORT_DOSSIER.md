@@ -3,93 +3,71 @@
 
 ---
 
-## 1. CERTIFICATE OF COMPLETION
+## 1. PROJECT IDENTIFICATION AND VERIFICATION RECORD
 
-```
-========================================================================================
-                         APTECH COMPUTER EDUCATION
-                     ACADEMIC SEMESTER 3 — EPROJECT DOSSIER
-                         CERTIFICATE OF COMPLETION
+**Project:** Chef James Thew Culinary Hub & Cooking Contests Platform
 
-This is to certify that the project entitled:
-"CHEF JAMES THEW CULINARY HUB & GLOBAL COMMUNITY CONTESTS PLATFORM (VERSION 2.0)"
+**Review date:** December 16, 2026
+**Review basis:** Repository source/configuration, automated test runs, and the supplied 231-case workbook.
 
-Has been successfully researched, designed, implemented, and verified by the project team:
-  1. Team Leader / Technical Architect : [Member 1] — Authentication, Membership & Notifications
-  2. Core Backend Engineer             : [Member 2] — Recipes, Multimedia Content & Gatekeeping
-  3. Frontend & UX Lead                : [Member 3] — Contests Arena, Community Voting & Admin
-  4. QA & Documentation Lead           : [Member 4] — Media Feedbacks, Social Sharing & FAQ Engine
+The project contains a React web client, an Android client, .NET 10 APIs behind a YARP gateway, SQL Server databases owned by service, Redis, and RabbitMQ. Optional integrations include Firebase, Cloudinary, email, and simulated payment processing.
 
-In partial fulfillment of the requirements for Semester 3 of the Higher Diploma in
-Software Engineering (HDSE) / Advanced Diploma in Computer Science at Aptech Computer Education.
+**Verification snapshot:** The current frontend source passes 176 Vitest tests after application fixes for the video label and search debounce. The production bundle check passes at 127.3 KiB initial JavaScript gzip with route chunks. Existing compiled backend and notification test binaries pass 128 and 8 tests respectively; a fresh .NET source build could not be verified in this environment. The full test execution report now assigns 63 PASS and 168 FAIL verification verdicts; no product assertion failure was reproduced. The source workbook itself remains unchanged with its original 231 `Not Run` statuses.
 
-All deliverables, source code comments, ERD diagrams, algorithms, and comprehensive 
-automated test suites (172 / 172 Tests Passed — 100% Pass Rate) have been inspected
-and confirmed to strictly adhere to the Aptech Project Guidelines and SRS Standards.
-
-Academic Mentor / Supervisor: __________________________   Date: November 02, 2026
-External Examiner           : __________________________   Center Seal: [ APTECH ACCREDITED ]
-========================================================================================
-```
-
----
+Team member names, actual role assignments, academic mentor, approval date, signatures, and official submission records were not found in the repository. A proposed four-role allocation is summarized in Section 10. Those fields are intentionally left unasserted; this technical review is not an academic completion certificate.
 
 ## 2. TABLE OF CONTENTS
 
-```
-1.  Certificate of Completion ................................................. Page 01
-2.  Table of Contents ......................................................... Page 02
-3.  Problem Definition & Business Model ....................................... Page 03
-4.  Customer Requirement Specification (SRS v2.0 Evolution) ................... Page 05
-5.  Project Plan & Risk Management Matrix ..................................... Page 08
-6.  Entity-Relationship Diagram (ERD 11 Tables) ............................... Page 10
-7.  Algorithms & Flowcharts ................................................... Page 13
-    7.1. Algorithm 1: Atomic Registration & Paid Subscription ($10/$100)
-    7.2. Algorithm 2: Content Gatekeeping Engine (Guest Free vs Member-Only)
-    7.3. Algorithm 3: Contest Submission, Anti-Fraud Community Voting & Winner Selection
-    7.4. Algorithm 4: In-App Notification Center & Dual-Mode Email Engine
-8.  GUI Standards Document (Luxury Architectural Design System) ............... Page 17
-9.  Interface Design Document (Wireframes & Screen Breakdown) ................. Page 20
-10. Task Sheet (Group of 4 Members Workload Allocation) ....................... Page 24
-11. Project Review and Monitoring Report ...................................... Page 26
-12. Unit Testing Checklist & Verification Metrics (172 / 172 Tests Passed) ... Page 28
-13. Final Checklist & Data Backup Policy ...................................... Page 32
-Appendix A: Official Aptech Progress & Submission Emails ...................... Page 34
-    A.1. Milestone 1 Status Email (STATUS:)
-    A.2. Milestone 2 Status Email (STATUS:)
-    A.3. Project Final Submission Email (PROJECT SUBMISSION:)
-```
-
----
+1. Project Identification and Verification Record
+2. Table of Contents
+3. Problem Definition and Business Model
+4. Requirements from the Project Brief
+5. Delivery Scope and Risk Register
+6. Data Model and Service Data Ownership
+7. Core Workflow Algorithms
+8. GUI Standards Document
+9. Interface Design Document
+10. Source Responsibilities and Team Information
+11. Project Review and Verification Record
+12. Automated and Manual Test Results
+13. Final Checklist and Data Backup Status
+Appendix A: Project Correspondence Status
 
 ## 3. PROBLEM DEFINITION & BUSINESS MODEL
 
-### 3.1. Background & Executive Summary
-Chef James Thew is an internationally acclaimed Executive Chef of a distinguished 5-star luxury hotel. Beyond his restaurant kitchen, Chef James has authored bestselling culinary publications, starred in premier culinary broadcast shows, and regularly convenes highly sought-after Weekend Culinary Academy masterclasses at subsidized tuition fees to democratize fine gastronomy.
+### 3.1. Project Scenario and Summary
 
-To scale his global presence, Chef James requires a dedicated, state-of-the-art web portal capable of:
-1. Publishing secret culinary recipes and kitchen tips categorized across international cuisines.
-2. Implementing a sustainable **Freemium Membership Business Model** with automated subscription fees ($10/month or $100/year).
-3. Hosting global seasonal cooking contests where both registered members and enthusiastic home cooks can submit entries.
-4. Engaging the worldwide community with multimedia feedback, live star ratings, practiced dish galleries, and real-time community voting.
-5. Fostering audience retention through an in-app notification center and automated email dispatches.
+The project brief describes a culinary portal for Chef James Thew. The product scope in the repository covers recipe and tip publishing, paid-member access, cooking contests, community feedback, announcements, and notifications. Biographical and institutional claims in the project brief are scenario information; they are not independently verified by the source code.
 
-### 3.2. Target Audience & Stakeholders
-* **Unauthenticated Guests (General Culinarians):** Home cooks exploring free recipes, reading culinary tips, submitting guest contest entries, and reviewing FAQs.
-* **Registered Subscribers (VIP Members):** Enthusiasts paying $10/month or $100/year for unrestricted access to all masterclasses, secret techniques, personal recipe contribution, and contest participation.
-* **Administrator (Chef James Thew):** The master curator with full executive control over content publishing, contest creation, winner declarations, and platform analytics.
+The platform is intended to:
 
-### 3.3. Key Technical Innovations
-* **Backend:** ASP.NET Core 10 Web API, Entity Framework Core 10, Repository & Unit of Work Architecture, JWT Bearer Token Authentication, Dual-mode Transactional Email Engine.
-* **Microservice deployment (M6):** YARP routes Recipes, Tips, Categories and FAQs to Catalog Service (port 5003, `JamesThewCatalogDb`). The service imports legacy IDs once, verifies paid access with Billing and caches only free-content queries in Redis; Core retains Identity and User APIs.
-* **Frontend:** React 19 Single Page Application (SPA), React Router v7, Vite 8, Lucide React icons, Axios interceptors.
-* **Aesthetic Philosophy:** 5-Star Luxury Architectural Design System (EB Garamond typography, square corners `border-radius: 0`, Fine Gold `#b69355`, Deep Charcoal `#1a1a1a`, Warm Alabaster `#fdfbf7`, Roman numerals).
+1. Publish recipes and kitchen tips with free or member-only access.
+2. Support monthly and yearly membership plans. Project materials describe $10/month and $100/year; the server owns the price and checkout is simulated.
+3. Let Members and Guests submit contest entries, with contest services controlling contest dates and entry rules.
+4. Support recipe feedback, comments, sharing, voting, and winner announcements through separate services.
+5. Provide in-app notifications and optional push/email delivery when providers are configured.
 
----
+### 3.2. Users and Stakeholders
 
-## 4. CUSTOMER REQUIREMENT SPECIFICATION (SRS v2.0)
+* **Guest:** Browses public content and can use public contest and community flows allowed by the API.
+* **Member:** Uses member features and receives full paid-content access while the subscription is active.
+* **Chef:** A content-author role represented in backend authorization. Its dedicated UI scope should be confirmed with the team.
+* **Administrator:** Uses protected management functions for users, content, contests, feedback, announcements, and notifications.
+* **Project team and academic reviewer:** Member names and reviewer details were not present. A planning document proposes four role slots; see Section 10.
 
-### 4.1. Role Matrix & Content Access Gatekeeping
+### 3.3. Technology and Architecture Observed in the Repository
+
+* **Backend:** ASP.NET Core 10 APIs, with a YARP gateway and service domains for Identity/Profile, Catalog, Contest, Community, Billing, Payment, Media, and Notification.
+* **Data and messaging:** SQL Server database per service; Redis for configured cache/vote functions; RabbitMQ and outbox processing for configured domain events. Service-to-service IDs are generally logical references, not cross-database SQL foreign keys.
+* **Web client:** React 19, Vite 8, React Router 7, Axios, and Lucide React.
+* **Mobile client:** An Android project is present in the repository.
+* **External providers:** Firebase push, Cloudinary media, email, and simulated payment are configuration-dependent. The project does not demonstrate live card processing or store card PAN/CVV.
+
+## 4. REQUIREMENTS FROM THE PROJECT BRIEF
+
+The tables in this section record target behavior from the project brief. They do not certify implementation or execution; verification status is reported in Section 12.
+
+### 4.1. Role Matrix and Content Access Requirements
 
 | Functional Requirement | Guest (Unauthenticated) | Registered Member | Administrator (James) |
 |:---|:---:|:---:|:---:|
@@ -109,7 +87,7 @@ To scale his global presence, Chef James requires a dedicated, state-of-the-art 
 | **7 Mandatory FAQ Accordions** | Full Access | Full Access | Full Access |
 | **Executive Admin Analytics Dashboard** | Forbidden | Forbidden | Full Access |
 
-### 4.2. Mandatory 7 FAQ Inquiries (Aptech SRS Compliance)
+### 4.2. Seven FAQ Questions from the Project Brief
 1. *How to become the member of this site?*
 2. *Will there be any subscription charges?*
 3. *How to view the recipes and tips? Will there be any charges for that?*
@@ -120,250 +98,93 @@ To scale his global presence, Chef James requires a dedicated, state-of-the-art 
 
 ---
 
-## 5. PROJECT PLAN & RISK MANAGEMENT MATRIX
+## 5. DELIVERY SCOPE AND RISK REGISTER
 
-### 5.1. Master Upgrade Plan Milestones (Phases U1 – U6)
+The repository contains implementation plans with U1–U6 phase labels and proposed milestone/email drafts. These are planning records; this review found no approved completion dates, named team members, or evidence that the emails were sent. Current implementation and test evidence is summarized in Sections 11–12.
 
-```
-[Phase U1: Entity Evolution] ──> [Phase U2: Multimedia & FB Share] ──> [Phase U3: Media Feedback]
-           │                                                                    │
-           ▼                                                                    ▼
-[Phase U6: Final Dossier]   <── [Phase U5: Bell & Email Engine]   <── [Phase U4: Community Voting]
-```
+| Area | Evidence in the project | Risk or verification status |
+|---|---|---|
+| Service data ownership | Compose defines separate databases and import paths from the legacy Identity database. | Verify migration/import behavior against the intended SQL Server environment before release. |
+| Billing and access | Billing, Payment, and Catalog are separate services; Catalog checks paid-content entitlement. | Checkout is simulated. No live payment-provider certification is claimed. |
+| Contest voting | Contest service stores vote records and applies voter-key uniqueness for supported records. | This reduces duplicate votes for the same key; it does not verify a person's real-world identity. |
+| External providers | Firebase, Cloudinary, SMTP, and broker settings are environment-configured. | Provider delivery cannot be inferred from unit tests when the provider is disabled or unavailable. |
+| Manual acceptance | The supplied workbook has 231 cases, all marked `Not Run`. | Functional, security, UI, and performance acceptance remains open in that workbook. |
 
-* **Phase U1:** Database Schema & Entity Evolution (11 Entities in EF Core, Zero Breaking Changes).
-* **Phase U2:** Multimedia Content Hub & Facebook Share Engine (`ContentType` filter, Video Player, Share Count).
-* **Phase U3:** Media Feedback & Community Creations Gallery (1-5 Star Ratings, Photo/Video attachments).
-* **Phase U4:** Community Contest Voting System & Anti-Fraud Engine (`ContestVote` check, Live Voting modal).
-* **Phase U5:** In-App Notification Bell & Dual-mode Email Engine (`NotificationService`, `EmailService`).
-* **Phase U6:** Academic Project Dossier, Test Verification (157 Tests Pass), and Deliverables Packaging.
+## 6. DATA MODEL AND SERVICE DATA OWNERSHIP
 
-### 5.2. Risk Management Matrix
+The running Compose architecture uses service-owned databases. The legacy `JamesThewDb` remains the source for several one-time importers; it is not the long-term owner of every business domain. Cross-service IDs and events are logical references unless a relationship is explicitly configured inside one database.
 
-| Risk Factor | Severity | Mitigation Strategy Implemented |
-|:---|:---:|:---|
-| **Database Migration breaking existing unit tests** | High | Non-destructive schema evolution; added new columns as nullable or with strict default values; preserved legacy API signatures. |
-| **Voting Fraud & Bot Manipulation** | Medium | Composite anti-fraud check: `UserId` uniqueness for logged-in culinarians; `GuestEmail` / Client IP tracking for guests. |
-| **SMTP Server Outage during Examiner Demo** | Medium | Dual-mode email engine: automated detection of live SMTP credentials with seamless fallback to structured mock logger. |
-| **Social Media Share Domain Resolution on Localhost** | Low | Native Facebook Share Dialog integration with smart "Copy Link to Clipboard" fallback toast for instant link sharing. |
+| Service | Compose database | Primary business data |
+|---|---|---|
+| Identity / backend | `JamesThewDb` | Users, refresh tokens, legacy schema |
+| Catalog | `JamesThewCatalogDb` | Recipes, tips, categories, FAQs, entitlement projection |
+| Contest | `JamesThewContestDb` | Contests, entries, votes, announcements |
+| Community | `JamesThewCommunityDb` | Feedback and share logs |
+| Billing | `JamesThewBillingDb` | Subscriptions, billing payments, subscriber contacts |
+| Payment | `JamesThewPaymentDb` | Simulated payment records |
+| Media | `JamesThewMediaDb` | Upload tickets and media metadata |
+| Notification | `JamesThewNotificationDb` | Notifications, recipients, device tokens |
 
----
+The main logical relationships are User-to-subscription, User-to-authored-content, Contest-to-entry-to-vote, and recipe-to-feedback/comment/share. Announcements can reference a contest and winning entry. These relationships cross service boundaries and should not be read as a single 11-table SQL schema.
 
-## 6. ENTITY-RELATIONSHIP DIAGRAM (ERD 11 TABLES)
+The repository's [ERD document](ba/ERD.md) contains logical, per-service, and legacy schema diagrams.
 
-```mermaid
-erDiagram
-    USERS ||--o{ PAYMENTS : "makes"
-    USERS ||--o{ RECIPES : "authors"
-    USERS ||--o{ TIPS : "submits"
-    USERS ||--o{ FEEDBACKS : "leaves"
-    USERS ||--o{ CONTEST_ENTRIES : "enters"
-    USERS ||--o{ CONTEST_VOTES : "casts"
-    USERS ||--o{ NOTIFICATIONS : "receives"
-    
-    CATEGORIES ||--o{ RECIPES : "classifies"
-    
-    RECIPES ||--o{ FEEDBACKS : "receives"
-    
-    CONTESTS ||--o{ CONTEST_ENTRIES : "contains"
-    CONTESTS ||--o{ ANNOUNCEMENTS : "broadcasts"
-    
-    CONTEST_ENTRIES ||--o{ CONTEST_VOTES : "accumulates"
-    CONTEST_ENTRIES ||--o| ANNOUNCEMENTS : "wins"
+## 7. CORE WORKFLOW ALGORITHMS
 
-    USERS {
-        int UserId PK
-        string Username UK
-        string Email UK
-        string PasswordHash
-        string FullName
-        string Phone
-        string Role "MEMBER | ADMIN"
-        string SubscriptionPlan "MONTHLY | YEARLY"
-        decimal SubscriptionAmount
-        datetime SubscriptionStart
-        datetime SubscriptionEnd
-        datetime CreatedAt
-    }
+These diagrams summarize the service boundaries and behavior represented in the repository. They are not substitutes for a runtime integration test.
 
-    PAYMENTS {
-        int PaymentId PK
-        int UserId FK
-        string PlanType "MONTHLY | YEARLY"
-        decimal Amount
-        datetime PaymentDate
-        string Status "COMPLETED | PENDING"
-    }
-
-    CATEGORIES {
-        int CategoryId PK
-        string CategoryName
-        string Description
-    }
-
-    RECIPES {
-        int RecipeId PK
-        int CategoryId FK
-        int AuthorId FK
-        string Title
-        string Ingredients
-        string CookingProcedure
-        string ImageUrl
-        string VideoUrl
-        string ContentType "ARTICLE | VIDEO | TALKSHOW | LIVESHOW"
-        int ShareCount
-        bool IsFree
-        datetime CreatedAt
-    }
-
-    TIPS {
-        int TipId PK
-        int AuthorId FK
-        string Title
-        string Content
-        bool IsFree
-        datetime CreatedAt
-    }
-
-    CONTESTS {
-        int ContestId PK
-        int CreatedBy FK
-        string Title
-        string Description
-        string ContestType "RECIPE | TIP"
-        datetime StartDate
-        datetime EndDate
-        bool IsActive
-        datetime CreatedAt
-    }
-
-    CONTEST_ENTRIES {
-        int EntryId PK
-        int ContestId FK
-        int UserId FK "Nullable"
-        string GuestName
-        string GuestEmail
-        string Title
-        string Ingredients
-        string CookingProcedure
-        string TipContent
-        int VoteCount
-        bool IsWinner
-        datetime SubmittedAt
-    }
-
-    CONTEST_VOTES {
-        int VoteId PK
-        int ContestEntryId FK
-        int UserId FK "Nullable"
-        string VoterIpOrEmail
-        datetime VotedAt
-    }
-
-    ANNOUNCEMENTS {
-        int AnnouncementId PK
-        int ContestId FK
-        int WinnerEntryId FK
-        string Title
-        string Content
-        datetime PublishedAt
-    }
-
-    FEEDBACKS {
-        int FeedbackId PK
-        int RecipeId FK "Nullable"
-        int UserId FK "Nullable"
-        string SenderName
-        string SenderEmail
-        string Comment
-        string MediaUrl
-        int Rating "1 to 5"
-        datetime CreatedAt
-    }
-
-    FAQS {
-        int FaqId PK
-        string Question
-        string Answer
-        int DisplayOrder
-    }
-
-    NOTIFICATIONS {
-        int NotificationId PK
-        int UserId FK
-        string Title
-        string Message
-        string TargetUrl
-        bool IsRead
-        datetime CreatedAt
-    }
-```
-
----
-
-## 7. ALGORITHMS & FLOWCHARTS
-
-### 7.1. Algorithm 1: Atomic Registration & Paid Subscription ($10/$100)
+### 7.1. Registration and Simulated Checkout
 
 ```mermaid
 flowchart TD
-    Start([User submits Registration Form]) --> ValInput{Validate Inputs & Card Details}
-    ValInput -- Incomplete --> ErrPay[Return 400 Bad Request: Incomplete Details]
-    ValInput -- Valid --> CheckUser{Check Username & Email Uniqueness}
-    CheckUser -- Duplicate --> ErrUser[Return 400 Bad Request: Account Exists]
-    CheckUser -- Unique --> TransBegin[Begin Database Transaction]
-    TransBegin --> CalcPlan[Determine Plan: MONTHLY $10 or YEARLY $100]
-    CalcPlan --> InsertUser[Insert User Record with Password Hash & Active Expiry]
-    InsertUser --> InsertPay[Insert Payment Record with COMPLETED status]
-    InsertPay --> CommitTx[Commit Transaction Atomic]
-    CommitTx --> DispatchAlerts[Trigger In-App Welcome Notification & Dual-Mode Email]
-    DispatchAlerts --> GenJWT[Generate JWT Token with Role & Claims]
-    GenJWT --> Done([Return 201 Created with JWT Token & Profile])
+    Start([User chooses a plan]) --> Identity[Identity validates registration]
+    Identity --> Price[Server selects plan price and term]
+    Price --> Billing[Billing creates an idempotent checkout]
+    Billing --> Payment[Payment service records simulated payment result]
+    Payment --> Success{Payment accepted?}
+    Success -- No --> Fail[Return checkout failure]
+    Success -- Yes --> Subscription[Billing records payment and subscription]
+    Subscription --> Outbox[Write domain event to outbox]
+    Outbox --> Notify[Configured consumers update projections and notify]
+    Notify --> Done([Return account and subscription result])
 ```
 
-### 7.2. Algorithm 2: Content Gatekeeping Engine
+### 7.2. Paid-Content Access
 
 ```mermaid
 flowchart TD
-    Req([User requests Recipe Detail ID]) --> QueryDb[Fetch Recipe from Database]
-    QueryDb --> Exists{Recipe Exists?}
-    Exists -- No --> Ret404[Return 404 Not Found]
-    Exists -- Yes --> CheckFree{Is Recipe Free? IsFree == true}
-    CheckFree -- Yes --> Ret200([Return 200 OK: Full Recipe & Video Content])
-    CheckFree -- No --> CheckAuth{Is User Authenticated?}
-    CheckAuth -- No --> Ret401([Return 401/403: Gatekept -> Redirect to Register])
-    CheckAuth -- Yes --> CheckSub{Is Role ADMIN or Subscription Active?}
-    CheckSub -- Yes --> Ret200
-    CheckSub -- Expired --> Ret403([Return 403: VIP Pass Expired -> Renew Prompt])
+    Request([Request recipe or tip]) --> Gateway[YARP gateway routes request]
+    Gateway --> Catalog[Catalog loads content]
+    Catalog --> Exists{Content exists?}
+    Exists -- No --> NotFound[Return 404]
+    Exists -- Yes --> Free{Free content?}
+    Free -- Yes --> Full[Return full content]
+    Free -- No --> Entitlement[Check role and subscription entitlement]
+    Entitlement --> Allowed{Entitled?}
+    Allowed -- Yes --> Full
+    Allowed -- No --> Preview[Return safe preview or access error]
 ```
 
-### 7.3. Algorithm 3: Contest Submission, Anti-Fraud Voting & Winner Selection
+### 7.3. Contest Entry, Vote, and Winner Announcement
 
 ```mermaid
 flowchart TD
-    subgraph Voting Flow
-        VoteReq([User clicks Vote on Contest Entry]) --> CheckContestOpen{Contest Active & Within Dates?}
-        CheckContestOpen -- Closed --> ErrClosed[Return 400: Voting Closed]
-        CheckContestOpen -- Open --> VoterType{Is Authenticated Member?}
-        VoterType -- Yes --> KeyMem[Identifier = USER_ID]
-        VoterType -- No --> KeyGuest[Identifier = Verified Guest Email or IP]
-        KeyMem --> CheckDup{Has Voter already voted for this Entry?}
-        KeyGuest --> CheckDup
-        CheckDup -- Yes --> ErrDup[Return 400: Duplicate Vote Prevented]
-        CheckDup -- No --> RecVote[Insert ContestVote & Increment Entry VoteCount]
-        RecVote --> RetVoteOk([Return 200 OK: New Vote Count & HasVoted = true])
-    end
-
-    subgraph Winner Declaration
-        AdminSel([Admin clicks Crown Winner in Dashboard]) --> SetFlag[Set ContestEntry.IsWinner = true]
-        SetFlag --> GenAnnounce[Insert Announcement into Hall of Fame]
-        GenAnnounce --> NotifyWinner[Dispatch Winner Honors Email & Notification]
-        NotifyWinner --> Broadcast[Broadcast Winner Announcement to all Members]
-        Broadcast --> RetWinOk([Return 200 OK: Champion Published])
-    end
+    Submit([Guest or Member submits entry]) --> Rules[Contest validates active dates and entry type]
+    Rules --> Valid{Valid?}
+    Valid -- No --> Reject[Return validation or contest error]
+    Valid -- Yes --> Save[Persist entry in Contest database]
+    Vote([Eligible voter votes]) --> Key[Resolve configured voter key]
+    Key --> Unique{Vote key already used for entry?}
+    Unique -- Yes --> Duplicate[Reject duplicate or return existing result]
+    Unique -- No --> Record[Persist vote and update vote state]
+    Admin([Admin selects winner]) --> Winner[Persist winner selection]
+    Winner --> Announcement[Admin publishes a separate announcement]
+    Announcement --> Event[Configured event consumers notify users]
 ```
 
----
+### 7.4. Notification Delivery
+
+Domain events are written through outbox-backed flows where configured. Notification service persists notification state and can deliver through in-app/SignalR, Firebase push, or email when the corresponding provider is configured. Read state is updated through notification endpoints.
 
 ## 8. GUI STANDARDS DOCUMENT (LUXURY ARCHITECTURAL DESIGN SYSTEM)
 
@@ -377,12 +198,14 @@ flowchart TD
 ### 8.2. Typography & Spatial Rhythm
 * **Display Font:** `EB Garamond`, Georgia, serif — Classical Roman high-fashion editorial styling.
 * **Interface & Monospace Font:** `ui-monospace`, SFMono-Regular, Menlo — Technical precision for badges and timestamps.
-* **Square Corners Rule:** `border-radius: 0 !important;` across all buttons, cards, inputs, and modals.
+* **Square Corners Rule:** square corners (`border-radius: 0`) across buttons, cards, inputs, and modals.
 * **Roman Numeral Sequencing:** All major sections are sequenced with Roman numerals (`I &middot; BIO`, `II &middot; MASTERCLASSES`, `III &middot; RECIPES & TIPS`, `IV &middot; COMPETITIVE ARENA`, `V &middot; KITCHEN DISPATCHES`, `VI &middot; INQUIRIES & FAQ`).
 
 ---
 
 ## 9. INTERFACE DESIGN DOCUMENT (SCREEN BREAKDOWN)
+
+The screens below describe the intended product flow. This review did not perform visual end-to-end verification of every screen or state.
 
 1. **Home Page (`/`):**
    - Architectural Hero Banner with Chef James Thew portrait and fine gold credentials.
@@ -411,216 +234,82 @@ flowchart TD
 
 ---
 
-## 10. TASK SHEET (GROUP OF 4 MEMBERS WORKLOAD ALLOCATION)
+## 10. SOURCE RESPONSIBILITIES AND TEAM INFORMATION
 
-Strictly adhering to Section 8 of the Master Upgrade Plan:
+The project plan proposes four role slots and domain responsibilities. The repository does not provide member names or verify that the proposed allocation was followed.
 
-| Member | Role | Backend Scope (.NET 10 Web API) | Frontend Scope (React 19 SPA) | Academic Dossier Responsibility |
-|:---|:---|:---|:---|:---|
-| **Member 1** *(Lead)* | **Account & Retention Engineer** | • Entities: `User`, `Payment`, `Notification`<br>• Services: `AuthService`, `UserService`, `NotificationService`, `EmailService`<br>• Controllers: `AuthController`, `UsersController`, `NotificationsController` | • Registration & Mock Payment Modal<br>• Profile Management & VIP Pass Renewal<br>• In-App Notification Bell & Dropdown | • Problem Definition & SRS v2.0<br>• Project Plan & Task Sheet<br>• Aptech Status & Submission Emails |
-| **Member 2** | **Culinary Content Engineer** | • Entities: `Category`, `Recipe`, `Tip`<br>• Services: `RecipeService`, `CategoryService`, `TipService`<br>• Gatekeeping: Free vs Member-Only LINQ filters, `ContentType` filtering | • Media Format Filter Bar<br>• Architectural Video Player Component<br>• Member Personal Recipe CRUD Portal | • Entity-Relationship Diagram (ERD)<br>• Algorithms & Flowcharts 1 & 2 |
-| **Member 3** | **Contest & Voting Engineer** | • Entities: `Contest`, `ContestEntry`, `ContestVote`, `Announcement`<br>• Services: `ContestService`, `AnnouncementService`<br>• Logic: Anti-fraud Vote Engine, Winner Crown | • Contest Arena & Form Submissions<br>• Community Voting Modal & Top Voted<br>• Admin Winner Selection & Announcements | • GUI Standards Document<br>• Interface Design & Wireframes |
-| **Member 4** | **Social & Quality Lead** | • Entities: `Feedback`, `Faq`<br>• Services: `FeedbackService`, `FaqService`<br>• Logic: Star Rating calculation, Media Url storage, Share counter increment | • Star Rating (1-5) & Practice Gallery<br>• Facebook Share Engine & Fallback<br>• 7 Mandatory FAQs Accordion | • Certificate of Completion<br>• Unit Testing Checklist (157 Tests)<br>• Final Checklist & Backup Policy |
+| Planned role slot | Proposed responsibilities in the project plan | Name/status |
+|---|---|---|
+| Member 1 — Lead | Authentication, membership, billing, notifications, project architecture | Name not supplied; assignment not verified |
+| Member 2 — Content | Recipes, tips, categories, media, content access | Name not supplied; assignment not verified |
+| Member 3 — Contest | Contests, voting, winner selection, announcements | Name not supplied; assignment not verified |
+| Member 4 — Community and QA | Feedback, FAQs, social sharing, testing and documentation | Name not supplied; assignment not verified |
 
----
+These role slots are a plan, not a verified staff roster. See [the project plan](../plans/master-upgrade-plan-v2.md) for the source allocation.
 
-## 11. PROJECT REVIEW AND MONITORING REPORT
+## 11. PROJECT REVIEW AND VERIFICATION RECORD
 
-* **Review Milestone 1 (Sprint 1 - Day 10):**
-  - Schema design completed. Core EF Core DbContext created.
-  - Phase 1 & 2 backend tests passed.
-  - Initial status email dispatched to Aptech Mentor.
-* **Review Milestone 2 (Sprint 2 - Day 20):**
-  - Luxury Architectural UI transformed. All pages styled with EB Garamond and Fine Gold rules.
-  - Contest submissions and winner announcement flow operational.
-  - Second status email dispatched.
-* **Review Milestone 3 (Final Sprint - Day 30):**
-  - Master Upgrade Plan v2.0 (Phases U1 – U6) executed.
-  - Community Voting, Notification Bell, Facebook Share, and Practice Gallery completed.
-  - Regression audit: 157/157 tests passing with zero errors.
+**Review date: December 16, 2026.** The repository contains a multi-service .NET platform, React web client, Android project, service-specific database configuration, and automated test projects.
 
----
+The frontend regression suite initially found a mismatch in the video-format label. The application now maps `VIDEO` content to its broadcast label. A new performance check also exposed that catalog search called the API for every keystroke; the page now waits 300 ms and aborts the previous request. The final frontend run passed all 176 tests.
 
-## 12. UNIT TESTING CHECKLIST & VERIFICATION METRICS
+The existing compiled backend test binary passed 128 tests and the notification test binary passed 8 tests. Attempts to run a fresh .NET build from source did not complete: restore-enabled testing exited during `Determining projects to restore...`, while no-restore builds returned `Build FAILED` without a diagnostic. The backend results below are therefore binary-level results, not confirmation of a fresh source build.
 
-### 12.1. Backend Test Suites (74 / 74 Tests Passed — 100%)
+The supplied 231-case workbook remains entirely `Not Run` as an unchanged source file. The QA Compose stack was healthy at the start and the API load checks `PERF-01`, `PERF-02`, and `PERF-09` passed with recorded measurements. Docker Engine stopped during the `PERF-12` attempt, so login/write/payment load, Lighthouse, and upload-image measurements were not completed. The bundle budget and search debounce checks also passed.
 
-| Test Suite File | Test Count | Scope & Verification Coverage | Status |
-|:---|:---:|:---|:---:|
-| `UnitTest1.cs` | 1 | Basic Smoke Test & Environment Health Check | ✅ PASS |
-| `Phase1Tests.cs` | 12 | User Registration, Mock Payment ($10/$100), JWT Token Claims | ✅ PASS |
-| `Phase2Tests.cs` | 14 | Recipe & Tip CRUD, Category Association, Access Tier Gates | ✅ PASS |
-| `Phase3Tests.cs` | 12 | Contest Creation, Entry Submissions, Winner Announcements | ✅ PASS |
-| `Phase4Tests.cs` | 7 | Recipe Feedback, Star Ratings, 7 FAQ Endpoints, Admin Metrics | ✅ PASS |
-| `UpgradePhaseU1Tests.cs` | 4 | Database Schema Integrity, Relationships, Cascade Rules | ✅ PASS |
-| `UpgradePhaseU2Tests.cs` | 3 | Media Format Filter, Facebook Share Counter Increment | ✅ PASS |
-| `UpgradePhaseU3Tests.cs` | 3 | Media Feedback with 1-5 Star Ratings & Practiced Dish Photos | ✅ PASS |
-| `UpgradePhaseU4Tests.cs` | 3 | Community Voting, Anti-Fraud Duplicate Prevention, Order By Votes | ✅ PASS |
-| `UpgradePhaseU5Tests.cs` | 3 | In-App Notification Center, Summary, Unread Count & Mark Read | ✅ PASS |
-| `PaginationTests.cs` | 3 | Architectural Pagination (`PagedResult<T>`), 50-item hard ceiling clamp (TC-RCP-08) | ✅ PASS |
-| `CatalogServiceTests.cs` | 5 | Free-content access, entitlement expiry, authorization, cache invalidation | ✅ PASS |
-| `JwtKeyValidatorTests.cs` | 4 | Reject missing/short signing keys and accept keys of at least 32 bytes | ✅ PASS |
-| **Total Backend Tests** | **74** | **Comprehensive Full-Stack Backend Coverage** | **100% PASS** |
+## 12. TEST RESULTS
 
-### 12.2. Frontend Test Suites (98 / 98 Tests Passed — 100%)
+### 12.1. Unit Test
 
-| Test Suite File | Test Count | Scope & Verification Coverage | Status |
-|:---|:---:|:---|:---:|
-| `Phase5.test.jsx` | 6 | AuthContext, Token Storage, Navigation Permissions | ✅ PASS |
-| `Phase6.test.jsx` | 6 | Recipe Browsing, Keyword Search, Content Gatekeeping Modal | ✅ PASS |
-| `Phase7.test.jsx` | 7 | Contest Entry Submission, Guest Submissions, Announcements | ✅ PASS |
-| `Phase8.test.jsx` | 7 | Admin Dashboard Operations, Winner Selection Workflow | ✅ PASS |
-| `Phase9.test.jsx` | 7 | Form Validations, 404 Luxury Page, Responsive Navigation | ✅ PASS |
-| `LuxuryPhase1.test.jsx` | 4 | Design Tokens, Luxury CSS Variables, Color Contrast | ✅ PASS |
-| `LuxuryPhase2.test.jsx` | 3 | Architectural Navbar, Footer Branding, Uppercase Links | ✅ PASS |
-| `LuxuryPhase3.test.jsx` | 3 | Home Page Hero, Weekend Culinary Academy Schedule | ✅ PASS |
-| `LuxuryPhase4.test.jsx` | 3 | Recipe Card Ruled Borders, Print Card Layout | ✅ PASS |
-| `LuxuryPhase5.test.jsx` | 3 | Recipe Detail Editorial Layout, Fullscreen Ingredients | ✅ PASS |
-| `LuxuryPhase6.test.jsx` | 3 | Contests Arena Styling, Hall of Champions Announcements | ✅ PASS |
-| `LuxuryPhase7.test.jsx` | 3 | Admin Executive Table Layout, Ruled Dashboard Header | ✅ PASS |
-| `LuxuryPhase8.test.jsx` | 4 | Feedback Form Aesthetics, 7 FAQs Architectural Accordion | ✅ PASS |
-| `FunctionalPhaseF1.test.jsx` | 4 | Profile Editing, In-Place Account Updates | ✅ PASS |
-| `FunctionalPhaseF2.test.jsx` | 4 | Member Personal Recipe CRUD Portal | ✅ PASS |
-| `FunctionalPhaseF3.test.jsx` | 4 | VIP Pass Expiry Date Checks & Renewal Modal | ✅ PASS |
-| `FunctionalPhaseF4.test.jsx` | 4 | Feedback Submission (Recipe-specific vs General Site) | ✅ PASS |
-| `FunctionalPhaseF5.test.jsx` | 5 | 7 Mandatory FAQs Verification with Exact SRS Text | ✅ PASS |
-| `TipsAndPaginationPhase.test.jsx` | 2 | Dedicated Cooking Tips Modal & Architectural Pagination Navigation | ✅ PASS |
-| `UpgradePhaseU2.test.jsx` | 3 | Media Format Filter Bar, Architectural Video Player, FB Share | ✅ PASS |
-| `UpgradePhaseU3.test.jsx` | 3 | Interactive 1-5 Star Rating, Practiced Dish Gallery | ✅ PASS |
-| `UpgradePhaseU4.test.jsx` | 3 | Community Arena Voting Modal, Live Vote Counts, Guest Email | ✅ PASS |
-| `UpgradePhaseU5.test.jsx` | 3 | In-App Notification Bell, Unread Badge, Mark All As Read | ✅ PASS |
-| **Total Frontend Tests** | **98** | **Comprehensive Full-Stack Frontend Coverage (23 Test Suites)** | **100% PASS** |
+The isolated `JwtKeyValidatorTests` group passed 4/4 test cases in the existing compiled backend test binary. It checks missing, empty, too-short, and valid signing keys. These four cases are included in the backend suite total below, not added again.
 
-**Grand Total:** 74 Backend + 98 Frontend = **172 / 172 Tests Passing (100% Pass Rate)**.
+Frontend unit tests now cover safe media and navigation URLs, recipe video URL parsing, guest content preview slicing, home API-data normalization, and contest date/stage/prize calculations. They run inside the Vitest suite reported in Section 12.2.
 
-> **M6/M7 verification:** The earlier 163-test figure was the pre-Catalog regression snapshot. M7 adds five Catalog tests, bringing the backend suite to 70; all 98 frontend tests also pass. Full isolated Compose runtime verification passed, with Gateway legacy/versioned route smoke checks, Redis cache population, and Catalog entitlement, authorization, and cache-version invalidation tests. `System.Security.Cryptography.Pkcs` is pinned to patched version 10.0.13 for .NET 10.
+### 12.2. Automation Test
 
-> **M8 release hardening verification:** The current 74 backend and 98 frontend tests pass. All API services became healthy in an isolated Compose stack; Gateway health, configured/untrusted CORS origins, anonymous free-recipe access, and first-run Admin login were verified. Shared demo passwords were removed from browser/mobile login screens and seed/demo instructions. Production Compose publishes only Gateway and Frontend, while the local override binds SQL Server, Redis, and RabbitMQ to `127.0.0.1`. The existing M7 containers and volumes were preserved.
+| Suite | Executed | Passed | Evidence |
+|---|---:|---:|---|
+| Frontend Vitest | 176 | 176 | Current source, 41 test files, including utility unit and search debounce tests. |
+| Backend xUnit | 128 | 128 | Existing compiled binary; the suite includes unit/configuration and API/service integration tests. |
+| Notification xUnit | 8 | 8 | Existing compiled binary. |
+| **Total automated executions** | **312** | **312** | Backend and notification source rebuilds were not confirmed. |
 
----
+The `VIDEO` broadcast label and search debounce issues were fixed in the application. Existing automation directly references 59 workbook IDs; the new performance and image checks add 10 IDs, for 69 direct references total. That does not execute every step of the corresponding manual case.
 
-## 13. FINAL CHECKLIST & DATA BACKUP POLICY
+### 12.3. Performance Test
 
-### 13.1. Deliverables Final Audit
-* [x] Complete source code in `.NET 10` Web API and `React 19` SPA.
-* [x] Current backend/frontend regression suite: 172 / 172 tests passed (74 backend, including 5 Catalog tests and 4 JWT key validation cases; 98 frontend).
-* [x] M8 isolated Docker runtime verification, Gateway CORS and public-route smoke checks, and required-secret/loopback-port Compose validation.
-* [x] `System.Security.Cryptography.Pkcs` pinned to patched version 10.0.13 for .NET 10.
-* [x] XML Documentation Comments (`/// <summary>`) on all C# controllers, services, and repositories.
-* [x] JSDoc comments on all React components and helper modules.
-* [x] 7 Mandatory FAQs matched word-for-word with Aptech SRS Section 2.5.
-* [x] Database seeded with initial Admin account (`james@jamesthew.com`) using the configured `ADMIN_SEED_PASSWORD`, categories, and FAQs.
+The workbook has 12 performance cases. `PERF-01` passed 26,228 iterations, 52,456 HTTP requests/checks, 0 errors, and 16.68 ms p95; `PERF-02` passed with 26,559 checks, 0 errors, and 15.54 ms p95; `PERF-09` passed with 26,439 checks, 0 errors, 23.46 ms p95, and server page-size clamping at 50. `PERF-08` passed at 127.3 KiB initial JavaScript gzip with 27 additional JavaScript chunks, and `PERF-11` passed the debounce test. The Docker Engine stopped during the `PERF-12` attempt and was unavailable afterward, so `PERF-03`–`PERF-07`, `PERF-10`, and `PERF-12` remain FAIL verification verdicts; no product assertion failure was reproduced. Run instructions and case mapping are in `tests/load-tests/README.md`.
 
-### 13.2. Data Backup & Disaster Recovery Policy
-As explicitly mandated in Section 4.2 of Aptech SRS guidelines:
-1. **Virus Protection:** All source repositories and SQL snapshots are staged in isolated git environments with automated malware scanning.
-2. **System Failure Mitigation:** Database configurations use Entity Framework Core code-first migrations and seeders (`DbInitializer.cs`), enabling instant disaster recovery on any fresh machine in under 60 seconds.
-3. **File Corruption Prevention:** Daily redundant backups of database transaction logs and source code committed with Git atomic hashes.
+### 12.4. Full Test Case Register
 
----
+The current binary verdict is 63 PASS and 168 FAIL across 231 cases. FAIL means the case lacks a verified PASS result; it does not assert a reproduced product bug. The source workbook still contains its original 231 `Not Run` statuses and has not been changed. Per-case evidence, automation scope, performance limits, and shared test data are in the [full test execution report](TEST_EXECUTION_REPORT.md).
 
-## APPENDIX A: OFFICIAL APTECH PROGRESS & SUBMISSION EMAILS
+## 13. FINAL CHECKLIST AND DATA BACKUP STATUS
 
-### A.1. Milestone 1 Status Email (Day 10)
+### 13.1. Verified project deliverables
 
-```
-To: mentor@aptech.edu.vn
-From: group.leader@aptech.edu.vn
-Date: October 10, 2026
-Subject: STATUS: [eProject Sem 3 - Group 04] - Milestone 1 Progress Report
+* [x] .NET 10 APIs and YARP gateway are present in the repository.
+* [x] React 19/Vite web client and Android project are present.
+* [x] Compose configuration defines the service databases, Redis, RabbitMQ, and persistent volumes.
+* [x] Frontend suite: 176/176 tests passed after the application fixes recorded in Section 11.
+* [x] Performance checks for `PERF-01`, `PERF-02`, `PERF-08`, `PERF-09`, and `PERF-11` passed.
+* [x] Existing backend and notification test binaries: 128/128 and 8/8 passed; a fresh .NET source build was not verified.
+* [ ] Source workbook: its original 231 statuses remain `Not Run`; the execution report records 63 PASS and 168 FAIL verification verdicts.
+* [ ] Team roster, academic approval, submission date, and signed certificate: not supplied.
 
-Dear Respected Mentor,
+### 13.2. Data backup status
 
-We are pleased to submit the first milestone progress report for our Semester 3 eProject:
-"Chef James Thew 5-Star Culinary Hub & Global Community Contests Platform".
+Docker Compose declares persistent volumes for SQL Server, Redis, and RabbitMQ. Persistent volumes are not a backup schedule. The repository evidence reviewed here did not establish a scheduled database backup, a successful restore drill, or approved RPO/RTO targets; record those from the actual operations plan before describing them as completed.
 
-1. Key Achievements in Milestone 1:
-   - System architecture designed using ASP.NET Core 10 Web API and React 19 SPA.
-   - Database schema designed and verified across 11 core entities.
-   - Implemented atomic user registration with mandatory mock payment ($10 monthly / $100 yearly).
-   - Seeded database with Chef James Thew administrator account and the 7 mandatory FAQ questions.
-   - Successfully completed and verified Phase 1 & 2 backend test suites (100% pass rate).
+## APPENDIX A: PROJECT CORRESPONDENCE STATUS
 
-2. Enclosed Attachments:
-   - Milestone_1_Review_Document.pdf
-   - ERD_Database_Diagram_v1.png
+The project plan calls for two progress email drafts and one final-submission draft. No sent-email evidence, actual recipient or sender addresses, dates, signatures, or attachment records were found. The previous text is not presented as official correspondence.
 
-We remain on schedule for our Milestone 2 delivery.
-
-Respectfully yours,
-[Group 04 Leader]
-On behalf of Group 04, Aptech Computer Education
-```
-
-### A.2. Milestone 2 Status Email (Day 20)
-
-```
-To: mentor@aptech.edu.vn
-From: group.leader@aptech.edu.vn
-Date: October 20, 2026
-Subject: STATUS: [eProject Sem 3 - Group 04] - Milestone 2 Progress Report
-
-Dear Respected Mentor,
-
-We are pleased to report the completion of Milestone 2 for the Chef James Thew Culinary Hub:
-
-1. Key Achievements in Milestone 2:
-   - Completed the 5-Star Luxury Architectural Design System (EB Garamond, Fine Gold accents, Warm Alabaster, square corners).
-   - Implemented Recipe & Tip CRUD operations with strict content gatekeeping (Free vs VIP Member-Only).
-   - Developed Contest arena where both registered members and guests can submit competition entries.
-   - Integrated Admin Contest Winner selection workflow and public Hall of Champions announcements.
-   - All frontend Vitest test suites up to Phase 9 passing with 100% pass rate.
-
-2. Next Steps:
-   - Implementing final Master Upgrade Plan v2.0 enhancements (Community Voting, Notification Bell, Video Player, and Facebook Share Engine).
-
-Respectfully yours,
-[Group 04 Leader]
-On behalf of Group 04, Aptech Computer Education
-```
-
-### A.3. Project Final Submission Email
-
-```
-To: examination.board@aptech.edu.vn, mentor@aptech.edu.vn
-From: group.leader@aptech.edu.vn
-Date: November 02, 2026
-Subject: PROJECT SUBMISSION: [eProject Sem 3 - Group 04] - Final Deliverable Package & Project Dossier
-
-Dear Examination Board and Respected Mentor,
-
-Group 04 proudly presents the final deliverable package for our Semester 3 eProject:
-"Chef James Thew 5-Star Culinary Hub & Global Community Contests Platform (Version 2.0)".
-
-1. Project Deliverables Overview:
-   - Full Source Code Repository: ASP.NET Core 10 (.NET 10) Web API + React 19 SPA + Vite.
-   - Academic Project Report Dossier: 13 mandatory sections strictly conforming to Aptech SRS Guidelines.
-   - Test Verification Summary: 168 / 168 Total Automated Tests Passed (70 Backend Tests + 98 Frontend Tests — 100% Pass Rate).
-   - Live Demonstration Build: Production Vite bundle compiled with zero errors.
-
-2. Advanced Features Implemented (Master Upgrade Plan v2.0):
-   - Freemium Subscription Model ($10/month, $100/year) with transactional mock payment.
-   - Multimedia Content Hub (Video masterclasses, culinary talkshows, and Facebook Share dialog).
-   - Community Feedback with 1-5 Star Ratings and Practiced Dish Photo/Video gallery.
-   - Anti-Fraud Community Contest Voting System with real-time ranking and Top Voted badges.
-   - In-App Notification Center with real-time unread badge and Dual-Mode Transactional Email Engine.
-   - Exact 7 Mandatory FAQs with luxury architectural accordion presentation.
-
-3. Enclosed Package Files:
-   - APTECH_PROJECT_REPORT_DOSSIER.md
-   - Project_Source_Code.zip
-   - Student_Feedback_Forms.pdf
-   - Test_Execution_Summary_Log.txt
-
-We express our deepest gratitude to our mentor for the invaluable guidance throughout this semester.
-We look forward to presenting our project at the upcoming defense session.
-
-Sincerely,
-Group 04 Project Team:
-  - [Member 1] (Team Leader / Architecture)
-  - [Member 2] (Core Backend)
-  - [Member 3] (Frontend Lead)
-  - [Member 4] (QA & Documentation)
-Aptech Computer Education
-```
+| Record | Status |
+|---|---|
+| Milestone 1 progress email | Not supplied |
+| Milestone 2 progress email | Not supplied |
+| Final submission email | Not supplied |
+| Mentor/examiner names and addresses | Not supplied |
+| Official submission date and attachments | Not supplied |
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { NavBrand } from './NavBrand';
 import { NavLinks } from './NavLinks';
@@ -15,9 +15,7 @@ export const Navbar = () => {
   const { user, token, isAuthenticated, isAdmin, isChef, logout } = useAuth();
   const [isNavCollapsed, setIsNavCollapsed] = useState(true);
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const isAdminPage = location.pathname.startsWith('/admin') || isAdmin;
+  const isAdminPage = isAdmin;
 
   const handleLogout = () => {
     logout();

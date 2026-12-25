@@ -51,7 +51,8 @@ describe('Functional Phase F2 Tests - Recipe Catalog, Print & Gatekeeping', () =
 
     await waitFor(() => {
       expect(getRecipesSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ isFreeOnly: true })
+        expect.objectContaining({ isFreeOnly: true }),
+        expect.anything()
       );
     });
 
@@ -60,7 +61,8 @@ describe('Functional Phase F2 Tests - Recipe Catalog, Print & Gatekeeping', () =
 
     await waitFor(() => {
       expect(getRecipesSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ isFreeOnly: false })
+        expect.objectContaining({ isFreeOnly: false }),
+        expect.anything()
       );
     });
   });

@@ -39,6 +39,9 @@ const mockContests = [
 describe('Contest Arena UX Enhancements', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(apiModule.announcementApi, 'getAll').mockResolvedValue({
+      data: { success: true, data: [] },
+    });
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       isAuthenticated: true,
       user: { fullName: 'Kien Le', email: 'kien@example.com' },

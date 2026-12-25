@@ -224,7 +224,7 @@ Step 3: Hand-stretch dough from center outwards, maintaining an airy 1-inch corn
 Step 4: Spoon crushed San Marzano tomatoes, arrange buffalo mozzarella pearls, and tear fresh basil over surface.
 Step 5: Slide into wood-fired oven preheated to 450°C. Bake for 75 to 90 seconds. Finish with cold-pressed olive oil drizzle.',
         N'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=1200&q=80',
-        1, N'ARTICLE', NULL,
+        1, N'ARTICLE', N'https://www.youtube.com/watch?v=xjODclCGtR4',
         N'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=400&q=80',
         0, SYSUTCDATETIME()
     );
@@ -276,7 +276,7 @@ Step 3: Confit sliced fennel in olive oil at 85°C until fork-tender.
 Step 4: Sear salmon skin-side down in cast iron skillet for 4 minutes until crackling crisp.
 Step 5: Flip for 45 seconds. Rest and plate atop confit fennel with dill velouté.',
         N'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=1200&q=80',
-        1, N'ARTICLE', NULL,
+        1, N'ARTICLE', N'https://www.youtube.com/watch?v=IoBO7wp31fU',
         N'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=400&q=80',
         0, SYSUTCDATETIME()
     );
@@ -328,7 +328,7 @@ Step 3: Blend tahini, herbs, garlic, and lime juice into vibrant green goddess d
 Step 4: Toast pepitas with smoked paprika in a dry skillet.
 Step 5: Assemble warm grain bowl with romanesco, avocado, and green goddess dressing.',
         N'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=80',
-        1, N'ARTICLE', NULL,
+        1, N'ARTICLE', N'https://www.youtube.com/watch?v=Ai6lM2aNpKA',
         N'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80',
         0, SYSUTCDATETIME()
     );
@@ -352,7 +352,7 @@ Step 2: Cut set polenta into squares, pan-fry 4 minutes per side until glass-cri
 Step 3: Sauté morels and shallots in butter, deglaze with Marsala wine into syrupy reduction.
 Step 4: Stack crisp polenta, spoon glossy morel ragout, and crown with shaved black truffle.',
         N'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80',
-        0, N'ARTICLE', NULL,
+        0, N'ARTICLE', N'https://www.youtube.com/watch?v=W_AMblcTkuc',
         N'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
         0, SYSUTCDATETIME()
     );
@@ -376,7 +376,7 @@ Step 3: Extract orange and lemon juice.
 Step 4: Strain through fine bar mesh, whisk in salt pinch.
 Step 5: Serve over crystal-clear ice sphere with orange peel twist.',
         N'https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=1200&q=80',
-        1, N'ARTICLE', NULL,
+        1, N'ARTICLE', N'https://www.youtube.com/watch?v=F0mvYEFtem8',
         N'https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=400&q=80',
         0, SYSUTCDATETIME()
     );

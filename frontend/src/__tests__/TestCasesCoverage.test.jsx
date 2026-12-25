@@ -110,7 +110,7 @@ describe('James Thew Test Cases - Frontend Automation Coverage', () => {
     expect(screen.queryByText('Admin Secret Console')).not.toBeInTheDocument();
     unmount();
 
-    // Authenticated MEMBER & CHEF blocked from Admin route and redirected to '/'
+    // Authenticated MEMBER & CHEF receive a 403 page on the Admin route.
     for (const nonAdminRole of ['MEMBER', 'CHEF']) {
       vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
         user: { userId: 9, role: nonAdminRole },
@@ -121,7 +121,6 @@ describe('James Thew Test Cases - Frontend Automation Coverage', () => {
       const { unmount: unmountRole } = render(
         <MemoryRouter initialEntries={['/admin']}>
           <Routes>
-            <Route path="/" element={<div data-testid="home-redirect">Public Home</div>} />
             <Route
               path="/admin"
               element={
@@ -134,7 +133,8 @@ describe('James Thew Test Cases - Frontend Automation Coverage', () => {
         </MemoryRouter>
       );
 
-      expect(screen.getByTestId('home-redirect')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: '403' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
       expect(screen.queryByText('Admin Secret Console')).not.toBeInTheDocument();
       unmountRole();
     }

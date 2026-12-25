@@ -13,6 +13,9 @@ import * as apiModule from '../services/api';
 describe('Phase 7 Frontend Tests - Contests, Announcements, Feedback, FAQ, Profile', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(apiModule.announcementApi, 'getAll').mockResolvedValue({
+      data: { success: true, data: [] },
+    });
   });
 
   const mockContests = [

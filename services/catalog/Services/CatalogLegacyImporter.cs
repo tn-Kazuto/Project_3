@@ -7,17 +7,13 @@ namespace JamesThew.CatalogService.Services;
 public sealed class CatalogLegacyImporter(
     CatalogDbContext catalogDb,
     IConfiguration configuration,
-    ILogger<CatalogLegacyImporter> logger)
+    ILogger<CatalogLegacyImporter> logger,
+    RedisCatalogCache cache)
 {
     private const string MigrationKey = "legacy-catalog-v1";
 
     public async Task ImportAsync(CancellationToken cancellationToken)
     {
-        if (await catalogDb.MigrationMarkers.AnyAsync(marker => marker.MigrationKey == MigrationKey, cancellationToken))
-        {
-            return;
-        }
-
         var legacyConnection = configuration.GetConnectionString("LegacyConnection")
             ?? throw new InvalidOperationException("ConnectionStrings:LegacyConnection is required for catalog data import.");
         var source = new SqlConnectionStringBuilder(legacyConnection);
@@ -28,9 +24,33 @@ public sealed class CatalogLegacyImporter(
         }
 
         var sourceDatabase = $"[{source.InitialCatalog.Replace("]", "]]", StringComparison.Ordinal)}]";
-        await catalogDb.Database.ExecuteSqlRawAsync(BuildImportSql(sourceDatabase), cancellationToken);
-        logger.LogInformation("Imported legacy catalog content from {Database}.", source.InitialCatalog);
+        var hasImportedLegacyCatalog = await catalogDb.MigrationMarkers
+            .AnyAsync(marker => marker.MigrationKey == MigrationKey, cancellationToken);
+        if (!hasImportedLegacyCatalog)
+        {
+            await catalogDb.Database.ExecuteSqlRawAsync(BuildImportSql(sourceDatabase), cancellationToken);
+            logger.LogInformation("Imported legacy catalog content from {Database}.", source.InitialCatalog);
+        }
+
+        var updatedRecipes = await catalogDb.Database
+            .ExecuteSqlRawAsync(BuildMissingVideoSyncSql(sourceDatabase), cancellationToken);
+        if (updatedRecipes > 0)
+        {
+            await cache.InvalidateAsync(cancellationToken);
+            logger.LogInformation("Synced video links for {RecipeCount} catalog recipes.", updatedRecipes);
+        }
     }
+
+    private static string BuildMissingVideoSyncSql(string sourceDatabase) => $"""
+        UPDATE catalogRecipe
+        SET VideoUrl = legacyRecipe.VideoUrl
+        FROM dbo.Recipes AS catalogRecipe
+        INNER JOIN {sourceDatabase}.dbo.Recipes AS legacyRecipe
+            ON legacyRecipe.RecipeId = catalogRecipe.RecipeId
+        WHERE (catalogRecipe.VideoUrl IS NULL OR LTRIM(RTRIM(catalogRecipe.VideoUrl)) = N'')
+          AND legacyRecipe.VideoUrl IS NOT NULL
+          AND LTRIM(RTRIM(legacyRecipe.VideoUrl)) <> N'';
+        """;
 
     private static string BuildImportSql(string sourceDatabase) => $"""
         SET XACT_ABORT ON;

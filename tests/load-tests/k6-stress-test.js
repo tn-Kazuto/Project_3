@@ -29,9 +29,10 @@ const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8000/api';
 export default function () {
   // Heavy query search simulation
   const res = http.get(`${BASE_URL}/recipes?keyword=chicken&isFree=true`);
-  check(res, {
+  const passed = check(res, {
     'Status is 200 or 429': (r) => r.status === 200 || r.status === 429,
-  }) || errorRate.add(1);
+  });
+  errorRate.add(!passed);
 
   sleep(0.5);
 }

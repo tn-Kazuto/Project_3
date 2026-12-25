@@ -3,6 +3,7 @@ import { getVideoEmbed } from '../../../utils/recipeVideo';
 import { getSafeMediaUrl } from '../../../utils/safeUrl';
 
 const BROADCAST_LABELS = {
+  VIDEO: 'CHEF MASTERCLASS BROADCAST',
   LIVESHOW: 'LIVE STREAM ARCHIVE',
   TALKSHOW: 'CULINARY TALKSHOW SCREENING',
 };
@@ -14,13 +15,13 @@ export const RecipeVideoPlayer = ({ recipe }) => {
     <div className="mb-5">
       <div className="d-flex align-items-center justify-content-between mb-2">
         <div className="roman-numeral" style={{ fontSize: '0.85rem' }}>
-          {BROADCAST_LABELS[recipe.contentType] || 'CHEF MASTERCLASS BROADCAST'}
+          {BROADCAST_LABELS[recipe.contentType] || 'RECIPE INSTRUCTION VIDEO'}
         </div>
         <span
           className="badge font-monospace text-uppercase"
           style={{ backgroundColor: 'var(--dp-color-field)', color: 'var(--dp-color-accent)', borderRadius: 0 }}
         >
-          {recipe.contentType || 'VIDEO'} FORMAT
+          {recipe.contentType === 'ARTICLE' ? 'ARTICLE + VIDEO' : recipe.contentType || 'VIDEO'} FORMAT
         </span>
       </div>
       <div
