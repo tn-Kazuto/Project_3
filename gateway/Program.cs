@@ -1,6 +1,14 @@
+using System.Threading.RateLimiting;
 using JamesThew.Gateway.Middlewares;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+    options.Limits.MaxRequestBodySize = 60 * 1024 * 1024;
+});
+
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? Array.Empty<string>();
 if (allowedOrigins.Length == 0 || allowedOrigins.Any(string.IsNullOrWhiteSpace))
@@ -8,11 +16,11 @@ if (allowedOrigins.Length == 0 || allowedOrigins.Any(string.IsNullOrWhiteSpace))
     throw new InvalidOperationException("Cors:AllowedOrigins must contain at least one frontend origin.");
 }
 
-// 1. Thêm cấu hình YARP Reverse Proxy từ appsettings.json
+// 1. Reverse Proxy (YARP)
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
-// 2. Cấu hình CORS cho phép React SPA kết nối
+// 2. CORS Policy for allowed frontend origins
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("GatewayCorsPolicy", policy =>
@@ -24,22 +32,98 @@ builder.Services.AddCors(options =>
     });
 });
 
-// 3. Health Checks
+// 3. Built-in Rate Limiting (protects auth endpoints from brute force and API from bursts)
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        await context.HttpContext.Response.WriteAsync(
+            "{\"success\":false,\"message\":\"Too many requests. Please slow down and try again shortly.\"}",
+            cancellationToken);
+    };
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        var path = httpContext.Request.Path.Value ?? string.Empty;
+        if (path.Equals("/health", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/hub/", StringComparison.OrdinalIgnoreCase))
+        {
+            return RateLimitPartition.GetNoLimiter("bypass");
+        }
+
+        var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var isAuthEndpoint =
+            path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase) ||
+            path.Equals("/api/auth/register", StringComparison.OrdinalIgnoreCase);
+
+        if (isAuthEndpoint)
+        {
+            return RateLimitPartition.GetFixedWindowLimiter(
+                $"auth:{clientIp}",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                });
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            $"api:{clientIp}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 240,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 20,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+            });
+    });
+});
+
+// 4. Forwarded headers so client IP and HTTPS scheme are preserved behind reverse proxies
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+// 5. Health Checks
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-// 4. Pipeline Middleware
-app.UseCors("GatewayCorsPolicy");
+// 6. Security Middleware Pipeline
+app.UseForwardedHeaders();
 
-// Health check endpoint cho Docker / Kubernetes
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.TryAdd("X-Content-Type-Options", "nosniff");
+    headers.TryAdd("X-Frame-Options", "SAMEORIGIN");
+    headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+    headers.Remove("X-Powered-By");
+    await next();
+});
+
+app.UseCors("GatewayCorsPolicy");
+app.UseRateLimiter();
+
+// Health check endpoint for Docker / Azure probes
 app.MapHealthChecks("/health");
 
-// Gateway Identity Propagation Middleware (Forward Claims sang Microservices)
+// Gateway Identity Propagation Middleware (Forward Claims to Microservices)
 app.UseMiddleware<GatewayTokenPropagationMiddleware>();
 
 // Reverse Proxy Endpoints
 app.MapReverseProxy();
 
 app.Run();
-

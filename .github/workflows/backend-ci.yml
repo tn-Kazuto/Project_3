@@ -1,0 +1,39 @@
+name: Backend & Microservices CI
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build Solution & Run .NET Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Solution Dependencies
+        run: dotnet restore JamesThew.slnx
+
+      - name: Build Solution (Release)
+        run: dotnet build JamesThew.slnx --configuration Release --no-restore
+
+      - name: Restore & Test Notification Service
+        run: dotnet test tests/notification.tests/JamesThew.NotificationService.Tests.csproj --configuration Release --verbosity normal
+
+      - name: Run Backend Test Suite
+        env:
+          ASPNETCORE_ENVIRONMENT: Testing
+        run: dotnet test tests/backend.tests/backend.tests.csproj --configuration Release --no-build --verbosity normal

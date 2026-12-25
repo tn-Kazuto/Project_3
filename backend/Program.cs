@@ -13,6 +13,11 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+    options.Limits.MaxRequestBodySize = 60 * 1024 * 1024;
+});
 
 if (builder.Environment.IsEnvironment("Testing"))
 {
@@ -210,6 +215,14 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 // 8. Middleware Pipeline
 app.UseMiddleware<GlobalExceptionMiddleware>();
+
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.TryAdd("X-Content-Type-Options", "nosniff");
+    headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+    await next();
+});
 
 if (app.Environment.IsDevelopment())
 {

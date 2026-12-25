@@ -4,7 +4,9 @@ import { announcementApi, contestApi } from '../../services/api';
 import { subscribeToContestVotes } from '../../services/realtimeClient';
 import { useAuth } from '../../context/AuthContext';
 import { getSafeMediaUrl } from '../../utils/safeUrl';
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from '../../utils/profanityFilter';
 import { CulinarySkeleton } from '../../components/common/CulinarySkeleton';
+import { ContestEntryMediaPreview } from '../../components/common/ContestEntryMediaPreview';
 import { ContestSubmitModal } from './contests/ContestSubmitModal';
 import { ContestGuestVoteModal } from './contests/ContestGuestVoteModal';
 import {
@@ -44,6 +46,10 @@ export const ContestDetailPage = () => {
     ingredients: '',
     cookingProcedure: '',
     tipContent: '',
+    imageUrl: '',
+    videoUrl: '',
+    attachmentUrl: '',
+    attachmentName: '',
     guestName: '',
     guestEmail: '',
   });
@@ -150,6 +156,10 @@ export const ContestDetailPage = () => {
       ingredients: '',
       cookingProcedure: '',
       tipContent: '',
+      imageUrl: '',
+      videoUrl: '',
+      attachmentUrl: '',
+      attachmentName: '',
       guestName: isAuthenticated ? user?.fullName || user?.username : '',
       guestEmail: isAuthenticated ? user?.email : '',
     });
@@ -181,6 +191,19 @@ export const ContestDetailPage = () => {
       return;
     }
 
+    if (
+      containsProfanity(
+        formData.guestName,
+        formData.title,
+        formData.ingredients,
+        formData.cookingProcedure,
+        formData.tipContent
+      )
+    ) {
+      setSubmitError(PROFANITY_ERROR_MESSAGE);
+      return;
+    }
+
     try {
       setSubmitting(true);
       const payload = {
@@ -190,6 +213,10 @@ export const ContestDetailPage = () => {
         tipContent: contest.contestType === 'TIP' ? formData.tipContent.trim() : null,
         guestName: !isAuthenticated ? formData.guestName.trim() : null,
         guestEmail: !isAuthenticated ? formData.guestEmail.trim() : null,
+        ...(formData.imageUrl?.trim() ? { imageUrl: formData.imageUrl.trim() } : {}),
+        ...(formData.videoUrl?.trim() ? { videoUrl: formData.videoUrl.trim() } : {}),
+        ...(formData.attachmentUrl?.trim() ? { attachmentUrl: formData.attachmentUrl.trim() } : {}),
+        ...(formData.attachmentName?.trim() ? { attachmentName: formData.attachmentName.trim() } : {}),
       };
 
       const res = await contestApi.submitEntry(contest.contestId, payload);
@@ -683,6 +710,8 @@ export const ContestDetailPage = () => {
                     </div>
 
                     <h3 className="brand-font h5 mb-3">{entry.title}</h3>
+
+                    <ContestEntryMediaPreview entry={entry} />
 
                     {entry.ingredients && (
                       <div className="small mb-2">

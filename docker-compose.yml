@@ -45,6 +45,8 @@ services:
         condition: service_healthy
     networks:
       - jamesthew-internal-net
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8000/health || exit 1"]
       interval: 10s
@@ -67,6 +69,8 @@ services:
       - gateway
     networks:
       - jamesthew-internal-net
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
   # =========================================================================
@@ -98,6 +102,10 @@ services:
       - RabbitMQ__Enabled=true
       - Billing__BaseUrl=http://billing-service:5002
       - "Billing__ServiceKey=${BILLING_SERVICE_KEY:?BILLING_SERVICE_KEY_required}"
+    volumes:
+      - backend_uploads:/app/wwwroot/uploads
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -145,6 +153,7 @@ services:
       - Smtp__FromName=${SMTP_FROM_NAME:-Chef James Thew Culinary Atelier}
       - Smtp__EnableSsl=${SMTP_ENABLE_SSL:-true}
       - Firebase__CredentialsPath=${FIREBASE_CREDENTIALS_PATH:-}
+      - Firebase__CredentialsJson=${FIREBASE_CREDENTIALS_JSON:-}
       - Firebase__Web__ApiKey=${FIREBASE_WEB_API_KEY:-}
       - Firebase__Web__AuthDomain=${FIREBASE_WEB_AUTH_DOMAIN:-}
       - Firebase__Web__ProjectId=${FIREBASE_WEB_PROJECT_ID:-}
@@ -501,4 +510,6 @@ volumes:
     name: jamesthew-redis-data
   rabbitmq_data:
     name: jamesthew-rabbitmq-data
+  backend_uploads:
+    name: jamesthew-backend-uploads
 

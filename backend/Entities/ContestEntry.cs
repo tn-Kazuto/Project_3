@@ -59,6 +59,18 @@ namespace backend.Entities
         [Column(TypeName = "TEXT")]
         public string? TipContent { get; set; }
 
+        [MaxLength(500)]
+        public string? ImageUrl { get; set; }
+
+        [MaxLength(500)]
+        public string? VideoUrl { get; set; }
+
+        [MaxLength(500)]
+        public string? AttachmentUrl { get; set; }
+
+        [MaxLength(200)]
+        public string? AttachmentName { get; set; }
+
         /// <summary>Timestamp of when the entry was submitted.</summary>
         [Required]
         public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;

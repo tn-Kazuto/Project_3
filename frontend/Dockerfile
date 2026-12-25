@@ -2,9 +2,9 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 
-# Copy package files and install dependencies
+# Copy package files and install exact locked dependencies
 COPY package*.json ./
-RUN npm install
+RUN npm ci --no-audit --no-fund
 
 # Copy source and build production bundle
 COPY . .

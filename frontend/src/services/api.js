@@ -224,6 +224,17 @@ export const uploadApi = {
       },
     });
   },
+  uploadContestMedia: (file, onUploadProgress) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/upload/contest-media', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      timeout: 120000,
+      onUploadProgress,
+    });
+  },
 };
 
 export default api;

@@ -3,6 +3,7 @@ using backend.Entities;
 using backend.Repositories;
 using backend.Services.EventBus;
 using JamesThew.Shared.Contracts.Events;
+using JamesThew.Shared.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services
@@ -228,6 +229,16 @@ namespace backend.Services
                 }
             }
 
+            if (ProfanityGuard.ContainsProfanity(
+                request.GuestName,
+                request.Title,
+                request.Ingredients,
+                request.CookingProcedure,
+                request.TipContent))
+            {
+                return ApiResponse<ContestEntryDto>.Fail(ProfanityGuard.DefaultViolationMessage);
+            }
+
             var entry = new ContestEntry
             {
                 ContestId = contestId,
@@ -238,6 +249,10 @@ namespace backend.Services
                 Ingredients = contest.ContestType == "RECIPE" ? request.Ingredients?.Trim() : null,
                 CookingProcedure = contest.ContestType == "RECIPE" ? request.CookingProcedure?.Trim() : null,
                 TipContent = contest.ContestType == "TIP" ? request.TipContent?.Trim() : null,
+                ImageUrl = string.IsNullOrWhiteSpace(request.ImageUrl) ? null : request.ImageUrl.Trim(),
+                VideoUrl = string.IsNullOrWhiteSpace(request.VideoUrl) ? null : request.VideoUrl.Trim(),
+                AttachmentUrl = string.IsNullOrWhiteSpace(request.AttachmentUrl) ? null : request.AttachmentUrl.Trim(),
+                AttachmentName = string.IsNullOrWhiteSpace(request.AttachmentName) ? null : request.AttachmentName.Trim(),
                 SubmittedAt = DateTime.UtcNow,
                 IsWinner = false
             };
@@ -565,6 +580,10 @@ namespace backend.Services
                 Ingredients = e.Ingredients,
                 CookingProcedure = e.CookingProcedure,
                 TipContent = e.TipContent,
+                ImageUrl = e.ImageUrl,
+                VideoUrl = e.VideoUrl,
+                AttachmentUrl = e.AttachmentUrl,
+                AttachmentName = e.AttachmentName,
                 SubmittedAt = e.SubmittedAt,
                 IsWinner = e.IsWinner,
                 VoteCount = e.VoteCount,

@@ -27,6 +27,10 @@ public sealed class ContestEntryRecord
     public string? Ingredients { get; set; }
     public string? CookingProcedure { get; set; }
     public string? TipContent { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? VideoUrl { get; set; }
+    public string? AttachmentUrl { get; set; }
+    public string? AttachmentName { get; set; }
     public DateTime SubmittedAt { get; set; }
     public bool IsWinner { get; set; }
     public int VoteCount { get; set; }

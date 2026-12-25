@@ -45,6 +45,23 @@ namespace backend.Controllers
         }
 
         /// <summary>
+        /// Uploads an image, cooking video (.mp4, .webm, .mov up to 50MB), or supporting recipe document (.pdf, .docx, .txt up to 15MB)
+        /// for contest entry submissions. Open to both authenticated Members and Guest participants.
+        /// </summary>
+        [HttpPost("contest-media")]
+        [AllowAnonymous]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(60 * 1024 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 60 * 1024 * 1024)]
+        [ProducesResponseType(typeof(ApiResponse<FileUploadResponseDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<FileUploadResponseDto>), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> UploadContestMedia([FromForm] IFormFile? file)
+        {
+            var result = await _uploadService.UploadContestMediaAsync(file);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
+        /// <summary>
         /// Retrieves and streams an uploaded image by subfolder and filename.
         /// Caches the image for optimal browser rendering performance.
         /// </summary>
@@ -54,14 +71,21 @@ namespace backend.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult GetImage(string subfolder, string fileName)
         {
-            var (fileBytes, contentType) = _uploadService.GetImage(fileName, subfolder);
-            if (fileBytes == null || contentType == null)
+            var (fullPath, contentType) = _uploadService.ResolveStoredFilePath(fileName, subfolder);
+            if (fullPath == null || contentType == null)
             {
-                return NotFound(ApiResponse.Fail("Image not found."));
+                return NotFound(ApiResponse.Fail("Media file not found."));
             }
 
             Response.Headers.CacheControl = "public, max-age=86400";
-            return File(fileBytes, contentType);
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            var ext = Path.GetExtension(fullPath).ToLowerInvariant();
+            if (ext is ".docx" or ".txt")
+            {
+                return PhysicalFile(fullPath, contentType, Path.GetFileName(fullPath));
+            }
+
+            return PhysicalFile(fullPath, contentType, enableRangeProcessing: true);
         }
 
         /// <summary>

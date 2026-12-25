@@ -1,5 +1,6 @@
 import React from 'react';
 import { CulinarySkeleton } from '../../../components/common/CulinarySkeleton';
+import { ContestEntryMediaPreview } from '../../../components/common/ContestEntryMediaPreview';
 
 export const ContestVotingModal = ({
   selectedContestForVoting,
@@ -166,6 +167,8 @@ export const ContestVotingModal = ({
                           <h4 className="brand-font text-dark mb-3" style={{ fontSize: '1.25rem' }}>
                             {entry.title}
                           </h4>
+
+                          <ContestEntryMediaPreview entry={entry} />
 
                           {entry.ingredients && (
                             <div className="mb-3 small">

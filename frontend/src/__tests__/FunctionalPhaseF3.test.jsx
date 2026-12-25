@@ -215,4 +215,100 @@ describe('Functional Phase F3 Tests - Contests & Judging System', () => {
       expect(screen.getByDisplayValue(/Winner Declared: Autumn Risotto Challenge 2026!/i)).toBeInTheDocument();
     });
   });
+
+  it('TC_F3_FE_5 - ContestsPage uploads photo, video, and document attachments when submitting an entry', async () => {
+    const memberUser = { fullName: 'Kien Le', email: 'kien@culinary.com' };
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({ isAuthenticated: true, user: memberUser });
+    vi.spyOn(apiModule.contestApi, 'getAll').mockResolvedValue({
+      data: { success: true, data: [mockContest] },
+    });
+    vi.spyOn(apiModule.announcementApi, 'getAll').mockResolvedValue({
+      data: { success: true, data: [] },
+    });
+
+    const uploadSpy = vi
+      .spyOn(apiModule.uploadApi, 'uploadContestMedia')
+      .mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: { url: '/api/upload/contests/dish-photo.jpg', originalFileName: 'pho-bo.jpg' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: { url: '/api/upload/contests/cooking-demo.mp4', originalFileName: 'demo.mp4' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: { url: '/api/upload/contests/recipe-notes.pdf', originalFileName: 'recipe-notes.pdf' },
+        },
+      });
+
+    const submitSpy = vi.spyOn(apiModule.contestApi, 'submitEntry').mockResolvedValue({
+      data: { success: true, data: { entryId: 501 } },
+    });
+
+    render(
+      <MemoryRouter>
+        <ContestsPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Autumn Risotto Challenge 2026')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Submit Your Entry Now/i })[0]);
+
+    fireEvent.change(screen.getByPlaceholderText(/Authentic Sicilian Truffle Risotto/i), {
+      target: { value: 'Pho Bo Ha Noi Gia Truyen' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/- 200g Arborio rice/i), {
+      target: { value: '- 1kg beef marrow bones\n- Star anise, cinnamon' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Step 1: Sauté minced shallots/i), {
+      target: { value: 'Step 1: Char ginger and shallots, simmer broth 8 hours.' },
+    });
+
+    // Attach Photo, Video, and PDF Document
+    const photoFile = new File(['jpeg-data'], 'pho-bo.jpg', { type: 'image/jpeg' });
+    fireEvent.change(screen.getByLabelText(/Dish \/ Presentation Photo/i), {
+      target: { files: [photoFile] },
+    });
+    expect(await screen.findByText(/Photo attached/i)).toBeInTheDocument();
+
+    const videoFile = new File(['mp4-data'], 'demo.mp4', { type: 'video/mp4' });
+    fireEvent.change(screen.getByLabelText(/Cooking Demonstration Video/i), {
+      target: { files: [videoFile] },
+    });
+    expect(await screen.findByText(/Video attached/i)).toBeInTheDocument();
+
+    const pdfFile = new File(['%PDF-1.7'], 'recipe-notes.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText(/Recipe Dossier \/ Notes File/i), {
+      target: { files: [pdfFile] },
+    });
+    expect(await screen.findByText(/\[FILE\] recipe-notes\.pdf/i)).toBeInTheDocument();
+
+    expect(uploadSpy).toHaveBeenCalledTimes(3);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Submit Entry$/i }));
+
+    await waitFor(() => {
+      expect(submitSpy).toHaveBeenCalledWith(
+        mockContest.contestId,
+        expect.objectContaining({
+          title: 'Pho Bo Ha Noi Gia Truyen',
+          imageUrl: '/api/upload/contests/dish-photo.jpg',
+          videoUrl: '/api/upload/contests/cooking-demo.mp4',
+          attachmentUrl: '/api/upload/contests/recipe-notes.pdf',
+          attachmentName: expect.stringContaining('recipe-notes.pdf'),
+        })
+      );
+    });
+
+    expect(await screen.findByText(/Submission Received!/i)).toBeInTheDocument();
+  });
 });

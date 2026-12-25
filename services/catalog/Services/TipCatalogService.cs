@@ -6,6 +6,7 @@ using JamesThew.Shared.Contracts.DTOs.Common;
 using JamesThew.Shared.Contracts.Events;
 using JamesThew.Shared.Contracts.Helpers;
 using JamesThew.Shared.Contracts.Messaging;
+using JamesThew.Shared.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace JamesThew.CatalogService.Services;
@@ -158,6 +159,11 @@ public sealed class TipCatalogService(
         CatalogActor actor,
         CancellationToken cancellationToken)
     {
+        if (ProfanityGuard.ContainsProfanity(request.Title, request.Content))
+        {
+            return ApiResponse<TipDto>.Fail(ProfanityGuard.DefaultViolationMessage);
+        }
+
         var tip = new TipRecord
         {
             AuthorId = actor.UserId!.Value,
@@ -200,6 +206,11 @@ public sealed class TipCatalogService(
         CatalogActor actor,
         CancellationToken cancellationToken)
     {
+        if (ProfanityGuard.ContainsProfanity(request.Title, request.Content))
+        {
+            return ApiResponse<TipDto>.Fail(ProfanityGuard.DefaultViolationMessage);
+        }
+
         var tip = await dbContext.Tips.FirstOrDefaultAsync(item => item.TipId == id, cancellationToken);
         if (tip is null) return ApiResponse<TipDto>.Fail("Tip not found.");
         if (!actor.IsAdmin && tip.AuthorId != actor.UserId)

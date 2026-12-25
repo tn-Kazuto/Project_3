@@ -54,6 +54,18 @@ IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Feedbacks'
 IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('ContestEntries') AND name = 'VoteCount')
     ALTER TABLE ContestEntries ADD VoteCount INT NOT NULL DEFAULT 0;
 
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('ContestEntries') AND name = 'ImageUrl')
+    ALTER TABLE ContestEntries ADD ImageUrl NVARCHAR(500) NULL;
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('ContestEntries') AND name = 'VideoUrl')
+    ALTER TABLE ContestEntries ADD VideoUrl NVARCHAR(500) NULL;
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('ContestEntries') AND name = 'AttachmentUrl')
+    ALTER TABLE ContestEntries ADD AttachmentUrl NVARCHAR(500) NULL;
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('ContestEntries') AND name = 'AttachmentName')
+    ALTER TABLE ContestEntries ADD AttachmentName NVARCHAR(200) NULL;
+
 IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Announcements') AND name = 'IsEmailSent')
     ALTER TABLE Announcements ADD IsEmailSent BIT NOT NULL DEFAULT 0;
 
