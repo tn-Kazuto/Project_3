@@ -222,7 +222,13 @@ export const AdminDashboardPage = () => {
       const announcementPage = getPayloadSafe(announcementSettled);
       const feedbackPage = getPayloadSafe(feedbackSettled);
 
-      setCategories(catRes?.data?.success ? catRes.data.data || [] : []);
+      const loadedCategories = catRes?.data?.success ? catRes.data.data || [] : [];
+      const defaultCategoryId = loadedCategories[0]?.categoryId ? String(loadedCategories[0].categoryId) : '';
+      setCategories(loadedCategories);
+      if (defaultCategoryId) {
+        setRecipeForm((prev) => (prev.categoryId ? prev : { ...prev, categoryId: defaultCategoryId }));
+        setTipForm((prev) => (prev.categoryId ? prev : { ...prev, categoryId: defaultCategoryId }));
+      }
       setTotalCounts({
         recipes: recipePage.totalCount,
         tips: tipPage.totalCount,
@@ -440,7 +446,18 @@ export const AdminDashboardPage = () => {
       if (res.data?.success) {
         setStatusMessage({ type: 'success', text: 'New recipe created successfully!' });
         setShowRecipeModal(false);
-        setRecipeForm({ categoryId: '', title: '', ingredients: '', cookingProcedure: '', isFree: false, contentType: 'ARTICLE', videoUrl: '', thumbnailUrl: '', videoFile: null, thumbnailFile: null });
+        setRecipeForm({
+          categoryId: categories[0]?.categoryId ? String(categories[0].categoryId) : '',
+          title: '',
+          ingredients: '',
+          cookingProcedure: '',
+          isFree: false,
+          contentType: 'ARTICLE',
+          videoUrl: '',
+          thumbnailUrl: '',
+          videoFile: null,
+          thumbnailFile: null,
+        });
         loadAllDashboardData();
       }
     } catch (err) {
@@ -496,7 +513,12 @@ export const AdminDashboardPage = () => {
       if (res.data?.success) {
         setStatusMessage({ type: 'success', text: 'New cooking tip created successfully!' });
         setShowTipModal(false);
-        setTipForm({ categoryId: '', title: '', content: '', isFree: false });
+        setTipForm({
+          categoryId: categories[0]?.categoryId ? String(categories[0].categoryId) : '',
+          title: '',
+          content: '',
+          isFree: false,
+        });
         loadAllDashboardData();
       }
     } catch (err) {

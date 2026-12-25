@@ -28,6 +28,7 @@ namespace backend.Controllers
         /// <param name="file">The image file payload (multipart/form-data).</param>
         /// <param name="folder">Optional category subfolder (e.g. recipes, tips, avatars). Defaults to 'recipes'.</param>
         [HttpPost]
+        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
         [Consumes("multipart/form-data")]
         [ProducesResponseType(typeof(ApiResponse<FileUploadResponseDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ApiResponse<FileUploadResponseDto>), StatusCodes.Status400BadRequest)]
@@ -87,10 +88,10 @@ namespace backend.Controllers
         }
 
         /// <summary>
-        /// Deletes an uploaded culinary image. Restricted to Admin, Chef, and Members.
+        /// Deletes an uploaded culinary image. Restricted to Admin to prevent cross-user IDOR deletion.
         /// </summary>
         [HttpDelete("{subfolder}/{fileName}")]
-        [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
+        [Authorize(Roles = AppConstants.Roles.Admin)]
         [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult DeleteImage(string subfolder, string fileName)

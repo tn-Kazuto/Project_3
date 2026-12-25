@@ -36,7 +36,7 @@ export const AdminTipModal = ({
                   <label className="form-label fw-semibold">Category *</label>
                   <select
                     className="form-select"
-                    value={tipForm.categoryId}
+                    value={tipForm.categoryId || categories[0]?.categoryId || ''}
                     onChange={(e) => setTipForm({ ...tipForm, categoryId: e.target.value })}
                     required
                   >

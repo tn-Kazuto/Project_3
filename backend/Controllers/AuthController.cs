@@ -57,6 +57,10 @@ namespace backend.Controllers
             if (!string.IsNullOrEmpty(result.Data?.RefreshToken))
             {
                 SetRefreshTokenCookie(result.Data.RefreshToken, DateTime.UtcNow.AddDays(7));
+                if (ShouldStripRefreshTokenFromBody())
+                {
+                    result.Data.RefreshToken = null;
+                }
             }
 
             return StatusCode(StatusCodes.Status201Created, result);
@@ -91,6 +95,10 @@ namespace backend.Controllers
             if (!string.IsNullOrEmpty(result.Data?.RefreshToken))
             {
                 SetRefreshTokenCookie(result.Data.RefreshToken, DateTime.UtcNow.AddDays(7));
+                if (ShouldStripRefreshTokenFromBody())
+                {
+                    result.Data.RefreshToken = null;
+                }
             }
 
             return Ok(result);
@@ -123,6 +131,10 @@ namespace backend.Controllers
             if (!string.IsNullOrEmpty(result.Data?.RefreshToken))
             {
                 SetRefreshTokenCookie(result.Data.RefreshToken, DateTime.UtcNow.AddDays(7));
+                if (ShouldStripRefreshTokenFromBody())
+                {
+                    result.Data.RefreshToken = null;
+                }
             }
 
             return Ok(result);
@@ -212,14 +224,11 @@ namespace backend.Controllers
             Response.Cookies.Append("refreshToken", token, cookieOptions);
         }
 
-        private string? GetIpAddress()
-        {
-            if (Request.Headers.TryGetValue("X-Forwarded-For", out var forwardedHeader))
-            {
-                var ip = forwardedHeader.FirstOrDefault()?.Split(',').FirstOrDefault()?.Trim();
-                if (!string.IsNullOrEmpty(ip)) return ip;
-            }
-            return HttpContext.Connection.RemoteIpAddress?.ToString();
-        }
+        private bool ShouldStripRefreshTokenFromBody() =>
+            Request.Headers.ContainsKey("Origin") &&
+            !string.Equals(Request.Headers["X-Client-Type"].ToString(), "mobile", StringComparison.OrdinalIgnoreCase);
+
+        private string? GetIpAddress() =>
+            HttpContext.Connection.RemoteIpAddress?.ToString();
     }
 }

@@ -7,12 +7,12 @@
 
 **Project:** Chef James Thew Culinary Hub & Cooking Contests Platform
 
-**Review date:** December 16, 2026
+**Review date:** December 18, 2026
 **Review basis:** Repository source/configuration, automated test runs, and the supplied 231-case workbook.
 
 The project contains a React web client, an Android client, .NET 10 APIs behind a YARP gateway, SQL Server databases owned by service, Redis, and RabbitMQ. Optional integrations include Firebase, Cloudinary, email, and simulated payment processing.
 
-**Verification snapshot:** The current frontend source passes 176 Vitest tests after application fixes for the video label and search debounce. The production bundle check passes at 127.3 KiB initial JavaScript gzip with route chunks. Existing compiled backend and notification test binaries pass 128 and 8 tests respectively; a fresh .NET source build could not be verified in this environment. The full test execution report now assigns 63 PASS and 168 FAIL verification verdicts; no product assertion failure was reproduced. The source workbook itself remains unchanged with its original 231 `Not Run` statuses.
+**Verification snapshot:** The current frontend source passes 170 Vitest tests and 26 Playwright Chromium tests. Playwright uses mocked API responses and verifies browser/UI behavior. The production bundle check passes at 127.5 KiB initial JavaScript gzip with route chunks. Backend source build passes, with 128/129 xUnit tests passing; one integration test has a fixture that omits an active subscription end date while expecting a paid-only notification. Notification tests pass 9/9 from source. The full test execution report assigns 64 PASS and 167 FAIL verification verdicts; ADM-04's missing 403 behavior was fixed and its browser test now passes. The source workbook itself remains unchanged with its original 231 `Not Run` statuses.
 
 Team member names, actual role assignments, academic mentor, approval date, signatures, and official submission records were not found in the repository. A proposed four-role allocation is summarized in Section 10. Those fields are intentionally left unasserted; this technical review is not an academic completion certificate.
 
@@ -249,19 +249,19 @@ These role slots are a plan, not a verified staff roster. See [the project plan]
 
 ## 11. PROJECT REVIEW AND VERIFICATION RECORD
 
-**Review date: December 16, 2026.** The repository contains a multi-service .NET platform, React web client, Android project, service-specific database configuration, and automated test projects.
+**Review date: December 18, 2026.** The repository contains a multi-service .NET platform, React web client, Android project, service-specific database configuration, and automated test projects.
 
-The frontend regression suite initially found a mismatch in the video-format label. The application now maps `VIDEO` content to its broadcast label. A new performance check also exposed that catalog search called the API for every keystroke; the page now waits 300 ms and aborts the previous request. The final frontend run passed all 176 tests.
+The frontend regression suite initially found a mismatch in the video-format label. The application now maps `VIDEO` content to its broadcast label. A new performance check also exposed that catalog search called the API for every keystroke; the page now waits 300 ms and aborts the previous request. The final frontend run passed all 170 tests.
 
-The existing compiled backend test binary passed 128 tests and the notification test binary passed 8 tests. Attempts to run a fresh .NET build from source did not complete: restore-enabled testing exited during `Determining projects to restore...`, while no-restore builds returned `Build FAILED` without a diagnostic. The backend results below are therefore binary-level results, not confirmation of a fresh source build.
+The backend test project now builds from source and runs 129 tests: 128 pass and one fails in `PubSubIntegrationTests.Notification_processor_handles_tip_feedback_and_live_contest_vote_pushes`. Its member fixture lacks an active subscription end date while the product code only notifies active paid members. The test assertion and paid-only product behavior were left unchanged. The notification test project builds from source and passes 9/9 tests.
 
-The supplied 231-case workbook remains entirely `Not Run` as an unchanged source file. The QA Compose stack was healthy at the start and the API load checks `PERF-01`, `PERF-02`, and `PERF-09` passed with recorded measurements. Docker Engine stopped during the `PERF-12` attempt, so login/write/payment load, Lighthouse, and upload-image measurements were not completed. The bundle budget and search debounce checks also passed.
+The supplied 231-case workbook remains entirely `Not Run` as an unchanged source file. The QA Compose stack is healthy. Completed k6 workloads include `PERF-01`, `PERF-02`, `PERF-04`, `PERF-09`, and the repeated-read portion of `PERF-12`. `PERF-04` created 459 QA feedback records. `PERF-03/05/06` await valid dedicated QA login and payment-sandbox data. Lighthouse on production with 4G throttling and the 4000px image upload measurement remain incomplete. Bundle budget and search debounce checks passed.
 
 ## 12. TEST RESULTS
 
 ### 12.1. Unit Test
 
-The isolated `JwtKeyValidatorTests` group passed 4/4 test cases in the existing compiled backend test binary. It checks missing, empty, too-short, and valid signing keys. These four cases are included in the backend suite total below, not added again.
+The isolated `JwtKeyValidatorTests` group passed 4/4 test cases from source. It checks missing, empty, too-short, and valid signing keys. These four cases are included in the backend suite total below, not added again.
 
 Frontend unit tests now cover safe media and navigation URLs, recipe video URL parsing, guest content preview slicing, home API-data normalization, and contest date/stage/prize calculations. They run inside the Vitest suite reported in Section 12.2.
 
@@ -269,20 +269,21 @@ Frontend unit tests now cover safe media and navigation URLs, recipe video URL p
 
 | Suite | Executed | Passed | Evidence |
 |---|---:|---:|---|
-| Frontend Vitest | 176 | 176 | Current source, 41 test files, including utility unit and search debounce tests. |
-| Backend xUnit | 128 | 128 | Existing compiled binary; the suite includes unit/configuration and API/service integration tests. |
-| Notification xUnit | 8 | 8 | Existing compiled binary. |
-| **Total automated executions** | **312** | **312** | Backend and notification source rebuilds were not confirmed. |
+| Frontend Vitest | 170 | 170 | Current source, 40 test files, including utility unit and search debounce tests. |
+| Playwright Chromium | 26 | 26 | Browser UI suite against local production preview; API responses are mocked. |
+| Backend xUnit | 129 | 128 | Source build; one PubSub notification test fails because its member fixture has no active subscription end date. |
+| Notification xUnit | 9 | 9 | Built and run from source. |
+| **Total automated executions** | **334** | **333** | One backend integration test fails; do not change its assertion or weaken paid-only notification behavior. |
 
-The `VIDEO` broadcast label and search debounce issues were fixed in the application. Existing automation directly references 59 workbook IDs; the new performance and image checks add 10 IDs, for 69 direct references total. That does not execute every step of the corresponding manual case.
+The `VIDEO` broadcast label and search debounce issues were fixed in the application. ADM-04 now returns a 403 page to a member and hides admin-only navigation. Automation source directly references 94 unique workbook IDs across Vitest, Playwright, xUnit, k6, and bundle checks; many references cover only one layer of a case.
 
 ### 12.3. Performance Test
 
-The workbook has 12 performance cases. `PERF-01` passed 26,228 iterations, 52,456 HTTP requests/checks, 0 errors, and 16.68 ms p95; `PERF-02` passed with 26,559 checks, 0 errors, and 15.54 ms p95; `PERF-09` passed with 26,439 checks, 0 errors, 23.46 ms p95, and server page-size clamping at 50. `PERF-08` passed at 127.3 KiB initial JavaScript gzip with 27 additional JavaScript chunks, and `PERF-11` passed the debounce test. The Docker Engine stopped during the `PERF-12` attempt and was unavailable afterward, so `PERF-03`–`PERF-07`, `PERF-10`, and `PERF-12` remain FAIL verification verdicts; no product assertion failure was reproduced. Run instructions and case mapping are in `tests/load-tests/README.md`.
+The workbook has 12 performance cases. `PERF-01` passed 22,004 iterations and 44,008 request/checks, with 0 errors and 198.99 ms p95; `PERF-02` passed 24,888 request/checks with 0 errors and 135.48 ms p95; `PERF-04` passed 459 QA feedback writes with 0 errors and 156.22 ms p95; `PERF-09` passed 22,958 request/checks with 0 errors and server page-size clamping at 50. `PERF-12` repeated reads passed 74,420 request/checks with 0 errors and a 155.24 ms repeated-read p95, but FAQ update/cache invalidation was not verified, so the full case remains FAIL. `PERF-08` passed at 127.5 KiB initial JavaScript gzip with 27 additional JavaScript chunks, and `PERF-11` passed the debounce test. The Playwright LCP proxy passed its ≤2.5 s assertion on local preview for `PERF-07`, but Lighthouse/production measurement is still missing. `PERF-03/05/06` wait for valid QA login and mock payment data; `PERF-10` still needs upload-image measurements. Run instructions and case mapping are in `tests/load-tests/README.md`.
 
 ### 12.4. Full Test Case Register
 
-The current binary verdict is 63 PASS and 168 FAIL across 231 cases. FAIL means the case lacks a verified PASS result; it does not assert a reproduced product bug. The source workbook still contains its original 231 `Not Run` statuses and has not been changed. Per-case evidence, automation scope, performance limits, and shared test data are in the [full test execution report](TEST_EXECUTION_REPORT.md).
+The current verification verdict is 64 PASS and 167 FAIL across 231 cases. FAIL means the case lacks a verified PASS result; it does not assert a reproduced product bug. The source workbook still contains its original 231 `Not Run` statuses and has not been changed. Per-case evidence, automation scope, performance limits, and shared test data are in the [full test execution report](TEST_EXECUTION_REPORT.md).
 
 ## 13. FINAL CHECKLIST AND DATA BACKUP STATUS
 
@@ -291,10 +292,10 @@ The current binary verdict is 63 PASS and 168 FAIL across 231 cases. FAIL means 
 * [x] .NET 10 APIs and YARP gateway are present in the repository.
 * [x] React 19/Vite web client and Android project are present.
 * [x] Compose configuration defines the service databases, Redis, RabbitMQ, and persistent volumes.
-* [x] Frontend suite: 176/176 tests passed after the application fixes recorded in Section 11.
-* [x] Performance checks for `PERF-01`, `PERF-02`, `PERF-08`, `PERF-09`, and `PERF-11` passed.
-* [x] Existing backend and notification test binaries: 128/128 and 8/8 passed; a fresh .NET source build was not verified.
-* [ ] Source workbook: its original 231 statuses remain `Not Run`; the execution report records 63 PASS and 168 FAIL verification verdicts.
+* [x] Frontend suites: 170/170 Vitest and 26/26 Playwright tests passed; browser tests use mocked API responses.
+* [x] Performance checks for `PERF-01`, `PERF-02`, `PERF-04`, `PERF-08`, `PERF-09`, and `PERF-11` passed; `PERF-12` repeated-read portion passed, invalidation remains unverified.
+* [ ] Backend source xUnit: 128/129 passed; notification source tests: 9/9 passed. One backend fixture failure remains open.
+* [ ] Source workbook: its original 231 statuses remain `Not Run`; the execution report records 64 PASS and 167 FAIL verification verdicts.
 * [ ] Team roster, academic approval, submission date, and signed certificate: not supplied.
 
 ### 13.2. Data backup status

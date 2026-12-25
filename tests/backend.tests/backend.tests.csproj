@@ -28,10 +28,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\backend\backend.csproj" />
+    <ProjectReference Include="..\..\gateway\JamesThew.Gateway.csproj" Aliases="Gateway" />
     <ProjectReference Include="..\..\services\billing\JamesThew.BillingService.csproj" Aliases="Billing" />
+    <ProjectReference Include="..\..\services\payment\JamesThew.PaymentService.csproj" Aliases="Payment" />
     <ProjectReference Include="..\..\services\catalog\JamesThew.CatalogService.csproj" Aliases="Catalog" />
     <ProjectReference Include="..\..\services\contest\JamesThew.ContestService.csproj" Aliases="Contest" />
     <ProjectReference Include="..\..\services\community\JamesThew.CommunityService.csproj" Aliases="Community" />
+    <ProjectReference Include="..\..\services\media\JamesThew.MediaService.csproj" Aliases="Media" />
     <ProjectReference Include="..\..\services\notification\JamesThew.NotificationService.csproj" Aliases="Notification" />
   </ItemGroup>
 

@@ -1,6 +1,6 @@
 # Test Execution Report — James Thew Culinary Portal
 
-**Ngày lập:** 17-12-2026  
+**Ngày lập:** 18-12-2026
 **Nguồn:** `James-Thew-Test-Cases.xlsx` (`Summary`, `Test Cases`, `Test Data`)  
 **Sổ case:** 231 test case; tất cả được giữ trong mục 5.
 
@@ -8,125 +8,132 @@
 
 | Kết luận kiểm thử | Số case | Ghi chú |
 |---|---:|---|
-| **PASS** | **63** | Có bằng chứng chạy đạt tiêu chí trong suite hoặc lượt performance được ghi tại báo cáo. |
-| **FAIL** | **168** | Chưa có bằng chứng chạy đạt đầy đủ; gồm case chưa chạy, bị gián đoạn hoặc mới xác minh một phần. |
+| **PASS** | **64** | Có bằng chứng chạy đạt tiêu chí trong suite hoặc lượt performance được ghi tại báo cáo. |
+| **FAIL** | **167** | Chưa có bằng chứng chạy đạt đầy đủ; gồm case chưa chạy, bị gián đoạn hoặc mới xác minh một phần. |
 | **Tổng** | **231** | |
 
-`FAIL` ở bảng này là verdict xác minh: case chưa có đủ bằng chứng PASS sẽ ở FAIL để bảng chỉ có hai trạng thái. Trong 168 case FAIL hiện không có assertion lỗi sản phẩm nào được tái hiện; lý do từng case được ghi ngay trong sổ chi tiết. Không đổi test để ép PASS. Backend automation chạy trên binary có sẵn; build .NET mới từ source chưa xác nhận.
+`FAIL` ở bảng này là verdict xác minh: case chưa có đủ bằng chứng PASS sẽ ở FAIL để bảng chỉ có hai trạng thái. Automation mới tìm thấy lệch ở ADM-04: trang member truy cập `/admin` phải trả 403 nhưng trước đây chuyển về Home và còn hiện menu Admin; ứng dụng đã được sửa, test 403 hiện pass. Các case FAIL còn lại thiếu bằng chứng đầy đủ hoặc chưa chạy, không mặc định là lỗi sản phẩm. Không nới assertion để ép PASS. Backend source build thành công; suite có 128/129 pass và một test PubSub fail do fixture member thiếu hạn subscription đang hoạt động trong khi test kỳ vọng thông báo chỉ dành cho paid subscriber.
 
-`James-Thew-Test-Cases.xlsx` không bị sửa. Workbook nguồn ban đầu có 231 status `Not Run`; bảng trên là verdict mới của báo cáo, dựa trên bằng chứng thực tế. Có 69 ID được tham chiếu trực tiếp trong mã automation và 12 case Performance.
+`James-Thew-Test-Cases.xlsx` không bị sửa. Workbook nguồn ban đầu có 231 status `Not Run`; bảng trên là verdict xác minh của báo cáo. Hiện có 94 ID duy nhất được tham chiếu trong source test (Vitest, Playwright, xUnit, k6 và bundle check); tham chiếu ID không đồng nghĩa đã chạy đủ mọi bước/điều kiện của case. Workbook có 12 case Performance.
 
 ## 2. Unit Test
 
 | Nhóm | Kết quả | Ghi chú |
 |---|---|---|---|
-| `JwtKeyValidatorTests` | 4/4 pass trong binary xUnit có sẵn | Ba trường hợp từ chối key thiếu/rỗng/quá ngắn và một trường hợp key hợp lệ. Đây là các test unit thuần được nhận diện rõ trong source. |
-| Frontend utility unit tests | Pass, nằm trong tổng Vitest 176/176 | Kiểm tra URL an toàn, video URL, preview nội dung, dữ liệu Home và logic contest với cả dữ liệu biên. |
-| Backend xUnit suite | 128/128 pass trong binary có sẵn | Suite trộn unit, service, cấu hình và API integration; 4 test trên nằm trong tổng 128, không cộng thêm. |
+| `JwtKeyValidatorTests` | 4/4 pass từ source | Ba trường hợp từ chối key thiếu/rỗng/quá ngắn và một trường hợp key hợp lệ. Đây là các test unit thuần được nhận diện rõ trong source. |
+| Frontend utility unit tests | Pass, nằm trong tổng Vitest 170/170 | Kiểm tra URL an toàn, video URL, preview nội dung, dữ liệu Home và logic contest với cả dữ liệu biên. |
+| Backend xUnit suite | 128/129 pass từ source; 1 fail | Suite trộn unit, service, cấu hình và API integration; 4 test trên nằm trong tổng, không cộng thêm. |
 
-Build mới từ source .NET chưa xác nhận được: lệnh restore dừng ở `Determining projects to restore...`; lệnh `--no-restore` trả `Build FAILED` nhưng không có diagnostic. Vì vậy kết quả unit backend là kết quả của binary có sẵn.
+`dotnet test tests/backend.tests/backend.tests.csproj --no-restore` đã build source và chạy 129 test. Test fail là `Notification_processor_handles_tip_feedback_and_live_contest_vote_pushes`: fixture không gán hạn subscription cho member, còn processor gửi thông báo tip cho paid subscriber còn hạn. Không thay test hoặc mở rộng hành vi sản phẩm để che lỗi này.
 
 ## 3. Automation Test
 
 | Suite automation | Kết quả | Phạm vi |
 |---|---:|---|
-| Frontend Vitest | 176/176 pass | 41 file; gồm utility unit, component, accessibility, workflow và debounce tests. |
-| Backend xUnit | 128/128 pass | Binary có sẵn; gồm API/service integration và unit/config tests. |
-| Notification xUnit | 8/8 pass | Binary có sẵn; build mới từ source chưa xác nhận. |
-| **Tổng lượt tự động** | **312 pass** | Tổng các suite; không bao gồm chạy thủ công 231 case trong workbook. |
+| Frontend Vitest | 170/170 pass | 40 file; gồm utility unit, component, accessibility, workflow và debounce tests. |
+| Playwright Chromium | 26/26 pass | Browser automation trên production preview; API được mock cục bộ nên xác nhận UI/browser, không xác nhận backend tích hợp. |
+| Backend xUnit | 128 pass, 1 fail / 129 | Build và chạy từ source; test fail do fixture thiếu subscription end date. |
+| Notification xUnit | 9/9 pass | Build và chạy từ source. |
+| **Tổng lượt tự động** | **333 pass, 1 fail / 334** | Gồm frontend, browser và .NET suites; không bao gồm các request/check trong bài performance. |
 
-Các test automation hiện có trước bộ bổ sung tham chiếu 59 ID trong workbook (15 ở frontend, 46 ở backend; có ID trùng giữa hai phía). Bộ performance và image checks mới tham chiếu thêm 10 ID, tổng cộng 69 ID duy nhất. Đây là automation mapping, không đồng nghĩa các case cần chạy với môi trường thật đã được thực thi.
+Playwright bổ sung 31 ID trực tiếp trong 26 bài browser test. Tổng 94 ID duy nhất được nhắc trong source; nhiều case chỉ có UI scope hoặc dùng API fixture. Đây là automation mapping, không đồng nghĩa các case cần chạy với backend, payment provider, media service hoặc QA stack đã được thực thi.
+
+Chạy tại thư mục `frontend`: `npm run test:all` (Vitest + Playwright) và `npm run test:performance:bundle`. Máy mới cần cài browser bằng `npx playwright install chromium` trước khi chạy E2E.
 
 ### Lỗi tìm thấy và sửa
 
-Frontend test `TC_U2_FE_2` thất bại vì `RecipeVideoPlayer` không gắn nhãn broadcast cho `contentType: VIDEO`. Đã sửa component để hiển thị `CHEF MASTERCLASS BROADCAST`; chạy lại toàn bộ frontend suite đạt 176/176. `PERF-11` cũng phát hiện tìm kiếm gọi API theo từng ký tự; đã thêm debounce 300 ms và hủy request cũ. Các test liên quan giữ nguyên assertion hành vi và kiểm tra thêm AbortSignal.
+Frontend test `TC_U2_FE_2` thất bại vì `RecipeVideoPlayer` không gắn nhãn broadcast cho `contentType: VIDEO`. Đã sửa component để hiển thị `CHEF MASTERCLASS BROADCAST`; toàn bộ frontend suite hiện đạt 170/170. `PERF-11` cũng phát hiện tìm kiếm gọi API theo từng ký tự; đã thêm debounce 300 ms và hủy request cũ. Các test liên quan giữ nguyên assertion hành vi và kiểm tra thêm AbortSignal.
+
+Automation mới đối chiếu ADM-04 với yêu cầu workbook và sửa `ProtectedRoute` để member nhận trang 403; Navbar/Layout cũng chỉ dùng giao diện admin khi role thật là ADMIN. Playwright ADM-04 pass. Một số Vitest suite của trang Contests còn gọi announcements API thật, làm fixture bị thay đổi theo QA data; các suite đó hiện mock endpoint phụ này và giữ nguyên assertion.
 
 ### Đối chiếu case với mã automation
 
 | Case ID | File test có nhắc ID | Kết quả suite |
 |---|---|---|
-| `ADM-02` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `ADM-02` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `ADM-04` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
 | `ADM-05` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
-| `ANN-06` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `AUTH-03` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `AUTH-04` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `ANN-06` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `AUTH-03` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `AUTH-04` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `AUTH-08` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
-| `AUTH-17` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `AUTH-18` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `AUTH-17` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `AUTH-18` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `AUTH-22` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
-| `AUTH-24` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `AUTH-25` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `AUTH-30` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `AUTH-32` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `AUTH-33` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `AUTH-34` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `CON-04` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `CON-09` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `CON-11` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `FAQ-01` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `AUTH-24` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `AUTH-25` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `AUTH-30` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `AUTH-32` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `AUTH-33` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `AUTH-34` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `CON-04` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `CON-09` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `CON-11` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `FAQ-01` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `FAQ-02` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
-| `FAQ-03` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `FB-04` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `FB-06` | `frontend/src/__tests__/TestCasesCoverage.test.jsx`, `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Frontend pass trên source; backend pass trên binary có sẵn. |
-| `FB-15` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `FAQ-03` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `FB-04` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `FB-06` | `frontend/src/__tests__/TestCasesCoverage.test.jsx`, `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Frontend pass trên source; backend build từ source thành công, suite tổng thể 128/129 pass. |
+| `FB-15` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `FB-16` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
 | `HOME-01` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
 | `HOME-02` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
 | `HOME-07` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
-| `PERF-09` | `tests/backend.tests/PaginationTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `REC-04` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `REC-06` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `REC-10` | `frontend/src/__tests__/TestCasesCoverage.test.jsx`, `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Frontend pass trên source; backend pass trên binary có sẵn. |
-| `REC-15` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `REC-16` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `REC-17` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `REC-19` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `REC-20` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `PERF-09` | `tests/backend.tests/PaginationTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `REC-04` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `REC-06` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `REC-10` | `frontend/src/__tests__/TestCasesCoverage.test.jsx`, `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Frontend pass trên source; backend build từ source thành công, suite tổng thể 128/129 pass. |
+| `REC-15` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `REC-16` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `REC-17` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `REC-19` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `REC-20` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `REC-24` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
-| `REC-25` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `REC-39` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `REC-25` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `REC-39` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `REC-40` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
-| `REC-41` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SEC-01` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SEC-02` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SEC-03` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SEC-04` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SEC-07` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SEC-08` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `REC-41` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SEC-01` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SEC-02` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SEC-03` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SEC-04` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SEC-07` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SEC-08` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `SEC-15` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
-| `SUB-04` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SUB-06` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SUB-07` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SUB-10` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SYS-01` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `SYS-02` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `TIP-05` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
-| `TIP-08` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend pass trên binary có sẵn; source build chưa xác nhận. |
+| `SUB-04` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SUB-06` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SUB-07` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SUB-10` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SYS-01` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `SYS-02` | `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `TIP-05` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
+| `TIP-08` | `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs` | Backend source build thành công; suite tổng thể 128/129 pass (xem lỗi fixture ở mục 3). |
 | `UI-07` | `frontend/src/__tests__/TestCasesCoverage.test.jsx` | Frontend pass trên source hiện tại. |
+
+Các case có browser-level test mới trong `frontend/e2e/workbook-ui.e2e.js`: `HOME-03/04/05/06`, `UI-11`, `ADM-04`, `AUTH-05/06/07/14/16/17/18/22/23`, `SUB-01`, `FAQ-01/02`, `REC-01/27`, `CON-01`, `ANN-01/02/07`, `FB-10`, `UI-01/02/03/04/06`, `PERF-07`. E2E pass chỉ khẳng định các assertion browser đã chạy với fixture API; verdict workbook giữ nguyên nếu case còn đòi backend thật hoặc tiêu chí bổ sung.
 
 ## 4. Performance Test
 
-Workbook có 12 performance case. QA stack đã chạy được các lượt chỉ đọc `PERF-01`, `PERF-02`, và `PERF-09`; Docker Engine sau đó ngắt trước khi có tổng kết `PERF-12`, rồi không còn daemon để tiếp tục các case còn lại. `PERF-04/05/06` chưa chạy, dù người dùng đã xác nhận cho phép ghi dữ liệu QA. Lighthouse và đo kích thước ảnh upload cũng chưa chạy. Không có kết quả bị gián đoạn nào được tính PASS.
+Workbook có 12 performance case. QA Docker stack hiện hoạt động. Các lượt k6 hoàn tất gồm `PERF-01`, `PERF-02`, `PERF-04`, `PERF-09` và lượt đọc lặp của `PERF-12`. `PERF-04` đã ghi 459 dòng feedback QA. `PERF-03/05/06` đang chờ tài khoản load QA hợp lệ và dữ liệu mock payment; thông tin M1/Admin trong workbook bị QA API từ chối với HTTP 401. `PERF-07` chưa có Lighthouse trên production với mạng 4G; `PERF-10` chưa đo ảnh upload 4000px. `PERF-12` chưa xác minh cập nhật FAQ và cache invalidation nên giữ FAIL.
 
-Các case `PERF-01`, `PERF-02`, `PERF-09` có kết quả k6 bên dưới. `PERF-08` đo bundle production; `PERF-11` xác nhận debounce. Bộ backend xUnit cũng kiểm tra invalidation cache trong suite hiện có; k6 `PERF-12` chỉ kiểm tra lặp đọc và không có kết quả cuối cùng được thu nhận ở lượt này.
+`PERF-01/02/04/09` có kết quả k6 bên dưới. `PERF-08` đo bundle production; `PERF-11` xác nhận debounce. k6 `PERF-12` kiểm tra tải đọc lặp FAQ/danh mục; backend test hiện có chỉ kiểm tra cache category được tạo và đọc lại, không kiểm tra FAQ update rồi cache invalidation.
 
 | Case ID | Tên case | Verdict | Bằng chứng / lý do |
 |---|---|---|---|
-| `PERF-01` | API đọc danh sách và chi tiết | **PASS** | 50 VU / 5 phút; 26.228 iteration, 52.456 HTTP request, 52.456 check, 0 lỗi; p95 16,68 ms (<500 ms). |
-| `PERF-02` | Tìm kiếm | **PASS** | 50 VU / 5 phút; 26.559 check, 0 lỗi; p95 15,54 ms (<700 ms). |
-| `PERF-03` | Đăng nhập | **FAIL** | Chưa chạy: Docker Engine dừng trước khi bắt đầu case. |
-| `PERF-04` | API ghi (gửi bài, feedback) | **FAIL** | Chưa chạy: Docker Engine dừng trước khi bắt đầu case. |
-| `PERF-05` | Thanh toán sandbox end-to-end | **FAIL** | Chưa chạy: Docker Engine dừng trước khi bắt đầu case. |
-| `PERF-06` | 100 người dùng đồng thời | **FAIL** | Chưa chạy: Docker Engine dừng trước khi bắt đầu case. |
-| `PERF-07` | Lighthouse LCP trang Home | **FAIL** | Chưa chạy: browser/Lighthouse không có trong workspace và Docker Engine đã dừng. |
-| `PERF-08` | Kích thước bundle JS ban đầu | **PASS** | Production build: 127,3 KiB initial JS gzip (≤300 KB); tạo 27 chunk bổ sung cho route code splitting. |
-| `PERF-09` | Phân trang bắt buộc phía server | **PASS** | 50 VU / 5 phút; 26.439 check, 0 lỗi; p95 23,46 ms; server giới hạn page size tối đa 50. Backend pagination test cũng pass. |
+| `PERF-01` | API đọc danh sách và chi tiết | **PASS** | 50 VU / 5 phút; 22.004 iteration, 44.008 HTTP request/check, 0 lỗi; p95 198,99 ms (<500 ms). |
+| `PERF-02` | Tìm kiếm | **PASS** | 50 VU / 5 phút; 24.888 request/check, 0 lỗi; p95 135,48 ms (<700 ms). |
+| `PERF-03` | Đăng nhập | **FAIL** | Chưa chạy: workbook M1/Admin không xác thực được ở QA API (HTTP 401); chờ tài khoản load QA hợp lệ. |
+| `PERF-04` | API ghi (gửi bài, feedback) | **PASS** | 5 VU / 1 phút; guest feedback: 459 request/check, 0 lỗi; p95 156,22 ms (<800 ms). Đã tạo 459 dòng feedback QA. |
+| `PERF-05` | Thanh toán sandbox end-to-end | **FAIL** | Chưa chạy: chờ token member và JSON payment mock của sandbox QA. |
+| `PERF-06` | 100 người dùng đồng thời | **FAIL** | Chưa chạy: workload trộn login/feedback cần tài khoản load QA hợp lệ. |
+| `PERF-07` | Lighthouse LCP trang Home | **FAIL** | Playwright smoke proxy đã kiểm tra ngưỡng LCP ≤2,5 s trên local preview; Lighthouse/production measurement chưa chạy nên chưa đủ bằng chứng cho case. |
+| `PERF-08` | Kích thước bundle JS ban đầu | **PASS** | Production build: 127,5 KiB initial JS gzip (≤300 KB); tạo 27 chunk bổ sung cho route code splitting. |
+| `PERF-09` | Phân trang bắt buộc phía server | **PASS** | 50 VU / 5 phút; 22.958 request/check, 0 lỗi; p95 763,53 ms; server giới hạn page size tối đa 50. Backend pagination test cũng pass. |
 | `PERF-10` | Tối ưu ảnh | **FAIL** | Chỉ xác nhận `loading="lazy"` bằng Vitest; chưa đo kích thước thumbnail/detail qua media service. |
 | `PERF-11` | Debounce ô tìm kiếm | **PASS** | Vitest xác nhận một API request sau 300 ms và hủy request danh sách trước đó. |
-| `PERF-12` | Cache dữ liệu ít đổi | **FAIL** | Lượt k6 không có tổng kết do Docker Engine ngắt; phần invalidation sau cập nhật admin chưa được xác minh. |
+| `PERF-12` | Cache dữ liệu ít đổi | **FAIL** | 50 VU / 5 phút đọc FAQ/danh mục: 18.605 iteration, 74.420 request/check, 0 lỗi; p95 lần đọc lặp 155,24 ms. Chưa cập nhật FAQ và chưa xác minh cache invalidation sau cập nhật Admin. |
 
-`PERF-09` được xác minh cả bằng `PaginationTests.cs` trong binary backend và workload k6 thật. p95 23,46 ms là số đo trên stack QA trong lượt này, không phải cam kết hiệu năng production.
+`PERF-09` được xác minh cả bằng `PaginationTests.cs` và workload k6 thật; p95 763,53 ms là số đo của workload QA, còn điều kiện PASS chính là server clamp page size tối đa 50. `PERF-12` chỉ PASS phần tải đọc, chưa đủ điều kiện PASS toàn case.
 
 ## 5. Sổ chi tiết tất cả test case
 
@@ -209,8 +216,8 @@ Mở /
 - **Ưu tiên:** Low  
 - **Requirement:** FR-HOME-03  
 - **Điều kiện trước:** DB chỉ có dữ liệu seed, không có recipe/contest/announcement  
-- **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Kết luận hiện tại:** **FAIL** — Browser test xác minh empty states với API fixture; chưa chạy với điều kiện DB/seed thật của workbook.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -242,7 +249,7 @@ Hiển thị empty state thân thiện, không lỗi, không vùng trống vỡ 
 - **Requirement:** FR-HOME-04  
 - **Điều kiện trước:** Chưa đăng nhập  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -276,7 +283,7 @@ Hiển thị empty state thân thiện, không lỗi, không vùng trống vỡ 
 - **Requirement:** FR-HOME-04,FR-MEM-01  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -310,7 +317,7 @@ M1
 - **Requirement:** FR-HOME-04,FR-ADM-01  
 - **Điều kiện trước:** Đăng nhập ADMIN  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -449,7 +456,7 @@ Email: new2@test.com; Gói: Yearly
 - **Requirement:** FR-AUTH-01, BR-15  
 - **Điều kiện trước:** M1 đã tồn tại  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -484,7 +491,7 @@ Email: member1@test.com
 - **Requirement:** FR-AUTH-01, BR-15  
 - **Điều kiện trước:** M1 đã tồn tại  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -516,7 +523,7 @@ Bị từ chối như trùng email
 - **Requirement:** FR-AUTH-01  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -550,7 +557,7 @@ abc; abc@; @test.com; a b@test.com; email 255 ký tự
 - **Requirement:** FR-AUTH-01, SEC-03  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -584,7 +591,7 @@ Abc123 (7 ký tự); abcdefg1; ABCDEFG1; Abcdefgh
 - **Requirement:** FR-AUTH-01  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -817,7 +824,7 @@ Thành công, chỉ có 1 user và 1 Subscription Paid cho email đó
 - **Requirement:** FR-AUTH-03  
 - **Điều kiện trước:** M1 active  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -886,7 +893,7 @@ ADMIN
 - **Requirement:** FR-AUTH-03, SEC-05  
 - **Điều kiện trước:** M1 active  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -919,7 +926,7 @@ member1@test.com / Wrong@123
 - **Requirement:** FR-AUTH-03, SEC-05  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`; Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -951,7 +958,7 @@ Cùng thông báo và mã như AUTH-16, thời gian phản hồi tương đươn
 - **Requirement:** FR-AUTH-03  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`; Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -1083,7 +1090,7 @@ Không bị khóa vì bộ đếm được reset sau lần đúng
 - **Requirement:** FR-SYS-03  
 - **Điều kiện trước:** Chưa đăng nhập  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`
+- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`; Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -1117,7 +1124,7 @@ Sau đăng nhập quay lại đúng trang R2
 - **Requirement:** FR-AUTH-04  
 - **Điều kiện trước:** Đang đăng nhập M1  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -1153,7 +1160,7 @@ Sau đăng nhập quay lại đúng trang R2
 - **Requirement:** SEC-02  
 - **Điều kiện trước:** Đăng nhập M1, token TTL &lt;=60 phút  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1186,7 +1193,7 @@ Dùng token hết hạn gọi GET /api/me
 - **Requirement:** SEC-02  
 - **Điều kiện trước:** Có token hợp lệ  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1352,7 +1359,7 @@ Báo lỗi validate, không lưu
 - **Requirement:** FR-AUTH-06  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1418,7 +1425,7 @@ Avatar hiển thị ở profile và dropdown người dùng
 - **Requirement:** FR-AUTH-07  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1454,7 +1461,7 @@ Cũ: [redacted test password]; Mới: Member@456
 - **Requirement:** FR-AUTH-07  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1487,7 +1494,7 @@ Bị từ chối, mật khẩu không đổi
 - **Requirement:** FR-AUTH-07, SEC-03  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1522,7 +1529,7 @@ Bị từ chối theo chính sách mật khẩu
 - **Requirement:** FR-SUB-01, BR-01  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -1625,7 +1632,7 @@ Hoàn tất đăng ký Yearly
 - **Requirement:** FR-SUB-02, SEC-12  
 - **Điều kiện trước:** Sau một giao dịch thanh toán  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1695,7 +1702,7 @@ Thẻ 4242 4242 4242 4242, CVV 123
 - **Requirement:** FR-SUB-04, BR-03  
 - **Điều kiện trước:** Đăng nhập MX (hết hạn hôm qua)  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1729,7 +1736,7 @@ R2
 - **Requirement:** BR-03  
 - **Điều kiện trước:** Đăng nhập MX  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1831,7 +1838,7 @@ EndDate mới = EndDate cũ + 30 ngày (không tính từ hôm nay)
 - **Requirement:** FR-SUB-05  
 - **Điều kiện trước:** Đăng nhập MX  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -1999,7 +2006,7 @@ Báo lỗi validate, không tạo giao dịch
 - **Requirement:** FR-REC-01  
 - **Điều kiện trước:** Chưa đăng nhập; có R1 Free, R2 MembersOnly  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -2101,7 +2108,7 @@ R2 id
 - **Requirement:** FR-REC-03  
 - **Điều kiện trước:** R1 và R2 cùng chứa từ "tomato"  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2166,7 +2173,7 @@ Trả về công thức có tiêu đề chứa từ khóa, không phân biệt h
 - **Requirement:** FR-REC-03  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2295,7 +2302,7 @@ Kết quả nhất quán, không trùng/mất mục giữa các trang
 - **Requirement:** FR-REC-03  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`; PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`; PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2463,7 +2470,7 @@ Tiêu đề: Pho Bo; Danh mục: Non-vegetarian; Nguyên liệu: 3 dòng; Cách 
 - **Requirement:** FR-REC-05, BR-05  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2495,7 +2502,7 @@ Lỗi validate, không lưu
 - **Requirement:** FR-REC-05, BR-05  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2527,7 +2534,7 @@ Lỗi validate, không lưu
 - **Requirement:** FR-REC-05  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2592,7 +2599,7 @@ Bị từ chối, chỉ rõ dòng lỗi
 - **Requirement:** FR-REC-05  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2624,7 +2631,7 @@ Lỗi validate
 - **Requirement:** FR-REC-05, SEC-14  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2793,7 +2800,7 @@ R3 vẫn còn
 - **Requirement:** FR-REC-07, BR-14  
 - **Điều kiện trước:** M1, R4 của M2  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -2859,7 +2866,7 @@ Mở Community
 - **Requirement:** SEC-23  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -3260,7 +3267,7 @@ Upload từng ảnh
 - **Requirement:** SEC-09  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -3326,7 +3333,7 @@ Tiêu đề: <script>alert(1)</script>; Nguyên liệu: <img src=x onerror=alert
 - **Requirement:** FR-REC-07  
 - **Điều kiện trước:** R3 đã bị xóa mềm  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -3529,7 +3536,7 @@ Tiêu đề: Keep herbs fresh; Nội dung 200 ký tự
 - **Requirement:** FR-TIP-02  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -3627,7 +3634,7 @@ Lưu thành công
 - **Requirement:** FR-TIP-03, BR-14  
 - **Điều kiện trước:** M1 và mẹo của M2  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -3791,7 +3798,7 @@ Thấy mẹo của thành viên khác
 - **Requirement:** FR-CON-01  
 - **Điều kiện trước:** Có C1, C2 Open, C3 Closed, C4 Announced, C6 Deleted  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -3894,7 +3901,7 @@ Tiêu đề: Summer Salad; Loại: Recipe; Giải thưởng: Cookbook; Start: h�
 - **Requirement:** FR-CON-06  
 - **Điều kiện trước:** Đăng nhập ADMIN  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -4060,7 +4067,7 @@ Lưu thành công
 - **Requirement:** FR-CON-03, BR-06  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -4126,7 +4133,7 @@ Gửi bài thứ hai vào C1
 - **Requirement:** FR-CON-03, BR-08  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -4850,7 +4857,7 @@ Gọi POST/DELETE /api/contests, GET entries, POST winner
 - **Requirement:** FR-ANN-01  
 - **Điều kiện trước:** Chưa đăng nhập  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -4882,7 +4889,7 @@ Xem được danh sách thông báo mới → cũ
 - **Requirement:** FR-ANN-01  
 - **Điều kiện trước:** C4 đã công bố  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -5017,7 +5024,7 @@ Bị chặn với thông báo rõ ràng
 - **Requirement:** SEC-06  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -5049,7 +5056,7 @@ POST /api/announcements
 - **Requirement:** FR-ANN-01  
 - **Điều kiện trước:** Không có thông báo  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -5183,7 +5190,7 @@ Lưu, gắn với M1, không cần nhập tên/email
 - **Requirement:** FR-FB-01  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -5250,7 +5257,7 @@ Gửi từng độ dài
 - **Requirement:** FR-FB-01  
 - **Điều kiện trước:** Chưa đăng nhập  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`; PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`; PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -5378,7 +5385,7 @@ Thành công
 - **Requirement:** FR-FB-02  
 - **Điều kiện trước:** Đăng nhập hoặc Guest  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -5543,7 +5550,7 @@ Trung bình 3.0 (rating rỗng không tính)
 - **Requirement:** SEC-06  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -5642,7 +5649,7 @@ Request vượt ngưỡng nhận 429
 - **Requirement:** FR-FAQ-01  
 - **Điều kiện trước:** Sau seed  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`; Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -5674,7 +5681,7 @@ Mở /faq
 - **Requirement:** FR-FAQ-01  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`
+- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`; Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -5707,7 +5714,7 @@ Bấm từng câu hỏi
 - **Requirement:** FR-FAQ-01, BR-01  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesCatalogContestFeedbackTests.cs`
 
 **Test data**
 
@@ -5809,7 +5816,7 @@ Mở /admin
 - **Requirement:** FR-ADM-03  
 - **Điều kiện trước:** Đăng nhập ADMIN  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -5878,7 +5885,7 @@ M1
 - **Requirement:** FR-SYS-03  
 - **Điều kiện trước:** Đăng nhập M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`
+- **Automation evidence:** PASS — current frontend Vitest run, `TestCasesCoverage.test.jsx`; Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -6012,7 +6019,7 @@ Kiểm tra seed và lần đăng nhập đầu của Admin
 - **Requirement:** FR-SYS-04  
 - **Điều kiện trước:** DB trống  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -6045,7 +6052,7 @@ Có 1 Admin, Categories mặc định, đúng 7 FAQ
 - **Requirement:** NFR-REL-03  
 - **Điều kiện trước:** Đã seed  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -6379,7 +6386,7 @@ Làm theo README: restore, migrate, run backend và frontend
 - **Requirement:** SEC-10  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -6412,7 +6419,7 @@ Nhập vào email/mật khẩu
 - **Requirement:** SEC-10  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -6444,7 +6451,7 @@ Không lỗi, không thay đổi dữ liệu, kết quả rỗng/400
 - **Requirement:** SEC-06  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -6477,7 +6484,7 @@ Gọi toàn bộ endpoint Member/Admin không kèm token
 - **Requirement:** SEC-06  
 - **Điều kiện trước:** Token M1  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -6574,7 +6581,7 @@ Thử: danh sách, tìm kiếm, chi tiết, link ảnh, API trực tiếp, trang
 - **Requirement:** SEC-01  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -6608,7 +6615,7 @@ Thử: danh sách, tìm kiếm, chi tiết, link ảnh, API trực tiếp, trang
 - **Requirement:** SEC-02  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **PASS** — automated test references this case ID; see scope and binary/source caveat in Section 3.
-- **Automation evidence:** PASS — existing compiled backend xUnit binary (`--no-build`); fresh source build not confirmed: `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
+- **Automation evidence:** PASS — backend test project builds from source; mapped test file passed (backend suite 128/129 overall): `tests/backend.tests/TestCasesAuthSecuritySystemTests.cs`
 
 **Test data**
 
@@ -6937,9 +6944,9 @@ File lưu ngoài thư mục thực thi, phục vụ dạng tĩnh với Content-T
 - **Ưu tiên:** High  
 - **Requirement:** PERF-01  
 - **Điều kiện trước:** 5.000 bản ghi dữ liệu mẫu  
-- **Kết luận hiện tại:** **PASS** — 50 VU / 5 phút; 26.228 iteration, 52.456 HTTP request, 52.456 check, 0 lỗi; p95 16,68 ms (<500 ms).
+- **Kết luận hiện tại:** **PASS** — 50 VU / 5 phút; 22.004 iteration, 44.008 HTTP request/check, 0 lỗi; p95 198,99 ms (<500 ms).
 - **Automation evidence:** PASS — `tests/load-tests/k6-workbook-performance.js`; 50 VU / 5 phút, tất cả check pass.
-- **Performance execution:** PASS — 50 VU / 5 phút; 26.228 iteration, 52.456 HTTP request, 52.456 check, 0 lỗi; p95 16,68 ms (<500 ms).
+- **Performance execution:** PASS — 50 VU / 5 phút; 22.004 iteration, 44.008 HTTP request/check, 0 lỗi; p95 198,99 ms (<500 ms).
 
 **Test data**
 
@@ -6970,9 +6977,9 @@ p95 <= 500 ms
 - **Ưu tiên:** High  
 - **Requirement:** PERF-04  
 - **Điều kiện trước:** 5.000 bản ghi  
-- **Kết luận hiện tại:** **PASS** — 50 VU / 5 phút; 26.559 check, 0 lỗi; p95 15,54 ms (<700 ms).
+- **Kết luận hiện tại:** **PASS** — 50 VU / 5 phút; 24.888 request/check, 0 lỗi; p95 135,48 ms (<700 ms).
 - **Automation evidence:** PASS — `tests/load-tests/k6-workbook-performance.js`; 50 VU / 5 phút, tất cả check pass.
-- **Performance execution:** PASS — 50 VU / 5 phút; 26.559 check, 0 lỗi; p95 15,54 ms (<700 ms).
+- **Performance execution:** PASS — 50 VU / 5 phút; 24.888 request/check, 0 lỗi; p95 135,48 ms (<700 ms).
 
 **Test data**
 
@@ -7004,9 +7011,9 @@ Chạy k6 gọi search
 - **Ưu tiên:** Medium  
 - **Requirement:** PERF-03  
 - **Điều kiện trước:** -  
-- **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được xác minh trong môi trường chạy hiện tại.
+- **Kết luận hiện tại:** **FAIL** — workbook M1/Admin bị QA API từ chối với HTTP 401; đang chờ tài khoản load QA hợp lệ.
 - **Automation evidence:** Case được ánh xạ trong `tests/load-tests/k6-workbook-performance.js`; lượt chạy hoàn chỉnh chưa có bằng chứng.
-- **Performance execution:** FAIL — chưa thực thi được vì Docker Engine QA đã dừng trước khi case bắt đầu.
+- **Performance execution:** FAIL — chưa chạy do thiếu tài khoản load QA hợp lệ; workbook M1/Admin trả HTTP 401.
 
 **Test data**
 
@@ -7037,9 +7044,9 @@ p95 <= 1 s
 - **Ưu tiên:** Medium  
 - **Requirement:** PERF-02  
 - **Điều kiện trước:** -  
-- **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được xác minh trong môi trường chạy hiện tại.
-- **Automation evidence:** Case được ánh xạ trong `tests/load-tests/k6-workbook-performance.js`; lượt chạy hoàn chỉnh chưa có bằng chứng.
-- **Performance execution:** FAIL — chưa thực thi được vì Docker Engine QA đã dừng trước khi case bắt đầu.
+- **Kết luận hiện tại:** **PASS** — feedback guest ghi thành công dưới tải 5 VU / 1 phút; 459 request/check, 0 lỗi, p95 156,22 ms (<800 ms).
+- **Automation evidence:** PASS — `tests/load-tests/k6-workbook-performance.js`; QA feedback workload, 459/459 check pass.
+- **Performance execution:** PASS — feedback endpoint đạt p95 156,22 ms; đã tạo 459 dòng feedback QA.
 
 **Test data**
 
@@ -7059,7 +7066,7 @@ Chạy k6 gửi bài/feedback
 p95 <= 800 ms
 ```
 
-- **Actual result:** FAIL — chưa có bằng chứng đủ để kết luận PASS; xem lý do tại kết luận case.  
+- **Actual result:** PASS — 459 guest feedback write requests completed; p95 156,22 ms and 0 errors.
 - **Tester:** —  
 - **Ngày chạy:** —  
 - **Bug ID:** —
@@ -7072,7 +7079,7 @@ p95 <= 800 ms
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được xác minh trong môi trường chạy hiện tại.
 - **Automation evidence:** Case được ánh xạ trong `tests/load-tests/k6-workbook-performance.js`; lượt chạy hoàn chỉnh chưa có bằng chứng.
-- **Performance execution:** FAIL — chưa thực thi được vì Docker Engine QA đã dừng trước khi case bắt đầu.
+- **Performance execution:** FAIL — chưa chạy; đang chờ token member và request body thanh toán giả lập từ payment sandbox QA.
 
 **Test data**
 
@@ -7105,7 +7112,7 @@ p95 <= 800 ms
 - **Điều kiện trước:** Dữ liệu mẫu  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được xác minh trong môi trường chạy hiện tại.
 - **Automation evidence:** Case được ánh xạ trong `tests/load-tests/k6-workbook-performance.js`; lượt chạy hoàn chỉnh chưa có bằng chứng.
-- **Performance execution:** FAIL — chưa thực thi được vì Docker Engine QA đã dừng trước khi case bắt đầu.
+- **Performance execution:** FAIL — chưa chạy; workload cần thông tin login QA hợp lệ và ghi feedback.
 
 **Test data**
 
@@ -7137,9 +7144,9 @@ Chạy k6 100 VU 10 phút
 - **Ưu tiên:** Medium  
 - **Requirement:** PERF-06  
 - **Điều kiện trước:** Mạng 4G giả lập  
-- **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được xác minh trong môi trường chạy hiện tại.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
-- **Performance execution:** FAIL — Lighthouse/browser chưa chạy; Docker Engine QA cũng không còn hoạt động để mở ứng dụng.
+- **Kết luận hiện tại:** **FAIL** — Playwright Chromium smoke proxy đạt ngưỡng LCP ≤2,5 giây trên local preview; chưa có Lighthouse run với profile mạng 4G như case yêu cầu.
+- **Automation evidence:** PASS — browser LCP proxy in `workbook-ui.e2e.js`; not a full Lighthouse result.
+- **Performance execution:** FAIL — Lighthouse với production build và mạng 4G chưa chạy.
 
 **Test data**
 
@@ -7172,7 +7179,7 @@ LCP <= 2.5 s
 - **Điều kiện trước:** Bản build production  
 - **Kết luận hiện tại:** **PASS** — production bundle check met the gzip budget and emitted lazy route chunks.
 - **Automation evidence:** PASS — `tests/performance/check-initial-bundle.mjs`, run via `npm run test:performance:bundle`.
-- **Performance execution:** PASS — initial JavaScript 127.3 KiB gzip (limit 300 KB); 27 additional JavaScript chunks emitted by the production build.
+- **Performance execution:** PASS — initial JavaScript 127.5 KiB gzip (limit 300 KB); 27 additional JavaScript chunks emitted by the production build.
 
 **Test data**
 
@@ -7193,7 +7200,7 @@ Xem báo cáo build
 - Code-splitting theo nhóm trang public/member/admin
 ```
 
-- **Actual result:** 127.3 KiB initial JavaScript gzip; 27 additional JavaScript chunks.  
+- **Actual result:** 127.5 KiB initial JavaScript gzip; 27 additional JavaScript chunks.
 - **Tester:** —  
 - **Ngày chạy:** 16-12-2026  
 - **Bug ID:** —
@@ -7204,9 +7211,9 @@ Xem báo cáo build
 - **Ưu tiên:** Medium  
 - **Requirement:** PERF-10  
 - **Điều kiện trước:** 5.000 bản ghi  
-- **Kết luận hiện tại:** **PASS** — backend pagination test và k6 50 VU / 5 phút đạt; 26.439 check, 0 lỗi, p95 23,46 ms, page size tối đa 50.
-- **Automation evidence:** PASS — `PaginationTests.cs` trong binary backend hiện có và `tests/load-tests/k6-workbook-performance.js`; 26.439 check pass.
-- **Performance execution:** PASS — k6 50 VU / 5 phút; 26.439 check, 0 lỗi; p95 23,46 ms; page size bị giới hạn ở 50.
+- **Kết luận hiện tại:** **PASS** — backend pagination test và k6 50 VU / 5 phút đạt; 22.958 request/check, 0 lỗi, p95 763,53 ms, page size tối đa 50.
+- **Automation evidence:** PASS — `PaginationTests.cs` trong source build và `tests/load-tests/k6-workbook-performance.js`; 22.958 check pass.
+- **Performance execution:** PASS — k6 50 VU / 5 phút; 22.958 request/check, 0 lỗi; p95 763,53 ms; page size bị giới hạn ở 50.
 
 **Test data**
 
@@ -7308,9 +7315,9 @@ Không trả toàn bộ bảng
 - **Ưu tiên:** Low  
 - **Requirement:** PERF-13  
 - **Điều kiện trước:** -  
-- **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được xác minh trong môi trường chạy hiện tại.
-- **Automation evidence:** Case được ánh xạ trong `tests/load-tests/k6-workbook-performance.js`; lượt chạy hoàn chỉnh chưa có bằng chứng.
-- **Performance execution:** FAIL — k6 lượt này không có tổng kết do Docker Engine ngắt; cache invalidation sau cập nhật admin chưa được xác minh.
+- **Kết luận hiện tại:** **FAIL** — tải đọc FAQ/danh mục đạt nhưng chưa xác minh cache invalidation sau khi Admin cập nhật FAQ.
+- **Automation evidence:** Partial — `tests/load-tests/k6-workbook-performance.js` kiểm tra đọc lặp; backend cache test hiện có chỉ kiểm tra category cache, không kiểm tra FAQ update/invalidation.
+- **Performance execution:** Partial — 50 VU / 5 phút; 18.605 iteration, 74.420 request/check, 0 lỗi, p95 lần đọc lặp 155,24 ms. Chưa thực hiện bước Admin cập nhật FAQ.
 
 **Test data**
 
@@ -7332,7 +7339,7 @@ Không trả toàn bộ bảng
 - Cache bị vô hiệu sau khi Admin cập nhật
 ```
 
-- **Actual result:** FAIL — chưa có bằng chứng đủ để kết luận PASS; xem lý do tại kết luận case.  
+- **Actual result:** FAIL — repeated FAQ/category reads passed under load, but cache invalidation after an Admin FAQ update was not exercised.
 - **Tester:** —  
 - **Ngày chạy:** —  
 - **Bug ID:** —
@@ -7346,7 +7353,7 @@ Không trả toàn bộ bảng
 - **Requirement:** UI-RES  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -7380,7 +7387,7 @@ Duyệt các màn hình chính
 - **Requirement:** UI-RES  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -7412,7 +7419,7 @@ Lưới 2 cột, bố cục không vỡ
 - **Requirement:** UI-RES  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -7445,7 +7452,7 @@ Duyệt các màn hình chính
 - **Requirement:** UI-ACC-02  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -7511,7 +7518,7 @@ Chạy Lighthouse cho Home, Recipes, Register, Contest
 - **Requirement:** UI-ACC-01,03,04  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 
@@ -7682,7 +7689,7 @@ Mỗi thẻ có nhãn Free (xanh) hoặc Members (khóa) kèm chữ, không ch�
 - **Requirement:** UI-STD-11  
 - **Điều kiện trước:** -  
 - **Kết luận hiện tại:** **FAIL** — Chưa có bằng chứng thực thi đạt tiêu chí; case chưa được chạy riêng hoặc chưa được automation xác minh trực tiếp.
-- **Automation evidence:** No direct workbook-ID reference found in the inspected automation source; no result is claimed for this case.
+- **Automation evidence:** PASS — Playwright Chromium (`frontend/e2e/workbook-ui.e2e.js`) pass at browser layer; API is mocked, so backend integration is not covered.
 
 **Test data**
 

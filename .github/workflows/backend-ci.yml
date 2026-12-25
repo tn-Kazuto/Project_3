@@ -1,0 +1,47 @@
+name: Backend & Microservices CI
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test .NET 10 Solution
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Solution Dependencies
+        run: dotnet restore JamesThew.slnx
+
+      - name: Build Solution
+        run: dotnet build JamesThew.slnx --no-restore -c Release
+
+      - name: Run Backend & Microservices Tests
+        run: |
+          if [ -f "plans/test-cases/00-JamesThew-test-cases-master.csv" ]; then
+            dotnet test tests/backend.tests --no-build -c Release
+          else
+            dotnet test tests/backend.tests --no-build -c Release --filter "FullyQualifiedName!~CsvMasterRegister1To1"
+          fi
+
+      - name: Run Notification Service Tests
+        run: |
+          if [ -f "plans/test-cases/00-JamesThew-test-cases-master.csv" ]; then
+            dotnet test tests/notification.tests --no-build -c Release
+          else
+            dotnet test tests/notification.tests --no-build -c Release --filter "FullyQualifiedName!~CsvMasterRegister1To1"
+          fi

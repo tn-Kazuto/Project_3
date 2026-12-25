@@ -42,7 +42,16 @@ data class RenewSubscriptionRequest(
 data class AuthResponseDto(
     @SerializedName("token") val token: String,
     @SerializedName("expiresAt") val expiresAt: String,
+    @SerializedName("refreshToken") val refreshToken: String? = null,
     @SerializedName("user") val user: UserDto
+)
+
+data class RefreshTokenRequest(
+    @SerializedName("refreshToken") val refreshToken: String
+)
+
+data class RevokeTokenRequest(
+    @SerializedName("refreshToken") val refreshToken: String
 )
 
 data class UserDto(

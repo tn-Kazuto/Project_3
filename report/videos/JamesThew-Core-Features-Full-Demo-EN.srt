@@ -1,0 +1,207 @@
+1
+00:00:00,000 --> 00:00:08,000
+[Intro · Welcome] Welcome to the extended live feature walkthrough of James Thew Culinary Atelier, designed for capstone review and full architectural demonstration.
+
+2
+00:00:08,000 --> 00:00:16,000
+[Intro · Real Live Stack] Every screen in this video runs on real Chrome against React 18, YARP API Gateway, eight .NET 10 microservices, SQL Server, RabbitMQ, Redis, and SignalR.
+
+3
+00:00:16,000 --> 00:00:23,500
+[Home · Brand & Layout] The public home page presents an editorial 5-star culinary showcase with four cuisine pillars and transparent monthly and yearly membership options.
+
+4
+00:00:23,500 --> 00:00:31,000
+[Home · Live Microservices] Featured recipes, active competitions, and official announcements all stream live from SQL Server through our YARP API Gateway.
+
+5
+00:00:31,000 --> 00:00:38,000
+[Routing · 404 Recovery] Navigating to any non-existent path displays a friendly, branded 404 page that guides visitors safely back to the home catalog.
+
+6
+00:00:38,000 --> 00:00:45,500
+[Recipes · Category & Tier Filters] Inside the Recipes & Tips catalog, users filter dishes across four cuisines and toggle between Free Access and Members-Only tiers.
+
+7
+00:00:45,500 --> 00:00:52,500
+[Recipes · Debounced Search] The search input waits 300 milliseconds after typing stops and cancels superseded HTTP requests to prevent wasted load.
+
+8
+00:00:52,500 --> 00:00:59,500
+[Recipes · Empty State Handling] When no dishes match a query, a clean Empty State appears with a one-click Reset button to restore the full paginated grid.
+
+9
+00:00:59,500 --> 00:01:06,000
+[Recipes · Live Share Counts] Each recipe card merges real-time share counts from CommunityService alongside Redis-cached category metadata.
+
+10
+00:01:06,000 --> 00:01:14,000
+[VIP Gate · 30% Preview] When a guest opens a Members-Only recipe directly by URL, the backend enforces a 30% preview limit so full instructions and video remain protected.
+
+11
+00:01:14,000 --> 00:01:22,000
+[Sharing · Persistent Counter] Clicking Copy Link invokes CommunityService to increment the persisted share counter right on the recipe detail page.
+
+12
+00:01:22,000 --> 00:01:30,000
+[Reviews · 5-Star Rating & Privacy] Visitors submit 5-star reviews that recalculate the dish rating immediately while scrubbing personal email addresses from public responses.
+
+13
+00:01:30,000 --> 00:01:38,000
+[Reviews · HTTPS Photo Guard] Logged-in members can attach photos of dishes they recreated; the validator strictly blocks insecure HTTP links and accepts only HTTPS media.
+
+14
+00:01:38,000 --> 00:01:45,500
+[Tips · Public vs VIP Tiers] The Cooking Tips library organizes bite-sized professional techniques using the same free versus members-only tiering as recipes.
+
+15
+00:01:45,500 --> 00:01:53,000
+[Tips · Guest Preview Gate] Guests see an enticing preview card for locked tips, prompting them to sign in or subscribe to unlock the full chef notes.
+
+16
+00:01:53,000 --> 00:02:00,000
+[Tips · Full Member Access] Once authenticated with an active membership, every tip opens completely with zero page errors or client-only bypasses.
+
+17
+00:02:00,000 --> 00:02:08,000
+[Login · Validation & A11y] The login page includes an accessible password visibility toggle and clear inline error feedback when invalid credentials are entered.
+
+18
+00:02:08,000 --> 00:02:16,000
+[Login · Rejects Bad Auth] Unknown accounts and incorrect passwords are rejected with HTTP 401 Unauthorized, ensuring zero JWT tokens are stored in localStorage.
+
+19
+00:02:16,000 --> 00:02:24,000
+[Login · Case-Insensitive & Refresh] Users can sign in with uppercase or lowercase usernames, and an expired access JWT silently rotates using the HttpOnly refresh cookie.
+
+20
+00:02:24,000 --> 00:02:32,000
+[Logout · Race-Free Revocation] Clicking Logout calls POST /api/auth/logout to revoke the cookie and uses session-version guards so in-flight requests can never resurrect the session.
+
+21
+00:02:32,000 --> 00:02:40,000
+[Register · Plan Toggle & Validation] Prospective members choose between the $10 Monthly plan and the $100 Yearly plan with live password-match hints and preserved form inputs.
+
+22
+00:02:40,000 --> 00:02:48,000
+[Register · Duplicate Email Guard] If an email is already registered, IdentityService stops the flow early so the payment gateway is never charged.
+
+23
+00:02:48,000 --> 00:02:56,000
+[Register · Declined Card Rollback] When PaymentService declines a card, the saga rolls back cleanly and denies VIP entitlement without leaking partial records.
+
+24
+00:02:56,000 --> 00:03:04,000
+[Register · Atomic VIP Unlock] On a successful payment, the new member immediately receives a JWT, HttpOnly cookie, active subscription, and 100% access to VIP recipes.
+
+25
+00:03:04,000 --> 00:03:11,500
+[Studio · Protected Redirect] Opening /my-recipes as a guest redirects to /login and automatically returns the user to their studio right after authenticating.
+
+26
+00:03:11,500 --> 00:03:19,000
+[Studio · Recipes CRUD Lifecycle] Members publish, edit, and delete their own recipes, with the backend automatically setting tier access to Members-Only.
+
+27
+00:03:19,000 --> 00:03:26,500
+[Studio · My Tips Tab] Switching to the My Tips tab provides the same complete authoring lifecycle for personal culinary techniques.
+
+28
+00:03:26,500 --> 00:03:34,000
+[Security · Anti-IDOR 403] Any attempt to modify or delete Chef James Thew's or another member's recipe is firmly blocked with HTTP 403 Forbidden.
+
+29
+00:03:34,000 --> 00:03:41,000
+[Profile · Contact Persistence] Members update their full name and phone number with immediate persistence in SQL Server while username and email stay read-only.
+
+30
+00:03:41,000 --> 00:03:48,000
+[Security · Password Rotation] The Security tab rejects wrong current passwords, invalidates the old password upon update, and verifies sign-in with the new credentials.
+
+31
+00:03:48,000 --> 00:03:55,000
+[Billing · Pass Renewal] Members renew or upgrade their subscription from the Renew Pass modal with an Idempotency-Key preventing duplicate charges.
+
+32
+00:03:55,000 --> 00:04:02,000
+[Billing · Updated Expiry Date] As soon as PaymentService approves the charge, BillingService extends the active end date directly on the profile badge.
+
+33
+00:04:02,000 --> 00:04:09,500
+[Chef · Admin Provisioning] From the Members tab, Admins can provision complimentary Chef accounts that automatically gain full VIP access and publishing privileges.
+
+34
+00:04:09,500 --> 00:04:17,000
+[RBAC · Blocking Unauthorized Admin] If a regular Member tries to navigate directly to /admin or call admin API endpoints, the UI and backend block access with HTTP 403.
+
+35
+00:04:17,000 --> 00:04:24,000
+[RBAC · Token Integrity] Role enforcement lives in every microservice and YARP Gateway — client modifications can never escalate privileges.
+
+36
+00:04:24,000 --> 00:04:32,000
+[Contests · Open Arena Directory] Visitors browse active and archived culinary contests with live submission counts, deadlines, and instant keyword search.
+
+37
+00:04:32,000 --> 00:04:40,000
+[Contests · Guest Entries & Vote Guard] Guests can enter dishes and cast votes via the confirmation modal, while duplicate-vote guards reject repeat votes from the same email.
+
+38
+00:04:40,000 --> 00:04:48,000
+[Contests · Member One-Click Voting] Authenticated members submit entries bound to their profile identity and enjoy effortless one-click voting with live sort toggles.
+
+39
+00:04:48,000 --> 00:04:56,000
+[Contests · Realtime Leaderboard] Vote counts propagate across connected browsers over SignalR WebSockets without requiring a manual page refresh.
+
+40
+00:04:56,000 --> 00:05:04,000
+[Announcements · Curated Filters] The Announcements hub showcases official contest winners alongside general culinary dispatches with instant category filtering.
+
+41
+00:05:04,000 --> 00:05:12,000
+[Citations · Shareable Certificate] Opening a deep link such as #dispatch-1 launches an official Hall of Fame Winner Citation certificate modal ready to share.
+
+42
+00:05:12,000 --> 00:05:20,000
+[A11y · Keyboard Dismissal] All citation modals respect WCAG accessibility standards, closing smoothly on Escape and returning focus to the trigger control.
+
+43
+00:05:20,000 --> 00:05:28,500
+[Feedback · Smart Identity Binding] Authenticated members leave feedback seamlessly — their name and email are bound automatically from their session without retyping.
+
+44
+00:05:28,500 --> 00:05:37,000
+[Security · XSS & SQLi Defense] Live security tests inject script tags and SQL injection strings into feedback and search inputs; all payloads are safely escaped and parameterized.
+
+45
+00:05:37,000 --> 00:05:46,000
+[FAQs · 7 Mandatory SRS Items] The Help & FAQs page loads all seven SRS-required questions from CatalogService with full keyboard-accessible accordion controls.
+
+46
+00:05:46,000 --> 00:05:54,000
+[Admin · KPIs & 10/90 Revenue Ledger] Signing in as Admin routes directly to the 8-tab Executive Dashboard showing live totals and the reconciled 10% platform / 90% producer revenue split.
+
+47
+00:05:54,000 --> 00:06:02,000
+[Admin · Master Recipes & Tips CRUD] Admins create master recipes and culinary tips, toggle Free versus Members-Only visibility, inspect dossiers, and remove obsolete records.
+
+48
+00:06:02,000 --> 00:06:10,000
+[Admin · Launching Contests & Crowning] Admins launch new cooking competitions, review live entries, crown the official winner, and publish Hall of Fame announcements in one workflow.
+
+49
+00:06:10,000 --> 00:06:18,000
+[Admin · Announcements & Feedback] Official bulletins and community feedback reviews are moderated across paginated microservice tabs with zero silent 5xx errors.
+
+50
+00:06:18,000 --> 00:06:26,000
+[Admin · Live Bell Broadcast] Broadcasting an alert dispatches through RabbitMQ Outbox and SignalR straight into every logged-in member's Concierge Bell drawer with unread tracking.
+
+51
+00:06:26,000 --> 00:06:37,000
+[Summary · Full-Stack Resilience] From responsive 360px mobile layouts to YARP forged-header stripping and AMQP Transactional Outbox events, every layer works together seamlessly.
+
+52
+00:06:37,000 --> 00:06:48,000
+[Summary · 16,382 Passing Checks] Thank you for watching! All 6 automated QA tiers — including 3,464 live full-stack Selenium Chrome tests — passed cleanly with zero failures.

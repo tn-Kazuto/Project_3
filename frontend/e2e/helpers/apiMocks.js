@@ -27,6 +27,24 @@ export async function mockApi(page, fixtures = {}) {
     });
   }
 
+  await page.route('**/hub/**', async (route) => {
+    const reqUrl = new URL(route.request().url());
+    if (reqUrl.pathname.endsWith('/negotiate')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          negotiateVersion: 1,
+          connectionId: 'pw-mock-conn',
+          connectionToken: 'pw-mock-token',
+          availableTransports: [],
+        }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());

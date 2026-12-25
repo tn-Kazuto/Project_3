@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { Layout } from './components/common/Layout';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { ScrollToTop } from './components/common/ScrollToTop';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 const HomePage = lazy(() => import('./pages/public/HomePage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
@@ -24,8 +25,9 @@ export const App = () => (
   <AuthProvider>
     <BrowserRouter>
       <ScrollToTop />
-      <Suspense fallback={<div className="container py-5" role="status">Loading page…</div>}>
-        <Routes>
+      <ErrorBoundary>
+        <Suspense fallback={<div className="container py-5" role="status">Loading page…</div>}>
+          <Routes>
           <Route path="/" element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="login" element={<LoginPage />} />
@@ -72,8 +74,9 @@ export const App = () => (
             />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
-        </Routes>
-      </Suspense>
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
     </BrowserRouter>
   </AuthProvider>
 );

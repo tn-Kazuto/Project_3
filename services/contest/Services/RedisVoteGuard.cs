@@ -8,10 +8,12 @@ namespace JamesThew.ContestService.Services;
 /// <summary>Uses Redis for fast duplicate-vote reservations and hot vote counters.</summary>
 public sealed class RedisVoteGuard(IConfiguration configuration, ILogger<RedisVoteGuard> logger) : IDisposable
 {
+    private readonly bool enabled = configuration.GetValue("Redis:Enabled", true);
     private readonly string host = configuration["Redis:Host"] ?? "localhost";
     private readonly int port = configuration.GetValue("Redis:Port", 6379);
     private readonly string? password = configuration["Redis:Password"];
     private readonly SemaphoreSlim connectionLock = new(1, 1);
+    private long skipUntilTickCount64;
     private TcpClient? client;
     private NetworkStream? stream;
 
@@ -81,6 +83,11 @@ public sealed class RedisVoteGuard(IConfiguration configuration, ILogger<RedisVo
 
     private async Task EnsureConnectedAsync(CancellationToken cancellationToken)
     {
+        if (!enabled || Environment.TickCount64 < Interlocked.Read(ref skipUntilTickCount64))
+        {
+            throw new SocketException((int)SocketError.ConnectionRefused);
+        }
+
         if (stream is not null && client?.Connected == true)
         {
             return;
@@ -88,9 +95,11 @@ public sealed class RedisVoteGuard(IConfiguration configuration, ILogger<RedisVo
 
         ResetConnection();
         var newClient = new TcpClient();
+        using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        connectTimeout.CancelAfter(TimeSpan.FromMilliseconds(350));
         try
         {
-            await newClient.ConnectAsync(host, port, cancellationToken);
+            await newClient.ConnectAsync(host, port, connectTimeout.Token);
             client = newClient;
             stream = newClient.GetStream();
             if (!string.IsNullOrEmpty(password))
@@ -99,11 +108,19 @@ public sealed class RedisVoteGuard(IConfiguration configuration, ILogger<RedisVo
                 await ReadResponseAsync(stream, cancellationToken);
             }
         }
-        catch
+        catch (Exception ex)
         {
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                Interlocked.Exchange(ref skipUntilTickCount64, Environment.TickCount64 + 5000);
+            }
             newClient.Dispose();
             client = null;
             stream = null;
+            if (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                throw new SocketException((int)SocketError.TimedOut);
+            }
             throw;
         }
     }

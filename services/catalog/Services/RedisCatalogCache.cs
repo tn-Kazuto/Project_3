@@ -5,11 +5,17 @@ using System.Text;
 namespace JamesThew.CatalogService.Services;
 
 /// <summary>Small RESP client for the JSON string operations used by the public catalog cache.</summary>
-public sealed class RedisCatalogCache(IConfiguration configuration, ILogger<RedisCatalogCache> logger)
+public sealed class RedisCatalogCache(IConfiguration configuration, ILogger<RedisCatalogCache> logger) : IDisposable
 {
+    private static int safePortCursor = 33000;
+    private readonly bool enabled = configuration.GetValue("Redis:Enabled", true);
     private readonly string host = configuration["Redis:Host"] ?? "localhost";
     private readonly int port = configuration.GetValue("Redis:Port", 6379);
     private readonly string? password = configuration["Redis:Password"];
+    private readonly SemaphoreSlim connectionLock = new(1, 1);
+    private long skipUntilTickCount64;
+    private TcpClient? client;
+    private NetworkStream? stream;
 
     public async Task<string?> GetAsync(string key, CancellationToken cancellationToken)
     {
@@ -61,23 +67,100 @@ public sealed class RedisCatalogCache(IConfiguration configuration, ILogger<Redi
         }
     }
 
+    public void Dispose()
+    {
+        ResetConnection();
+        connectionLock.Dispose();
+    }
+
+    private void ResetConnection()
+    {
+        try { stream?.Dispose(); } catch { /* ignore cleanup error */ }
+        try { client?.Dispose(); } catch { /* ignore cleanup error */ }
+        stream = null;
+        client = null;
+    }
+
     private async Task<RedisReply> ExecuteAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(1));
-        using var client = new TcpClient { NoDelay = true };
-        await client.ConnectAsync(host, port, timeout.Token);
-        await using var stream = client.GetStream();
-
-        if (!string.IsNullOrEmpty(password))
+        if (!enabled || Environment.TickCount64 < Interlocked.Read(ref skipUntilTickCount64))
         {
-            await WriteCommandAsync(stream, ["AUTH", password], timeout.Token);
-            var authReply = await ReadReplyAsync(stream, timeout.Token);
-            if (authReply.Type != '+') throw new InvalidOperationException("Redis authentication failed.");
+            throw new SocketException((int)SocketError.ConnectionRefused);
         }
 
-        await WriteCommandAsync(stream, arguments, timeout.Token);
-        return await ReadReplyAsync(stream, timeout.Token);
+        await connectionLock.WaitAsync(cancellationToken);
+        try
+        {
+            await EnsureConnectedAsync(cancellationToken);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(1));
+            await WriteCommandAsync(stream!, arguments, timeout.Token);
+            return await ReadReplyAsync(stream!, timeout.Token);
+        }
+        catch
+        {
+            ResetConnection();
+            throw;
+        }
+        finally
+        {
+            connectionLock.Release();
+        }
+    }
+
+    private async Task EnsureConnectedAsync(CancellationToken cancellationToken)
+    {
+        if (stream is not null && client?.Connected == true)
+        {
+            return;
+        }
+
+        ResetConnection();
+        using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        connectTimeout.CancelAfter(TimeSpan.FromMilliseconds(500));
+
+        for (var attempt = 0; ; attempt++)
+        {
+            var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                if (attempt > 0 && (host is "127.0.0.1" or "localhost"))
+                {
+                    var localPort = 33000 + (Interlocked.Increment(ref safePortCursor) % 4000);
+                    socket.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, localPort));
+                }
+
+                await socket.ConnectAsync(host, port, connectTimeout.Token);
+                client = new TcpClient { Client = socket, NoDelay = true };
+                stream = client.GetStream();
+
+                if (!string.IsNullOrEmpty(password))
+                {
+                    await WriteCommandAsync(stream, ["AUTH", password], connectTimeout.Token);
+                    var authReply = await ReadReplyAsync(stream, connectTimeout.Token);
+                    if (authReply.Type != '+') throw new InvalidOperationException("Redis authentication failed.");
+                }
+
+                return;
+            }
+            catch (SocketException ex) when (
+                (ex.SocketErrorCode == SocketError.AccessDenied || ex.SocketErrorCode == SocketError.AddressAlreadyInUse)
+                && attempt < 32)
+            {
+                socket.Dispose();
+            }
+            catch (Exception ex) when (IsUnavailable(ex, cancellationToken))
+            {
+                socket.Dispose();
+                Interlocked.Exchange(ref skipUntilTickCount64, Environment.TickCount64 + 5000);
+                throw;
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        }
     }
 
     private static async Task WriteCommandAsync(

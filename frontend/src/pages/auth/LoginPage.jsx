@@ -14,14 +14,6 @@ export const LoginPage = () => {
   const navigate    = useNavigate();
   const location    = useLocation();
 
-  React.useEffect(() => {
-    if (isAuthenticated && isAdmin) {
-      navigate('/admin', { replace: true });
-    } else if (isAuthenticated && isChef) {
-      navigate('/chef', { replace: true });
-    }
-  }, [isAuthenticated, isAdmin, isChef, navigate]);
-
   const returnLocation = location.state?.from;
   const from =
     typeof returnLocation?.pathname === 'string' &&
@@ -29,6 +21,16 @@ export const LoginPage = () => {
     !returnLocation.pathname.startsWith('//')
       ? `${returnLocation.pathname}${returnLocation.search || ''}${returnLocation.hash || ''}`
       : '/';
+
+  React.useEffect(() => {
+    if (isAuthenticated && isAdmin) {
+      const target = returnLocation && returnLocation.pathname !== '/' ? from : '/admin';
+      navigate(target, { replace: true });
+    } else if (isAuthenticated && isChef) {
+      const target = returnLocation && returnLocation.pathname !== '/' ? from : '/chef';
+      navigate(target, { replace: true });
+    }
+  }, [isAuthenticated, isAdmin, isChef, navigate, returnLocation, from]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

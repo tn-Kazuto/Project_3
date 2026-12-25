@@ -386,7 +386,7 @@
   background-color: var(--dp-color-scrim);
   z-index: 1055;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 1.25rem;
   overflow-y: auto;
@@ -399,6 +399,7 @@
   max-width: 680px;
   width: 100%;
   padding: 0.5rem;
+  margin: auto;
 }
 
 .ann-certificate__inner {

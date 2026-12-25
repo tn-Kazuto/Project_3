@@ -21,7 +21,7 @@ builder.Services.AddHttpClient<BillingEntitlementClient>((services, client) =>
         .GetValue<string>("Billing:BaseUrl") ?? "http://localhost:5002";
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/", UriKind.Absolute);
     client.Timeout = TimeSpan.FromSeconds(3);
-});
+}).ConfigurePrimaryHttpMessageHandler(JamesThew.Shared.Contracts.Helpers.LoopbackSafeSocketsHttpHandler.Create);
 builder.Services.AddSingleton<RedisCatalogCache>();
 builder.Services.AddSingleton<CatalogEventPublisher>();
 builder.Services.AddScoped<CatalogEntitlementService>();

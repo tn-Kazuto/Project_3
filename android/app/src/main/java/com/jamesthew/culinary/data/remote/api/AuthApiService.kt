@@ -11,6 +11,12 @@ interface AuthApiService {
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<ApiResponse<AuthResponseDto>>
 
+    @POST("auth/refresh-token")
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): Response<ApiResponse<AuthResponseDto>>
+
+    @POST("auth/logout")
+    suspend fun logout(@Body request: RevokeTokenRequest): Response<ApiResponse<Boolean>>
+
     @GET("auth/me")
     suspend fun getCurrentUser(): Response<ApiResponse<UserDto>>
 

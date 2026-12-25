@@ -1,0 +1,333 @@
+WEBVTT
+Kind: captions
+Language: en
+
+1
+00:00:00.000 --> 00:00:03.000
+Welcome to the live full-stack Selenium 4 verification of Chef James Thew Culinary
+Atelier — executing 12,509 real scenarios across 12 live processes with zero mocks.
+
+2
+00:00:03.000 --> 00:00:03.300
+Test 01/49: Probing live /health endpoints across YARP API Gateway and all 7 SQL Server-
+backed .NET 10 microservices.
+
+3
+00:00:03.300 --> 00:00:03.600
+Test 02/49: Verifying NotificationService async AMQP 0-9-1 broker readiness as it
+actively consumes 3 live event queues.
+
+4
+00:00:03.600 --> 00:00:04.200
+Test 03/49: Loading the public Home Portal in Chrome — confirming live SQL seeded
+dishes, guest navigation, and zero JS or 5xx errors.
+
+5
+00:00:04.200 --> 00:00:04.800
+Test 04/49: Verifying all 7 mandatory SRS FAQ entries load from CatalogService and
+expand/collapse via keyboard navigation.
+
+6
+00:00:04.800 --> 00:00:05.900
+Test 05/49: Searching public Recipes & Cooking Tips while confirming author email PII is
+never leaked in public HTML or JSON.
+
+7
+00:00:05.900 --> 00:00:06.700
+Test 06/49: Enforcing the 30% VIP Preview Gate — unauthenticated guests cannot view
+locked 70% instructions or masterclass videos.
+
+8
+00:00:06.700 --> 00:00:07.500
+Test 07/49: Navigating to a non-existent route renders a friendly 404 recovery screen
+with one-click navigation home.
+
+9
+00:00:07.500 --> 00:00:08.700
+Test 08/49: Testing accessible Show/Hide Password toggle (aria-label) and client-side
+credential form validation on /login.
+
+10
+00:00:08.700 --> 00:00:10.500
+Test 09/49: Confirming invalid passwords and unknown accounts return HTTP 401 with clear
+error alerts and issue zero JWTs.
+
+11
+00:00:10.500 --> 00:00:11.900
+Test 10/49: Signing in with an UPPERCASE username (SOPHIA.LAURENT) and verifying Logout
+cleanly revokes the browser session.
+
+12
+00:00:11.900 --> 00:00:13.300
+Test 11/49: Visiting protected /my-recipes as a Guest redirects to /login and
+automatically returns after authentication.
+
+13
+00:00:13.300 --> 00:00:14.800
+Test 12/49: Simulating an expired Access JWT — Axios silently rotates a fresh JWT via
+the HttpOnly refreshToken cookie.
+
+14
+00:00:14.800 --> 00:00:18.200
+Test 13/49: Switching Monthly ($10) and Annual ($100) membership tiers on /register
+while verifying live password-match hints.
+
+15
+00:00:18.200 --> 00:00:20.800
+Test 14/49: Attempting registration with an existing member email is blocked upfront
+before charging any card or issuing a token.
+
+16
+00:00:20.800 --> 00:00:23.400
+Test 15/49: Submitting a declined card (4000...0002) triggers PaymentService rejection
+and prevents unpaid VIP activation.
+
+17
+00:00:23.400 --> 00:00:27.300
+Test 16/49: Full Paid Checkout Saga ($10/mo) across Identity -> Billing -> Payment ->
+Catalog unlocks 100% VIP recipes & masks card PAN.
+
+18
+00:00:27.300 --> 00:00:29.600
+Test 17/49: Injecting <script>/<img onerror> XSS and SQLi (' OR 1=1 --) into feedback &
+search — confirming complete neutralization.
+
+19
+00:00:29.600 --> 00:00:31.000
+Test 18/49: Filtering /recipes by culinary category, triggering debounced search
+EmptyState, and resetting all active filters.
+
+20
+00:00:31.000 --> 00:00:32.200
+Test 19/49: Clicking 'Copy Link' on a recipe detail page persists an incremented share
+counter in CommunityService SQL storage.
+
+21
+00:00:32.200 --> 00:00:34.600
+Test 20/49: Posting a 5-star guest recipe review updates live rating aggregates while
+scrubbing the reviewer's private email address.
+
+22
+00:00:34.600 --> 00:00:37.900
+Test 21/49: Blocking insecure http:// dish image URLs on member reviews and rendering
+verified https:// culinary photos.
+
+23
+00:00:37.900 --> 00:00:40.900
+Test 22/49: Comparing Cooking Tips access — Guests hit the Members-Only Preview Gate
+while Paid Subscribers unlock full video techniques.
+
+24
+00:00:40.900 --> 00:00:44.200
+Test 23/49: Executing full Member Recipe CRUD (Create -> Edit -> Delete) on /my-recipes
+while enforcing Members-Only access tier.
+
+25
+00:00:44.200 --> 00:00:47.900
+Test 24/49: Executing full Member Culinary Tip CRUD (Create -> Update -> Delete) inside
+the personal /my-recipes studio.
+
+26
+00:00:47.900 --> 00:00:49.100
+Test 25/49: Anti-IDOR security check — blocking a Member with HTTP 403 when attempting
+to modify or delete Chef James Thew's recipes.
+
+27
+00:00:49.100 --> 00:00:54.400
+Test 26/49: Admin provisions a CHEF role account -> Chef logs into /chef studio,
+publishes dishes, and enjoys complimentary VIP access.
+
+28
+00:00:54.400 --> 00:00:56.500
+Test 27/49: Updating Member full name & phone on /profile persists across reloads while
+locking immutable Username & Email fields.
+
+29
+00:00:56.500 --> 00:01:00.900
+Test 28/49: Changing account password on /profile — rejecting wrong current password,
+rotating credentials, and logging in with new password.
+
+30
+00:01:00.900 --> 00:01:04.000
+Test 29/49: Renewing a Monthly Pass ($10) via the Atelier Subscription modal extends
+membership expiration by ~30 days.
+
+31
+00:01:04.000 --> 00:01:05.900
+Test 30/49: Vertical privilege check — standard MEMBER accounts are strictly blocked
+(403 Forbidden) from /admin UI and Admin APIs.
+
+32
+00:01:05.900 --> 00:01:07.100
+Test 31/49: Filtering live culinary competitions on /contests, verifying empty search
+recovery, and resetting contest filters.
+
+33
+00:01:07.100 --> 00:01:10.400
+Test 32/49: Guest submits a contest entry, casts a verified email vote, and is blocked
+when attempting a duplicate vote.
+
+34
+00:01:10.400 --> 00:01:14.000
+Test 33/49: Logged-in Member submits an auto-bound contest entry, casts a one-click
+vote, and toggles leaderboard sorting.
+
+35
+00:01:14.000 --> 00:01:15.700
+Test 34/49: Filtering /announcements Hall of Fame Winners and opening the deep-linked
+#dispatch Winner Citation Certificate modal.
+
+36
+00:01:15.700 --> 00:01:18.000
+Test 35/49: Submitting site feedback on /feedback as an authenticated Member
+automatically binds verified account identity.
+
+37
+00:01:18.000 --> 00:01:19.400
+Test 36/49: Admin signs into the Executive Console and audits the 10% Platform
+Commission / 90% Chef Payout revenue split.
+
+38
+00:01:19.400 --> 00:01:23.200
+Test 37/49: Navigating across all 8 Executive Dashboard tabs (Overview, Recipes, Tips,
+Contests, Announcements, Push, Feedback, Members).
+
+39
+00:01:23.200 --> 00:01:27.100
+Test 38/49: Admin creates a Master Recipe, toggles Free vs Members-Only access tier
+live, and deletes the test record.
+
+40
+00:01:27.100 --> 00:01:30.800
+Test 39/49: Admin authors a new Culinary Tip, inspects it in the Dossier Preview modal,
+and removes the temporary tip.
+
+41
+00:01:30.800 --> 00:01:36.300
+Test 40/49: End-to-end Contest Championship — Admin launches a contest, entry arrives,
+Admin crowns Winner & publishes Hall of Fame citation.
+
+42
+00:01:36.300 --> 00:01:39.800
+Test 41/49: Admin publishes an official culinary bulletin on /admin?tab=announcements,
+previews it, and deletes the test notice.
+
+43
+00:01:39.800 --> 00:01:43.800
+Test 42/49: Admin broadcasts a live alert -> Member sees the unread badge on the
+Concierge Bell, reads it, and clicks Mark All as Read.
+
+44
+00:01:43.800 --> 00:01:50.400
+Test 43/49: Auditing responsive layouts at Mobile (360px), Tablet (768px), and Desktop
+(1280px) — confirming zero horizontal overflow.
+
+45
+00:01:50.400 --> 00:01:52.400
+Test 44/49: Verifying WCAG 2.1 AA compliance — 100% image alt attributes, semantic
+landmarks, Tab Skip-Link focus, and Escape modal close.
+
+46
+00:01:52.400 --> 00:01:53.600
+Test 45/49: Testing MediaService security — blocking unauthenticated uploads (401) and
+issuing signed Cloudinary tickets for Members (200).
+
+47
+00:01:53.600 --> 00:01:53.900
+Test 46/49: YARP Gateway anti-spoofing — stripping forged X-User-Role=ADMIN and
+X-Subscription-Active=true headers from external requests.
+
+48
+00:01:53.900 --> 00:01:55.400
+Test 47/49: Establishing real WebSocket SignalR handshakes on /hub/contests and
+authenticated /hub/notifications through YARP Gateway.
+
+49
+00:01:55.400 --> 00:01:56.000
+Test 48/49: Measuring Chrome DOM Interactive speed (<= 2500ms budget) and verifying
+anti-DoS pagination clamping (pageSize=500 -> <= 50).
+
+50
+00:01:56.000 --> 00:01:59.000
+Test 49/49: Live Transactional Outbox & Fanout over TCP AMQP 0-9-1 — Catalog & Community
+events deliver notifications automatically to Chrome.
+
+51
+00:01:59.000 --> 00:02:11.800
+Auditing live Chrome DOM, network telemetry, 360px mobile layout, 200% zoom reflow, CDP
+Screen-Reader AXTree, SignalR WebSockets, and 8 Admin tabs before evaluating 3,520 UI,
+
+52
+00:02:11.800 --> 00:02:15.700
+Folder 11-Frontend (2,200 cases): Validating React UI forms, Preview Gates, Profile,
+Contests, Admin Console, Realtime Bell & WCAG A11y.
+
+53
+00:02:15.700 --> 00:02:17.500
+Folder 12-E2E (1,000 cases): Verifying cross-service user journeys — Paid Checkout Saga,
+Token Rotation, Content Entitlements & Winner Honors.
+
+54
+00:02:17.500 --> 00:02:18.400
+Folder 13-NFR (320 cases): Confirming OWASP security boundaries, p95 <= 500ms API
+latency, 200% zoom reflow, AXTree & broker resilience.
+
+55
+00:02:18.400 --> 00:02:20.700
+Probing live microservice contracts across all 8 .NET 10 services, YARP CORS & anti-
+spoofing, Idempotency-Key deduplication, 10%/90% revenue math, PAN masking, and
+
+56
+00:02:20.700 --> 00:02:22.500
+Folder 01-Identity (1,200 cases): Verifying BCrypt auth, JWT + HttpOnly refresh
+rotation, RBAC 401/403, profile/password & 10%/90% revenue ledger.
+
+57
+00:02:22.500 --> 00:02:24.300
+Folder 02-Billing (900 cases): Validating subscription lifecycle, Idempotency-Key
+deduplication, X-Service-Key auth & Outbox activation events.
+
+58
+00:02:24.300 --> 00:02:24.900
+Folder 03-Payment (450 cases): Verifying payment gateway charge validation, declined
+card handling, internal auth & 16-digit PAN privacy masking.
+
+59
+00:02:24.900 --> 00:02:27.300
+Folder 04-Catalog (1,300 cases): Checking recipes, tips, 7 SRS FAQs, 30% Guest Preview
+truncation, Anti-IDOR, Redis cache & Outbox events.
+
+60
+00:02:27.300 --> 00:02:29.400
+Folder 08-Notification (1,300 cases): Confirming AMQP consumer queues, SignalR
+WebSockets, FCM device tokens, Admin broadcasts & schedules.
+
+61
+00:02:29.400 --> 00:02:31.500
+Folder 09-Gateway (1,240 cases): Verifying YARP route matching across all 8 downstream
+clusters, CORS preflight & identity header anti-spoofing.
+
+62
+00:02:31.500 --> 00:02:32.400
+Folder 10-Shared (450 cases): Validating unified ApiResponse<T> & PagedResult<T>
+contracts, event serialization & consumer idempotency keys.
+
+63
+00:02:32.400 --> 00:02:33.900
+Folder 05-Contest (900 cases): Validating contest lifecycle, participant submissions,
+RedisVoteGuard duplicate-vote prevention & winner citations.
+
+64
+00:02:33.900 --> 00:02:35.100
+Folder 06-Community (700 cases): Verifying 5-star ratings, email PII scrubbing,
+persisted share counts, moderation RBAC & feedback Outbox.
+
+65
+00:02:35.100 --> 00:02:36.300
+Folder 07-Media (500 cases): Validating upload-ticket JWT authorization, MIME/size
+whitelisting, Cloudinary SHA signatures & completion flow.
+
+66
+00:02:36.300 --> 00:02:40.800
+All 12,509 automated checks passed (100.00%): 49 deep interactive Chrome workflows and
+all 12,460 CSV Master Register cases across 13 architecture folders verified live with

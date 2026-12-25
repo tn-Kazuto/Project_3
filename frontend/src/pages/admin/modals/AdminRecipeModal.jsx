@@ -44,7 +44,7 @@ export const AdminRecipeModal = ({
                   <label className="form-label fw-semibold">Category *</label>
                   <select
                     className="form-select"
-                    value={recipeForm.categoryId}
+                    value={recipeForm.categoryId || categories[0]?.categoryId || ''}
                     onChange={(e) => setRecipeForm({ ...recipeForm, categoryId: e.target.value })}
                     required
                   >

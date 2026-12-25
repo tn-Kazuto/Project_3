@@ -29,7 +29,8 @@ class AuthRepository @Inject constructor(
                 tokenManager.saveAuth(
                     token = data.token,
                     role = data.user.role,
-                    username = data.user.username
+                    username = data.user.username,
+                    refreshToken = data.refreshToken
                 )
                 pushTokenRepository.syncCurrentDeviceToken()
                 NetworkResult.Success(data)
@@ -51,7 +52,8 @@ class AuthRepository @Inject constructor(
                 tokenManager.saveAuth(
                     token = data.token,
                     role = data.user.role,
-                    username = data.user.username
+                    username = data.user.username,
+                    refreshToken = data.refreshToken
                 )
                 pushTokenRepository.syncCurrentDeviceToken()
                 NetworkResult.Success(data)
@@ -65,6 +67,10 @@ class AuthRepository @Inject constructor(
     }
 
     suspend fun logout() {
+        val refreshToken = tokenManager.getRefreshToken()
+        if (!refreshToken.isNullOrBlank()) {
+            runCatching { authApi.logout(RevokeTokenRequest(refreshToken)) }
+        }
         pushTokenRepository.unregisterCurrentDeviceToken()
         tokenManager.clearAuth()
     }

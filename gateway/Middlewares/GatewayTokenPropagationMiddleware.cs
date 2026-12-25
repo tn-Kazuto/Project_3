@@ -27,9 +27,17 @@ public class GatewayTokenPropagationMiddleware(RequestDelegate next, IConfigurat
     };
 
     private readonly JwtSecurityTokenHandler _tokenHandler = new();
+    private readonly string? _internalSecret = configuration["Gateway:InternalSecret"] ?? configuration["Billing:ServiceKey"];
 
     public async Task InvokeAsync(HttpContext context)
     {
+        // Strip any client-supplied identity propagation headers before validation.
+        context.Request.Headers.Remove(AppConstants.GatewayHeaders.UserId);
+        context.Request.Headers.Remove(AppConstants.GatewayHeaders.UserRole);
+        context.Request.Headers.Remove(AppConstants.GatewayHeaders.UserEmail);
+        context.Request.Headers.Remove(AppConstants.GatewayHeaders.SubscriptionActive);
+        context.Request.Headers.Remove(AppConstants.GatewayHeaders.InternalSecret);
+
         string role = AppConstants.Roles.Guest;
         string? userId = null;
         string? email = null;
@@ -75,6 +83,10 @@ public class GatewayTokenPropagationMiddleware(RequestDelegate next, IConfigurat
         if (!string.IsNullOrEmpty(email))
         {
             context.Request.Headers[AppConstants.GatewayHeaders.UserEmail] = email;
+        }
+        if (!string.IsNullOrWhiteSpace(_internalSecret))
+        {
+            context.Request.Headers[AppConstants.GatewayHeaders.InternalSecret] = _internalSecret;
         }
 
         await next(context);

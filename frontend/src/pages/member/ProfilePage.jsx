@@ -158,7 +158,11 @@ export const ProfilePage = () => {
     if (newPassword !== confirmPassword) { setPasswordError('New passwords do not match.'); return; }
     try {
       setSavingPassword(true);
-      const res = await authApi.changePassword({ currentPassword, newPassword });
+      const res = await authApi.changePassword({
+        currentPassword,
+        newPassword,
+        confirmNewPassword: confirmPassword,
+      });
       if (res.data?.success) {
         setPasswordSuccess('Password changed successfully!');
         setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');

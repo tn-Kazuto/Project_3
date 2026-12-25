@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using backend.Data;
 using backend.DTOs;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace backend.tests
@@ -138,6 +141,76 @@ namespace backend.tests
             refreshRequest.Headers.Add("Cookie", $"refreshToken={token}");
             var refreshRes = await _client.SendAsync(refreshRequest);
             Assert.Equal(HttpStatusCode.Unauthorized, refreshRes.StatusCode);
+        }
+
+        [Fact]
+        public async Task TC_AUTH_RT_05_Reused_Revoked_Token_Invalidates_Active_Sessions()
+        {
+            var loginRes = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest
+            {
+                EmailOrUsername = "james@jamesthew.com",
+                Password = "TestOnlyAdminSeedPassword!2026"
+            });
+            var loginBody = await loginRes.Content.ReadFromJsonAsync<ApiResponse<AuthResponseDto>>();
+            var t1 = loginBody!.Data!.RefreshToken!;
+
+            // Rotate t1 -> t2
+            var rotateRes = await _client.PostAsJsonAsync("/api/auth/refresh-token", new RefreshTokenRequest { RefreshToken = t1 });
+            Assert.Equal(HttpStatusCode.OK, rotateRes.StatusCode);
+            var rotateBody = await rotateRes.Content.ReadFromJsonAsync<ApiResponse<AuthResponseDto>>();
+            var t2 = rotateBody!.Data!.RefreshToken!;
+            Assert.NotEqual(t1, t2);
+
+            // Replay revoked t1 on a fresh client (no t2 cookie) -> 401 and reuse detection revokes all active sessions (including t2)
+            var replayClient = _factory.CreateClient();
+            var replayRes = await replayClient.PostAsJsonAsync("/api/auth/refresh-token", new RefreshTokenRequest { RefreshToken = t1 });
+            Assert.Equal(HttpStatusCode.Unauthorized, replayRes.StatusCode);
+
+            var t2Client = _factory.CreateClient();
+            var t2AfterReuseRes = await t2Client.PostAsJsonAsync("/api/auth/refresh-token", new RefreshTokenRequest { RefreshToken = t2 });
+            Assert.Equal(HttpStatusCode.Unauthorized, t2AfterReuseRes.StatusCode);
+        }
+
+        [Fact]
+        public async Task TC_AUTH_RT_06_Browser_Origin_Login_Omits_RefreshToken_From_Json_Body()
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+            {
+                Content = JsonContent.Create(new LoginRequest
+                {
+                    EmailOrUsername = "james@jamesthew.com",
+                    Password = "TestOnlyAdminSeedPassword!2026"
+                })
+            };
+            req.Headers.Add("Origin", "http://localhost:3000");
+
+            var loginRes = await _client.SendAsync(req);
+            Assert.Equal(HttpStatusCode.OK, loginRes.StatusCode);
+
+            var body = await loginRes.Content.ReadFromJsonAsync<ApiResponse<AuthResponseDto>>();
+            Assert.NotNull(body?.Data);
+            Assert.False(string.IsNullOrWhiteSpace(body!.Data!.Token));
+            Assert.Null(body.Data.RefreshToken);
+
+            var cookies = loginRes.Headers.GetValues("Set-Cookie");
+            Assert.Contains(cookies, c => c.Contains("refreshToken=") && c.Contains("httponly", StringComparison.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public async Task TC_AUTH_RT_07_RefreshToken_Stored_Hashed_Not_Plaintext_In_Db()
+        {
+            var loginRes = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest
+            {
+                EmailOrUsername = "james@jamesthew.com",
+                Password = "TestOnlyAdminSeedPassword!2026"
+            });
+            var loginBody = await loginRes.Content.ReadFromJsonAsync<ApiResponse<AuthResponseDto>>();
+            var rawToken = loginBody!.Data!.RefreshToken!;
+
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var anyPlaintext = await db.RefreshTokens.AnyAsync(r => r.Token == rawToken);
+            Assert.False(anyPlaintext);
         }
     }
 }

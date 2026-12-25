@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:performance:bundle": "npm run build && node ../tests/performance/check-initial-bundle.mjs",
     "test:e2e": "playwright test",
     "test:all": "npm test && npm run test:e2e"
@@ -17,6 +18,7 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^6.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^29.1.1",
     "typescript": "~7.0.2",
     "vite": "^8.3.5",
@@ -28,6 +30,8 @@
     "bootstrap": "^5.3.8",
     "firebase": "^13.4.0",
     "lucide-react": "^1.64.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5"
   }
 }

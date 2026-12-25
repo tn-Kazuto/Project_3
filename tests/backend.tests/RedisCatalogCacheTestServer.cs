@@ -89,9 +89,10 @@ internal sealed class RedisCatalogCacheTestServer : IAsyncDisposable
         return command[0] switch
         {
             "GET" => GetReply(command[1]),
-            "SET" => SetValue(command[1], command[2]),
+            "SET" => SetValue(command),
             "INCR" => Increment(command[1]),
             "DEL" => Delete(command[1]),
+            "EVAL" => $":{command[^1]}\r\n",
             _ => throw new InvalidOperationException($"Unsupported test Redis command: {command[0]}.")
         };
     }
@@ -100,8 +101,15 @@ internal sealed class RedisCatalogCacheTestServer : IAsyncDisposable
         ? $"${Encoding.UTF8.GetByteCount(value)}\r\n{value}\r\n"
         : "$-1\r\n";
 
-    private string SetValue(string key, string value)
+    private string SetValue(IReadOnlyList<string> command)
     {
+        var key = command[1];
+        var value = command[2];
+        var isNx = command.Skip(3).Any(arg => string.Equals(arg, "NX", StringComparison.OrdinalIgnoreCase));
+        if (isNx)
+        {
+            return _values.TryAdd(key, value) ? "+OK\r\n" : "$-1\r\n";
+        }
         _values[key] = value;
         return "+OK\r\n";
     }

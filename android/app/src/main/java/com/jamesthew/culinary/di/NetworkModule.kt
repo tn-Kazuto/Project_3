@@ -1,6 +1,8 @@
 package com.jamesthew.culinary.di
 
+import com.jamesthew.culinary.BuildConfig
 import com.jamesthew.culinary.core.network.AuthInterceptor
+import com.jamesthew.culinary.core.network.TokenAuthenticator
 import com.jamesthew.culinary.data.remote.api.AuthApiService
 import com.jamesthew.culinary.data.remote.api.NotificationApiService
 import com.jamesthew.culinary.data.remote.api.RecipeApiService
@@ -19,14 +21,13 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    // Pointing to local host Docker API Gateway from Android Emulator (10.0.2.2:8000)
-    private const val BASE_URL = "http://10.0.2.2:8000/api/"
-
     @Provides
     @Singleton
     fun provideLoggingInterceptor(): HttpLoggingInterceptor {
         return HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+            redactHeader("Authorization")
+            redactHeader("Cookie")
         }
     }
 
@@ -34,10 +35,12 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(
         authInterceptor: AuthInterceptor,
+        tokenAuthenticator: TokenAuthenticator,
         loggingInterceptor: HttpLoggingInterceptor
     ): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
+            .authenticator(tokenAuthenticator)
             .addInterceptor(loggingInterceptor)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
@@ -49,7 +52,7 @@ object NetworkModule {
     @Singleton
     fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(BuildConfig.API_BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()

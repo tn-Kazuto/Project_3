@@ -8,6 +8,7 @@ using backend.Services.Interfaces;
 using backend.Services.EventBus;
 using JamesThew.Shared.Contracts.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -44,7 +45,8 @@ builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 builder.Services.AddScoped<IFeedbackService, FeedbackService>();
 builder.Services.AddScoped<IFaqService, FaqService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddHttpClient<IBillingServiceClient, BillingServiceClient>();
+builder.Services.AddHttpClient<IBillingServiceClient, BillingServiceClient>()
+    .ConfigurePrimaryHttpMessageHandler(JamesThew.Shared.Contracts.Helpers.LoopbackSafeSocketsHttpHandler.Create);
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IFileUploadService, FileUploadService>();
 
@@ -196,6 +198,13 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
 
 // 7. Seed initial database data
@@ -209,6 +218,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 
 // 8. Middleware Pipeline
+app.UseForwardedHeaders();
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
 if (app.Environment.IsDevelopment())

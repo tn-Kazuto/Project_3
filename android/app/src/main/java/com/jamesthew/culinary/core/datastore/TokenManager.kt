@@ -19,6 +19,7 @@ class TokenManager @Inject constructor(
 ) {
     companion object {
         private val KEY_TOKEN = stringPreferencesKey("jwt_token")
+        private val KEY_REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         private val KEY_ROLE = stringPreferencesKey("user_role")
         private val KEY_USERNAME = stringPreferencesKey("username")
         private val KEY_FCM_TOKEN = stringPreferencesKey("fcm_token")
@@ -46,16 +47,34 @@ class TokenManager @Inject constructor(
         prefs[KEY_ROLE]
     }
 
-    suspend fun saveAuth(token: String, role: String, username: String) {
+    suspend fun saveAuth(token: String, role: String, username: String, refreshToken: String? = null) {
         context.dataStore.edit { prefs ->
             prefs[KEY_TOKEN] = token
             prefs[KEY_ROLE] = role
             prefs[KEY_USERNAME] = username
+            if (!refreshToken.isNullOrBlank()) {
+                prefs[KEY_REFRESH_TOKEN] = refreshToken
+            } else {
+                prefs.remove(KEY_REFRESH_TOKEN)
+            }
         }
     }
 
     suspend fun getToken(): String? {
         return tokenFlow.firstOrNull()
+    }
+
+    suspend fun getRefreshToken(): String? {
+        return context.dataStore.data.map { prefs -> prefs[KEY_REFRESH_TOKEN] }.firstOrNull()
+    }
+
+    suspend fun updateTokens(token: String, refreshToken: String?) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_TOKEN] = token
+            if (!refreshToken.isNullOrBlank()) {
+                prefs[KEY_REFRESH_TOKEN] = refreshToken
+            }
+        }
     }
 
     suspend fun saveFcmToken(fcmToken: String) {
@@ -77,6 +96,7 @@ class TokenManager @Inject constructor(
     suspend fun clearAuth() {
         context.dataStore.edit { prefs ->
             prefs.remove(KEY_TOKEN)
+            prefs.remove(KEY_REFRESH_TOKEN)
             prefs.remove(KEY_ROLE)
             prefs.remove(KEY_USERNAME)
         }

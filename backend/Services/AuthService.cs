@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using backend.DTOs;
 using backend.Entities;
 using backend.Repositories;
@@ -88,6 +90,8 @@ namespace backend.Services
                 userRepo.Update(user);
 
                 var refreshToken = _tokenService.GenerateRefreshToken(ipAddress);
+                var rawRefreshToken = refreshToken.Token;
+                refreshToken.Token = HashRefreshToken(rawRefreshToken);
                 refreshToken.UserId = user.UserId;
                 await _uow.Repository<RefreshToken>().AddAsync(refreshToken);
 
@@ -98,7 +102,7 @@ namespace backend.Services
                 {
                     Token = token,
                     ExpiresAt = expiresAt,
-                    RefreshToken = refreshToken.Token,
+                    RefreshToken = rawRefreshToken,
                     User = MapToUserDto(user)
                 }, "Registration and subscription payment completed successfully!");
             }
@@ -202,8 +206,10 @@ namespace backend.Services
 
                 await paymentRepo.AddAsync(payment);
 
-                // Generate and persist refresh token
+                // Generate and persist refresh token (stored as SHA-256 hash)
                 var refreshToken = _tokenService.GenerateRefreshToken(ipAddress);
+                var rawRefreshToken = refreshToken.Token;
+                refreshToken.Token = HashRefreshToken(rawRefreshToken);
                 refreshToken.UserId = user.UserId;
                 await tokenRepo.AddAsync(refreshToken);
 
@@ -259,14 +265,15 @@ namespace backend.Services
                 {
                     Token = token,
                     ExpiresAt = expiresAt,
-                    RefreshToken = refreshToken.Token,
+                    RefreshToken = rawRefreshToken,
                     User = userDto
                 }, "Registration and subscription payment completed successfully!");
             }
             catch (Exception ex)
             {
                 await _uow.RollbackTransactionAsync();
-                return ApiResponse<AuthResponseDto>.Fail($"Registration failed: {ex.Message}");
+                _logger?.LogError(ex, "Legacy registration failed.");
+                return ApiResponse<AuthResponseDto>.Fail("Registration failed due to an unexpected error. Please try again.");
             }
         }
 
@@ -290,9 +297,11 @@ namespace backend.Services
                 return ApiResponse<AuthResponseDto>.Fail("Invalid email/username or password.");
             }
 
-            // Generate JWT token & Refresh Token
+            // Generate JWT token & Refresh Token (store SHA-256 hash in DB)
             var (token, expiresAt) = _tokenService.GenerateJwtToken(user);
             var refreshToken = _tokenService.GenerateRefreshToken(ipAddress);
+            var rawRefreshToken = refreshToken.Token;
+            refreshToken.Token = HashRefreshToken(rawRefreshToken);
             refreshToken.UserId = user.UserId;
 
             await tokenRepo.AddAsync(refreshToken);
@@ -304,7 +313,7 @@ namespace backend.Services
             {
                 Token = token,
                 ExpiresAt = expiresAt,
-                RefreshToken = refreshToken.Token,
+                RefreshToken = rawRefreshToken,
                 User = userDto
             }, "Login successful!");
         }
@@ -316,10 +325,11 @@ namespace backend.Services
                 return ApiResponse<AuthResponseDto>.Fail("Refresh token is required.");
             }
 
+            var hashedToken = HashRefreshToken(token);
             var tokenRepo = _uow.Repository<RefreshToken>();
             var refreshToken = await tokenRepo.Query()
                 .Include(r => r.User)
-                .FirstOrDefaultAsync(r => r.Token == token);
+                .FirstOrDefaultAsync(r => r.Token == hashedToken || r.Token == token);
 
             if (refreshToken == null)
             {
@@ -328,7 +338,30 @@ namespace backend.Services
 
             if (refreshToken.IsRevoked)
             {
-                return ApiResponse<AuthResponseDto>.Fail("Refresh token has been revoked.");
+                // Reuse detection: invalidate all remaining active sessions for this user.
+                var now = DateTime.UtcNow;
+                var activeTokens = await tokenRepo.Query()
+                    .Where(r => r.UserId == refreshToken.UserId && r.RevokedAt == null && r.ExpiresAt > now)
+                    .ToListAsync();
+                foreach (var activeToken in activeTokens)
+                {
+                    activeToken.RevokedAt = now;
+                    activeToken.RevokedByIp = ipAddress;
+                    tokenRepo.Update(activeToken);
+                }
+
+                if (activeTokens.Count > 0)
+                {
+                    await _uow.SaveChangesAsync();
+                }
+
+                _logger?.LogWarning(
+                    "Refresh token reuse detected for user {UserId} from IP {IpAddress}. Invalidated {Count} active sessions.",
+                    refreshToken.UserId,
+                    ipAddress,
+                    activeTokens.Count);
+
+                return ApiResponse<AuthResponseDto>.Fail("Refresh token has been revoked. All active sessions for this user have been invalidated.");
             }
 
             if (refreshToken.IsExpired)
@@ -336,8 +369,10 @@ namespace backend.Services
                 return ApiResponse<AuthResponseDto>.Fail("Refresh token has expired.");
             }
 
-            // Rotate refresh token: revoke old token and issue new one
+            // Rotate refresh token: revoke old token and issue new one (stored as SHA-256 hash)
             var newRefreshToken = _tokenService.GenerateRefreshToken(ipAddress);
+            var newRawRefreshToken = newRefreshToken.Token;
+            newRefreshToken.Token = HashRefreshToken(newRawRefreshToken);
             newRefreshToken.UserId = refreshToken.UserId;
 
             refreshToken.RevokedAt = DateTime.UtcNow;
@@ -356,7 +391,7 @@ namespace backend.Services
             {
                 Token = newJwtToken,
                 ExpiresAt = expiresAt,
-                RefreshToken = newRefreshToken.Token,
+                RefreshToken = newRawRefreshToken,
                 User = userDto
             }, "Token refreshed successfully.");
         }
@@ -368,8 +403,9 @@ namespace backend.Services
                 return ApiResponse<bool>.Fail("Refresh token is required.");
             }
 
+            var hashedToken = HashRefreshToken(token);
             var tokenRepo = _uow.Repository<RefreshToken>();
-            var refreshToken = await tokenRepo.FirstOrDefaultAsync(r => r.Token == token);
+            var refreshToken = await tokenRepo.FirstOrDefaultAsync(r => r.Token == hashedToken || r.Token == token);
 
             if (refreshToken == null || !refreshToken.IsActive)
             {
@@ -384,6 +420,9 @@ namespace backend.Services
 
             return ApiResponse<bool>.Ok(true, "Token revoked successfully.");
         }
+
+        internal static string HashRefreshToken(string rawToken) =>
+            Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
 
         public async Task<ApiResponse<UserDto>> GetCurrentUserAsync(int userId)
         {

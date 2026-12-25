@@ -2,6 +2,7 @@ using System.Text;
 using JamesThew.NotificationService.Services;
 using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.Messaging;
+using JamesThew.Shared.Messaging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -38,13 +39,14 @@ public sealed class RabbitMqNotificationWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var factory = new ConnectionFactory
+        if (!RabbitMqConnectionHelper.IsEnabled(configuration))
         {
-            HostName = configuration["RabbitMQ:HostName"] ?? "localhost",
-            Port = configuration.GetValue("RabbitMQ:Port", 5672),
-            UserName = configuration["RabbitMQ:UserName"] ?? string.Empty,
-            Password = configuration["RabbitMQ:Password"] ?? string.Empty
-        };
+            workerStatus.IsReady = true;
+            logger.LogInformation("Notification event consumer disabled by configuration.");
+            return;
+        }
+
+        var factory = RabbitMqConnectionHelper.CreateFactory(configuration);
 
         while (!stoppingToken.IsCancellationRequested)
         {

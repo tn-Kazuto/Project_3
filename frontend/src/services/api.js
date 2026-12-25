@@ -54,6 +54,13 @@ api.interceptors.request.use(
 );
 
 let refreshTokenPromise = null;
+let sessionGeneration = 0;
+
+export const invalidateAuthSession = () => {
+  sessionGeneration += 1;
+  refreshTokenPromise = null;
+  localStorage.removeItem('jamesthew_token');
+};
 
 // Response interceptor with automatic silent JWT refresh on 401
 api.interceptors.response.use(
@@ -71,9 +78,11 @@ api.interceptors.response.use(
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
-      !isAuthEndpoint
+      !isAuthEndpoint &&
+      localStorage.getItem('jamesthew_token')
     ) {
       originalRequest._retry = true;
+      const requestGen = sessionGeneration;
       try {
         if (!refreshTokenPromise) {
           refreshTokenPromise = axios
@@ -81,6 +90,9 @@ api.interceptors.response.use(
             .then((res) => {
               const newToken = res.data?.data?.token;
               if (res.data?.success && newToken) {
+                if (requestGen !== sessionGeneration || !localStorage.getItem('jamesthew_token')) {
+                  throw new Error('Session invalidated during refresh');
+                }
                 localStorage.setItem('jamesthew_token', newToken);
                 return newToken;
               }
@@ -92,11 +104,16 @@ api.interceptors.response.use(
         }
 
         const refreshedToken = await refreshTokenPromise;
+        if (requestGen !== sessionGeneration || !localStorage.getItem('jamesthew_token')) {
+          return Promise.reject(error);
+        }
         originalRequest.headers = originalRequest.headers || {};
         originalRequest.headers.Authorization = `Bearer ${refreshedToken}`;
         return api(originalRequest);
       } catch {
-        localStorage.removeItem('jamesthew_token');
+        if (requestGen === sessionGeneration) {
+          localStorage.removeItem('jamesthew_token');
+        }
       }
     }
 
@@ -105,8 +122,20 @@ api.interceptors.response.use(
 );
 
 export const authApi = {
-  login: (credentials) => api.post('/auth/login', credentials),
-  register: (data) => api.post('/auth/register', data),
+  login: (credentials) => {
+    sessionGeneration += 1;
+    refreshTokenPromise = null;
+    return api.post('/auth/login', credentials);
+  },
+  register: (data) => {
+    sessionGeneration += 1;
+    refreshTokenPromise = null;
+    return api.post('/auth/register', data);
+  },
+  logout: () => {
+    invalidateAuthSession();
+    return api.post('/auth/logout');
+  },
   getCurrentUser: () => api.get('/auth/me'),
   getProfile: () => api.get('/users/profile'),
   updateProfile: (data) => api.put('/users/profile', data),

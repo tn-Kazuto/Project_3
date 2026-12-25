@@ -97,6 +97,7 @@ public static class AppConstants
         public const string UserRole = "X-User-Role";
         public const string UserEmail = "X-User-Email";
         public const string SubscriptionActive = "X-Subscription-Active";
+        public const string InternalSecret = "X-Gateway-Secret";
     }
 
     public static class RabbitMq

@@ -328,7 +328,15 @@ public sealed class PubSubIntegrationTests
         await using var dbContext = new NotificationDbContext(options);
         dbContext.Recipients.AddRange(
             new NotificationModels.NotificationRecipient { UserId = 1, Email = "admin@jamesthew.test", Role = "ADMIN", IsActive = true },
-            new NotificationModels.NotificationRecipient { UserId = 2, Email = "member@jamesthew.test", Role = "MEMBER", IsActive = true });
+            new NotificationModels.NotificationRecipient
+            {
+                UserId = 2,
+                Email = "member@jamesthew.test",
+                Role = "MEMBER",
+                IsActive = true,
+                PlanType = "MONTHLY",
+                SubscriptionEndUtc = DateTime.UtcNow.AddDays(30)
+            });
         await dbContext.SaveChangesAsync();
 
         var notifHub = new RecordingHubContext<NotificationHubs.NotificationsHub>();

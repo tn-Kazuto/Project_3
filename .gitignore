@@ -489,3 +489,11 @@ firebase-service-account*.json
 google-services.json
 **/google-services.json
 frontend/public/firebase-config.json
+
+# Android / Gradle / Kotlin local & IDE files
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/**/*.iml

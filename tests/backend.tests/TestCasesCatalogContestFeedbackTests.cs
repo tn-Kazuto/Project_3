@@ -441,7 +441,10 @@ namespace backend.tests
             content.Add(fileContent, "file", "../../evil-shell.jpg");
             content.Add(new StringContent("../recipes"), "folder");
 
-            var uploadRes = await _client.PostAsync("/api/upload", content);
+            var adminToken = await GetAdminTokenAsync();
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/upload") { Content = content };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+            var uploadRes = await _client.SendAsync(request);
             uploadRes.EnsureSuccessStatusCode();
             var body = await uploadRes.Content.ReadFromJsonAsync<ApiResponse<FileUploadResponseDto>>();
 

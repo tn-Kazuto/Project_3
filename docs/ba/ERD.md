@@ -1,643 +1,424 @@
 # Entity Relationship Diagram (ERD) — James Thew Culinary Portal
 
-## 1. Cách đọc và phạm vi
+## 1. Kiểm soát tài liệu & Phạm vi
 
-ERD này được dựng từ các entity, DbContext và cấu hình Compose trong repository. Có hai góc nhìn:
-
-1. **Logical domain view:** quan hệ nghiệp vụ trên toàn sản phẩm.
-2. **Physical service view:** các bảng nằm trong database mà từng service sở hữu khi chạy theo Docker Compose.
-
-Quan hệ nét đứt trong logical view là tham chiếu bằng ID/event giữa service, không phải SQL foreign key. Quan hệ nét liền trong sơ đồ service/legacy biểu diễn quan hệ vật lý được cấu hình trong EF Core.
-
-Các service đang import dữ liệu cũ từ JamesThewDb. Vì vậy một số bảng có bản sao/ID tương ứng trong database legacy và database mới. Đây là trạng thái chuyển đổi; database legacy không nên bị coi là chủ sở hữu nghiệp vụ lâu dài của mọi dữ liệu.
-
-## 2. Database và service ownership
-
-| Service | Database theo Compose | Dữ liệu nghiệp vụ chính |
-|---|---|---|
-| Identity / backend | JamesThewDb | Users, RefreshTokens và schema legacy ApplicationDbContext |
-| Catalog | JamesThewCatalogDb | Categories, Recipes, Tips, Faqs, entitlement projection |
-| Contest | JamesThewContestDb | Contests, ContestEntries, ContestVotes, Announcements |
-| Community | JamesThewCommunityDb | Feedbacks, ShareLogs, baseline share count |
-| Billing | JamesThewBillingDb | Subscriptions, Payments, subscriber contacts |
-| Payment | JamesThewPaymentDb | PaymentRecords do Payment Service quản lý |
-| Media | JamesThewMediaDb | MediaUploadTickets |
-| Notification | JamesThewNotificationDb | Notifications, Recipients, DeviceTokens |
-
-Ngoài bảng nghiệp vụ, các service có migration marker, outbox, processed-event hoặc expiration marker để hỗ trợ import và xử lý sự kiện. Danh sách entity kỹ thuật ở mục 5.
-
-## 3. Logical business ERD xuyên service
-
-```mermaid
-erDiagram
-    USERS {
-        int UserId PK
-        string Username UK
-        string Email UK
-        string Role
-        string SubscriptionPlan
-        datetime SubscriptionEnd
-    }
-    REFRESH_TOKENS {
-        int RefreshTokenId PK
-        int UserId FK
-        string Token UK
-        datetime ExpiresAt
-        datetime RevokedAt
-    }
-    CATEGORIES {
-        int CategoryId PK
-        string CategoryName
-    }
-    RECIPES {
-        int RecipeId PK
-        int AuthorId
-        int CategoryId FK
-        string Title
-        boolean IsFree
-        string ContentType
-    }
-    TIPS {
-        int TipId PK
-        int AuthorId
-        string Title
-        boolean IsFree
-    }
-    FAQS {
-        int FaqId PK
-        string Question
-        int DisplayOrder
-    }
-    CONTESTS {
-        int ContestId PK
-        int CreatedBy
-        string ContestType
-        datetime StartDate
-        datetime EndDate
-        boolean IsActive
-    }
-    CONTEST_ENTRIES {
-        int EntryId PK
-        int ContestId FK
-        int UserId
-        string GuestEmail
-        string Title
-        boolean IsWinner
-    }
-    CONTEST_VOTES {
-        int VoteId PK
-        int ContestEntryId FK
-        int UserId
-        string VoterKey
-    }
-    ANNOUNCEMENTS {
-        int AnnouncementId PK
-        int ContestId FK
-        int WinnerEntryId FK
-        string Title
-        datetime PublishedAt
-    }
-    SUBSCRIPTIONS {
-        guid SubscriptionId PK
-        int UserId
-        string PlanType
-        datetime EndDateUtc
-        string Status
-    }
-    BILLING_PAYMENTS {
-        guid PaymentId PK
-        int UserId
-        guid SubscriptionId FK
-        decimal Amount
-        string Status
-    }
-    PAYMENT_RECORDS {
-        guid PaymentId PK
-        int UserId
-        guid SubscriptionId
-        decimal Amount
-        string Status
-    }
-    FEEDBACKS {
-        int FeedbackId PK
-        int RecipeId
-        int UserId
-        string SenderEmail
-        int Rating
-    }
-    SHARE_LOGS {
-        long ShareLogId PK
-        int RecipeId
-        int UserId
-        string Channel
-    }
-    MEDIA_UPLOAD_TICKETS {
-        guid TicketId PK
-        int UserId
-        string ResourceType
-        datetime ExpiresAtUtc
-        datetime CompletedAtUtc
-    }
-    NOTIFICATIONS {
-        int NotificationId PK
-        int UserId
-        boolean IsRead
-        datetime CreatedAt
-    }
-    NOTIFICATION_DEVICE_TOKENS {
-        int DeviceTokenId PK
-        int UserId
-        string Platform
-    }
-
-    USERS ||--o{ REFRESH_TOKENS : "Identity FK"
-    CATEGORIES ||--o{ RECIPES : "Catalog FK"
-    CONTESTS ||--o{ CONTEST_ENTRIES : "Contest FK"
-    CONTEST_ENTRIES ||--o{ CONTEST_VOTES : "Contest FK"
-    CONTESTS o|--o{ ANNOUNCEMENTS : "optional Contest FK"
-    CONTEST_ENTRIES o|--o{ ANNOUNCEMENTS : "optional Winner FK"
-    SUBSCRIPTIONS o|--o{ BILLING_PAYMENTS : "Billing FK"
-
-    USERS ||..o{ RECIPES : "AuthorId logical"
-    USERS ||..o{ TIPS : "AuthorId logical"
-    USERS ||..o{ CONTESTS : "CreatedBy logical"
-    USERS o|..o{ CONTEST_ENTRIES : "UserId logical"
-    USERS o|..o{ CONTEST_VOTES : "UserId logical"
-    USERS o|..o{ FEEDBACKS : "UserId logical"
-    RECIPES o|..o{ FEEDBACKS : "RecipeId logical"
-    USERS o|..o{ SHARE_LOGS : "UserId logical"
-    RECIPES ||..o{ SHARE_LOGS : "RecipeId logical"
-    USERS ||..o{ SUBSCRIPTIONS : "UserId logical"
-    USERS ||..o{ BILLING_PAYMENTS : "UserId logical"
-    USERS ||..o{ PAYMENT_RECORDS : "UserId logical"
-    SUBSCRIPTIONS o|..o{ PAYMENT_RECORDS : "SubscriptionId logical"
-    USERS ||..o{ MEDIA_UPLOAD_TICKETS : "UserId logical"
-    USERS ||..o{ NOTIFICATIONS : "UserId logical"
-    USERS ||..o{ NOTIFICATION_DEVICE_TOKENS : "UserId logical"
-```
-
-### Diễn giải các quan hệ
-
-- Catalog có khóa ngoại Categories → Recipes. AuthorId của Recipe/Tip là ID người dùng tham chiếu Identity, không có FK xuyên database.
-- Contest có FK Contest → Entry → Vote; Announcement có ContestId và WinnerEntryId nullable, được cấu hình FK trong Contest database.
-- Feedback/ShareLog giữ RecipeId/UserId dạng scalar ở Community database; không xóa dữ liệu cộng đồng chỉ bằng thao tác cascade từ Identity/Catalog.
-- BillingPayment.SubscriptionId có FK tới Subscription trong Billing database. UserId là tham chiếu logic tới Identity.
-- Payment Service lưu PaymentRecord độc lập. SubscriptionId/UserId trong Payment database là tham chiếu logic; payment identity có thể được đối soát qua PaymentId.
-- UserEntitlementProjection ở Catalog và Recipient ở Notification là projection/snapshot, không phải bản sao quan hệ FK tới Users.
-
-## 4. ERD vật lý theo service
-
-### 4.1 Identity — JamesThewDb
-
-```mermaid
-erDiagram
-    USERS {
-        int UserId PK
-        string Username UK
-        string PasswordHash
-        string FullName
-        string Email UK
-        string Phone
-        string Role
-        string SubscriptionPlan
-        decimal SubscriptionAmount
-        datetime SubscriptionStart
-        datetime SubscriptionEnd
-        datetime CreatedAt
-        string AvatarUrl
-        boolean IsEmailVerified
-    }
-    REFRESH_TOKENS {
-        int RefreshTokenId PK
-        int UserId FK
-        string Token UK
-        datetime ExpiresAt
-        datetime CreatedAt
-        datetime RevokedAt
-    }
-    USERS ||--o{ REFRESH_TOKENS : owns
-```
-
-Identity service dùng UserId làm định danh giữa service. PasswordHash không bao giờ được trả về client.
-
-### 4.2 Catalog — JamesThewCatalogDb
-
-```mermaid
-erDiagram
-    CATEGORIES {
-        int CategoryId PK
-        string CategoryName
-        string Description
-    }
-    RECIPES {
-        int RecipeId PK
-        int AuthorId
-        string AuthorName
-        int CategoryId FK
-        string Title
-        text Ingredients
-        text CookingProcedure
-        string ImageUrl
-        boolean IsFree
-        string ContentType
-        string VideoUrl
-        string ThumbnailUrl
-        int ShareCount
-        int FeedbackCount
-        datetime CreatedAt
-        datetime UpdatedAt
-    }
-    TIPS {
-        int TipId PK
-        int AuthorId
-        string AuthorName
-        string Title
-        text Content
-        boolean IsFree
-        string VideoUrl
-        datetime CreatedAt
-        datetime UpdatedAt
-    }
-    FAQS {
-        int FaqId PK
-        string Question
-        text Answer
-        int DisplayOrder
-    }
-    USER_ENTITLEMENT_PROJECTIONS {
-        int UserId PK
-        string PlanType
-        boolean IsActive
-        datetime EndDateUtc
-        datetime UpdatedAtUtc
-    }
-    CATEGORIES ||--o{ RECIPES : categorizes
-```
-
-AuthorId là tham chiếu Identity. UserEntitlementProjection là entitlement snapshot theo event; không có FK SQL tới Users.
-
-### 4.3 Contest — JamesThewContestDb
-
-```mermaid
-erDiagram
-    CONTESTS {
-        int ContestId PK
-        string Title
-        text Description
-        string ContestType
-        datetime StartDate
-        datetime EndDate
-        boolean IsActive
-        int CreatedBy
-        string CreatorName
-    }
-    CONTEST_ENTRIES {
-        int EntryId PK
-        int ContestId FK
-        int UserId
-        string GuestName
-        string GuestEmail
-        string SubmitterName
-        string SubmitterEmail
-        string Title
-        text Ingredients
-        text CookingProcedure
-        text TipContent
-        datetime SubmittedAt
-        boolean IsWinner
-        int VoteCount
-    }
-    CONTEST_VOTES {
-        int VoteId PK
-        int ContestEntryId FK
-        int UserId
-        string VoterIpOrEmail
-        string VoterKey
-        boolean IsLegacy
-        datetime VotedAt
-    }
-    ANNOUNCEMENTS {
-        int AnnouncementId PK
-        int ContestId FK
-        string ContestTitle
-        int WinnerEntryId FK
-        string WinnerTitle
-        string WinnerName
-        string WinnerEmail
-        string Title
-        text Content
-        datetime PublishedAt
-        boolean IsEmailSent
-    }
-    CONTESTS ||--o{ CONTEST_ENTRIES : accepts
-    CONTEST_ENTRIES ||--o{ CONTEST_VOTES : receives
-    CONTESTS o|--o{ ANNOUNCEMENTS : announces
-    CONTEST_ENTRIES o|--o{ ANNOUNCEMENTS : winner
-```
-
-ContestEntry.UserId và Contest.CreatedBy là tham chiếu logic Identity. Guest entry được biểu diễn bằng UserId null và thông tin Guest; schema còn lưu SubmitterName/SubmitterEmail snapshot. ContestVotes có unique index lọc theo ContestEntryId + VoterKey với IsLegacy = false. Contest hiện có IsActive và ngày bắt đầu/kết thúc; trạng thái Open/Closed/Announced không phải cột riêng trong record service.
-
-### 4.4 Community — JamesThewCommunityDb
-
-```mermaid
-erDiagram
-    FEEDBACKS {
-        int FeedbackId PK
-        int RecipeId
-        string RecipeTitle
-        int UserId
-        string SenderName
-        string SenderEmail
-        text Comment
-        string MediaUrl
-        int Rating
-        datetime CreatedAt
-    }
-    SHARE_LOGS {
-        long ShareLogId PK
-        int RecipeId
-        int UserId
-        string Channel
-        datetime SharedAtUtc
-    }
-    RECIPE_SHARE_BASELINES {
-        int RecipeId PK
-        int LegacyShareCount
-    }
-```
-
-RecipeId/UserId là ID tham chiếu logic; database Community không cấu hình FK tới Catalog hoặc Identity. Rating có check constraint: null hoặc từ 1 đến 5. RecipeShareBaselines giữ số share được import trước khi có ShareLogs mới.
-
-### 4.5 Billing — JamesThewBillingDb
-
-```mermaid
-erDiagram
-    SUBSCRIPTIONS {
-        guid SubscriptionId PK
-        int UserId
-        string PlanType
-        decimal Amount
-        datetime StartDateUtc
-        datetime EndDateUtc
-        string Status
-        guid SourcePaymentId
-        int LegacySourceUserId
-        datetime CreatedAtUtc
-    }
-    PAYMENTS {
-        guid PaymentId PK
-        int UserId
-        guid SubscriptionId FK
-        string PlanType
-        decimal Amount
-        datetime PaymentDateUtc
-        string Status
-        string IdempotencyKey
-        int LegacySourcePaymentId
-    }
-    BILLING_SUBSCRIBER_CONTACTS {
-        int UserId PK
-        string Email
-        datetime UpdatedAtUtc
-    }
-    BILLING_EXPIRATION_MARKERS {
-        guid SubscriptionId PK
-        int UserId
-        datetime ExpiredAtUtc
-        datetime ProcessedAtUtc
-    }
-    SUBSCRIPTIONS o|--o{ PAYMENTS : source
-```
-
-UserId trong Billing là định danh Identity, không phải FK database. SubscriptionId trên Payment có FK và delete restrict. Payments có unique index cho UserId + IdempotencyKey; LegacySource IDs dùng để chống import lặp.
-
-### 4.6 Payment — JamesThewPaymentDb
-
-```mermaid
-erDiagram
-    PAYMENT_RECORDS {
-        guid PaymentId PK
-        int UserId
-        guid SubscriptionId
-        string PlanType
-        decimal Amount
-        string CardLast4
-        string CardHolderName
-        datetime PaymentDateUtc
-        string Status
-        string IdempotencyKey
-        int LegacySourcePaymentId
-    }
-```
-
-PaymentRecord là ledger của Payment Service, không có FK SQL tới User/Subscription hoặc Billing.Payment. Schema chỉ lưu CardLast4/CardHolderName, không có PAN/CVV.
-
-### 4.7 Media — JamesThewMediaDb
-
-```mermaid
-erDiagram
-    MEDIA_UPLOAD_TICKETS {
-        guid TicketId PK
-        int UserId
-        string ResourceType
-        string ContentType
-        long ExpectedBytes
-        string PublicId
-        datetime CreatedAtUtc
-        datetime ExpiresAtUtc
-        datetime CompletedAtUtc
-        long UploadedBytes
-        string Format
-        long Version
-        string SecureUrl
-    }
-```
-
-UserId là tham chiếu Identity. Ticket giữ trạng thái vòng đời upload; file thực tế nằm ở media provider/CDN, không nằm trong SQL.
-
-### 4.8 Notification — JamesThewNotificationDb
-
-```mermaid
-erDiagram
-    NOTIFICATIONS {
-        int NotificationId PK
-        int UserId
-        string Title
-        string Message
-        string TargetUrl
-        boolean IsRead
-        datetime CreatedAt
-        string EventKey UK
-    }
-    NOTIFICATION_RECIPIENTS {
-        int UserId PK
-        string Email
-        string Role
-        string PlanType
-        datetime SubscriptionEndUtc
-        boolean IsActive
-        datetime UpdatedAt
-    }
-    NOTIFICATION_DEVICE_TOKENS {
-        int DeviceTokenId PK
-        int UserId
-        string Token UK
-        string Platform
-        datetime CreatedAtUtc
-        datetime UpdatedAtUtc
-    }
-```
-
-UserId là tham chiếu logic Identity. NotificationRecipients lưu snapshot người nhận để phục vụ broadcast; token có unique index theo Token; EventKey có unique index khi khác null để chống xử lý trùng.
-
-## 5. Bảng kỹ thuật và migration
-
-| Service | Bảng hỗ trợ |
+| Thuộc tính | Giá trị |
 |---|---|
-| Catalog | CatalogMigrationMarkers, CatalogOutboxMessages, CatalogProcessedEvents, UserEntitlementProjections |
-| Contest | ContestOutboxMessages, ContestMigrationMarkers |
-| Community | CommunityOutboxMessages, CommunityMigrationMarkers, RecipeShareBaselines |
-| Billing | BillingOutboxMessages, BillingMigrationMarkers, BillingExpirationMarkers, BillingSubscriberContacts |
-| Payment | PaymentMigrationMarkers |
-| Media | MediaOutboxMessages |
-| Notification | NotificationImportMarkers |
-| Identity legacy | ApplicationDbContext còn khai báo Users, Payments, Categories, Recipes, Tips, Contests, ContestEntries, Announcements, Feedbacks, Faqs, ContestVotes, Notifications, RefreshTokens |
+| Sản phẩm | James Thew Culinary Portal |
+| Database chuẩn | `JamesThewDb` (SQL Server) |
+| Phiên bản tài liệu | **2.1** (Cập nhật theo Database Diagram chuẩn xuất từ SQL Server) |
+| Ngày cập nhật | 25-12-2026 |
+| Vai trò rà soát | Senior Business Analyst |
+| Phạm vi ERD chính | **12 bảng nghiệp vụ cốt lõi** (11 bảng liên kết + 1 bảng độc lập `Faqs`) và **14 quan hệ Foreign Key vật lý** |
+| Căn cứ đối chiếu | SSMS Database Diagram chuẩn xuất từ `JamesThewDb`, `backend/Entities/*`, `backend/Data/ApplicationDbContext.cs`, `backend/Data/DbInitializer.cs` |
 
-Outbox ghi payload và trạng thái phát; migration marker ngăn import một lần bị lặp. Những bảng này là dữ liệu vận hành, không phải nghiệp vụ do người dùng trực tiếp quản lý.
+### Ghi chú đối chiếu ảnh chụp SSMS với schema SQL Server thực tế
 
-## 6. ERD schema legacy — ApplicationDbContext
+- **4 bảng có cột nằm dưới thanh cuộn** trong khung hiển thị của SSMS nhưng tồn tại vật lý trong `JamesThewDb` (xác nhận từ `backend/Entities/*` và `backend/Data/DbInitializer.cs`):
+  - `Users`: `IsEmailVerified` (sau `AvatarUrl`)
+  - `Payments`: `AdminShareAmount`, `ChefShareAmount` (sau `Status`)
+  - `Recipes`: `ShareCount` (sau `ThumbnailUrl`)
+  - `ContestEntries`: `VoteCount` (sau `IsWinner`)
+- **Tên cột có dấu ngoặc vuông trên SSMS:** `Tips.[Content]` và `Announcements.[Content]` chỉ là cách SQL Server Management Studio escape tên cột `Content`. Trong sơ đồ Mermaid và câu lệnh ứng dụng, tên cột chuẩn là `Content`.
+- **Thứ tự cột:** Mọi bảng trong sơ đồ ERD và từ điển dữ liệu dưới đây giữ **đúng thứ tự cột vật lý** xuất ra từ SSMS (`CreatedAt`/`UpdatedAt` trước các cột mở rộng v2 như `ContentType`, `VideoUrl`, `ThumbnailUrl`, `ShareCount`, `MediaUrl`, `Rating`).
+- **Quy ước ký hiệu Mermaid:** Dùng kiểu rút gọn an toàn (`int`, `decimal`, `string`, `text`, `boolean`, `datetime`); kiểu SQL Server đầy đủ, độ dài, độ chính xác, ràng buộc `NULL`/`NOT NULL` và miền giá trị đặt trong chú thích `"..."`.
+- **Ghi chú file xuất:** Tài liệu chuẩn Markdown nằm tại [`docs/ba/ERD.md`](./ERD.md). Tệp `report/ERD.docx` là bản xuất tĩnh riêng biệt và chưa được cập nhật trong lần sửa này.
 
-ApplicationDbContext hiện vẫn chứa schema nguồn cũ và được các importer dùng để khởi tạo dữ liệu riêng của service. Các quan hệ dưới đây là quan hệ EF Core trong legacy database.
+---
+
+## 2. Sơ đồ ERD Chuẩn — `JamesThewDb` (12 Bảng · 14 Khóa ngoại)
 
 ```mermaid
 erDiagram
     USERS {
-        int UserId PK
-        string Username UK
-        string Email UK
-        string Role
-        datetime SubscriptionEnd
+        int UserId PK "INT IDENTITY(1,1) NOT NULL"
+        string Username UK "NVARCHAR(50) NOT NULL"
+        string PasswordHash "NVARCHAR(MAX) NOT NULL"
+        string FullName "NVARCHAR(100) NOT NULL"
+        string Email UK "NVARCHAR(150) NOT NULL"
+        string Phone "NVARCHAR(20) NULL"
+        string Role "NVARCHAR(10) NOT NULL ADMIN|CHEF|MEMBER"
+        string SubscriptionPlan "NVARCHAR(10) NULL MONTHLY|YEARLY"
+        decimal SubscriptionAmount "DECIMAL(10,2) NULL"
+        datetime SubscriptionStart "DATETIME2 NULL"
+        datetime SubscriptionEnd "DATETIME2 NULL"
+        datetime CreatedAt "DATETIME2 NOT NULL"
+        string AvatarUrl "NVARCHAR(500) NULL"
+        boolean IsEmailVerified "BIT NOT NULL default 1 (duoi thanh cuon SSMS)"
     }
     PAYMENTS {
-        int PaymentId PK
-        int UserId FK
-        string PlanType
-        decimal Amount
-        string Status
+        int PaymentId PK "INT IDENTITY(1,1) NOT NULL"
+        int UserId FK "INT NOT NULL"
+        string PlanType "NVARCHAR(10) NOT NULL MONTHLY|YEARLY"
+        decimal Amount "DECIMAL(10,2) NOT NULL"
+        datetime PaymentDate "DATETIME2 NOT NULL"
+        string Status "NVARCHAR(15) NOT NULL COMPLETED|PENDING|FAILED"
+        decimal AdminShareAmount "DECIMAL(10,2) NULL 10% (duoi thanh cuon SSMS)"
+        decimal ChefShareAmount "DECIMAL(10,2) NULL 90% (duoi thanh cuon SSMS)"
     }
     CATEGORIES {
-        int CategoryId PK
-        string CategoryName
+        int CategoryId PK "INT IDENTITY(1,1) NOT NULL"
+        string CategoryName "NVARCHAR(100) NOT NULL"
+        string Description "NVARCHAR(500) NULL"
     }
     RECIPES {
-        int RecipeId PK
-        int AuthorId FK
-        int CategoryId FK
-        string Title
-        boolean IsFree
+        int RecipeId PK "INT IDENTITY(1,1) NOT NULL"
+        int AuthorId FK "INT NOT NULL"
+        int CategoryId FK "INT NOT NULL"
+        string Title "NVARCHAR(200) NOT NULL"
+        text Ingredients "TEXT NOT NULL"
+        text CookingProcedure "TEXT NOT NULL"
+        string ImageUrl "NVARCHAR(500) NULL"
+        boolean IsFree "BIT NOT NULL default 1"
+        datetime CreatedAt "DATETIME2 NOT NULL"
+        datetime UpdatedAt "DATETIME2 NULL"
+        string ContentType "NVARCHAR(20) NOT NULL default ARTICLE"
+        string VideoUrl "NVARCHAR(500) NULL"
+        string ThumbnailUrl "NVARCHAR(500) NULL"
+        int ShareCount "INT NOT NULL default 0 (duoi thanh cuon SSMS)"
     }
     TIPS {
-        int TipId PK
-        int AuthorId FK
-        string Title
-        boolean IsFree
-    }
-    CONTESTS {
-        int ContestId PK
-        int CreatedBy FK
-        string ContestType
-        datetime StartDate
-        datetime EndDate
-    }
-    CONTEST_ENTRIES {
-        int EntryId PK
-        int ContestId FK
-        int UserId
-        string GuestEmail
-        string Title
-        boolean IsWinner
-    }
-    CONTEST_VOTES {
-        int VoteId PK
-        int ContestEntryId FK
-        int UserId
-        string VoterIpOrEmail
-    }
-    ANNOUNCEMENTS {
-        int AnnouncementId PK
-        int ContestId FK
-        int WinnerEntryId FK
-        string Title
-    }
-    FEEDBACKS {
-        int FeedbackId PK
-        int RecipeId
-        int UserId
-        string SenderEmail
-        int Rating
-    }
-    NOTIFICATIONS {
-        int NotificationId PK
-        int UserId FK
-        string Title
-        boolean IsRead
-    }
-    REFRESH_TOKENS {
-        int RefreshTokenId PK
-        int UserId FK
-        string Token UK
+        int TipId PK "INT IDENTITY(1,1) NOT NULL"
+        int AuthorId FK "INT NOT NULL"
+        string Title "NVARCHAR(200) NOT NULL"
+        text Content "TEXT NOT NULL ([Content] trong SSMS)"
+        boolean IsFree "BIT NOT NULL default 1"
+        datetime CreatedAt "DATETIME2 NOT NULL"
+        datetime UpdatedAt "DATETIME2 NULL"
+        string VideoUrl "NVARCHAR(500) NULL"
     }
     FAQS {
-        int FaqId PK
-        string Question
-        int DisplayOrder
+        int FaqId PK "INT IDENTITY(1,1) NOT NULL"
+        string Question "NVARCHAR(500) NOT NULL"
+        text Answer "TEXT NOT NULL"
+        int DisplayOrder "INT NOT NULL"
+    }
+    CONTESTS {
+        int ContestId PK "INT IDENTITY(1,1) NOT NULL"
+        string Title "NVARCHAR(200) NOT NULL"
+        text Description "TEXT NOT NULL"
+        string ContestType "NVARCHAR(10) NOT NULL RECIPE|TIP"
+        datetime StartDate "DATETIME2 NOT NULL"
+        datetime EndDate "DATETIME2 NOT NULL"
+        boolean IsActive "BIT NOT NULL default 1"
+        int CreatedBy FK "INT NOT NULL"
+    }
+    CONTEST_ENTRIES {
+        int EntryId PK "INT IDENTITY(1,1) NOT NULL"
+        int ContestId FK "INT NOT NULL"
+        int UserId FK "INT NULL (Guest = NULL)"
+        string GuestName "NVARCHAR(100) NULL"
+        string GuestEmail "NVARCHAR(150) NULL"
+        string Title "NVARCHAR(200) NOT NULL"
+        text Ingredients "TEXT NULL"
+        text CookingProcedure "TEXT NULL"
+        text TipContent "TEXT NULL"
+        datetime SubmittedAt "DATETIME2 NOT NULL"
+        boolean IsWinner "BIT NOT NULL default 0"
+        int VoteCount "INT NOT NULL default 0 (duoi thanh cuon SSMS)"
+    }
+    CONTEST_VOTES {
+        int VoteId PK "INT IDENTITY(1,1) NOT NULL"
+        int ContestEntryId FK "INT NOT NULL"
+        int UserId FK "INT NULL (Guest = NULL)"
+        string VoterIpOrEmail "NVARCHAR(150) NOT NULL"
+        datetime VotedAt "DATETIME2 NOT NULL"
+    }
+    ANNOUNCEMENTS {
+        int AnnouncementId PK "INT IDENTITY(1,1) NOT NULL"
+        int ContestId FK "INT NULL"
+        int WinnerEntryId FK "INT NULL"
+        string Title "NVARCHAR(200) NOT NULL"
+        text Content "TEXT NOT NULL ([Content] trong SSMS)"
+        datetime PublishedAt "DATETIME2 NOT NULL"
+        boolean IsEmailSent "BIT NOT NULL default 0"
+    }
+    FEEDBACKS {
+        int FeedbackId PK "INT IDENTITY(1,1) NOT NULL"
+        int RecipeId FK "INT NULL (General = NULL)"
+        int UserId FK "INT NULL (Guest = NULL)"
+        string SenderName "NVARCHAR(100) NOT NULL"
+        string SenderEmail "NVARCHAR(150) NOT NULL"
+        text Comment "TEXT NOT NULL"
+        datetime CreatedAt "DATETIME2 NOT NULL"
+        string MediaUrl "NVARCHAR(500) NULL"
+        int Rating "INT NULL (1..5)"
+    }
+    NOTIFICATIONS {
+        int NotificationId PK "INT IDENTITY(1,1) NOT NULL"
+        int UserId FK "INT NOT NULL"
+        string Title "NVARCHAR(200) NOT NULL"
+        text Message "TEXT NOT NULL"
+        string TargetUrl "NVARCHAR(500) NULL"
+        boolean IsRead "BIT NOT NULL default 0"
+        datetime CreatedAt "DATETIME2 NOT NULL"
     }
 
-    USERS ||--o{ PAYMENTS : pays
-    USERS ||--o{ RECIPES : authors
-    USERS ||--o{ TIPS : authors
-    CATEGORIES ||--o{ RECIPES : classifies
-    USERS ||--o{ CONTESTS : creates
-    CONTESTS ||--o{ CONTEST_ENTRIES : accepts
-    USERS o|--o{ CONTEST_ENTRIES : submits
-    CONTEST_ENTRIES ||--o{ CONTEST_VOTES : receives
-    USERS o|--o{ CONTEST_VOTES : casts
-    CONTESTS o|--o{ ANNOUNCEMENTS : has
-    CONTEST_ENTRIES o|--o{ ANNOUNCEMENTS : wins
-    RECIPES o|--o{ FEEDBACKS : receives
-    USERS o|--o{ FEEDBACKS : sends
-    USERS ||--o{ NOTIFICATIONS : receives
-    USERS ||--o{ REFRESH_TOKENS : owns
+    USERS ||--o{ PAYMENTS : "UserId (Cascade)"
+    USERS ||--o{ RECIPES : "AuthorId (Restrict)"
+    CATEGORIES ||--o{ RECIPES : "CategoryId (Restrict)"
+    USERS ||--o{ TIPS : "AuthorId (Restrict)"
+    USERS ||--o{ CONTESTS : "CreatedBy (Restrict)"
+    CONTESTS ||--o{ CONTEST_ENTRIES : "ContestId (Cascade)"
+    USERS o|--o{ CONTEST_ENTRIES : "UserId nullable (NoAction)"
+    CONTEST_ENTRIES ||--o{ CONTEST_VOTES : "ContestEntryId (Cascade)"
+    USERS o|--o{ CONTEST_VOTES : "UserId nullable (NoAction)"
+    CONTESTS o|--o{ ANNOUNCEMENTS : "ContestId nullable (NoAction)"
+    CONTEST_ENTRIES o|--o{ ANNOUNCEMENTS : "WinnerEntryId nullable (NoAction)"
+    RECIPES o|--o{ FEEDBACKS : "RecipeId nullable (NoAction)"
+    USERS o|--o{ FEEDBACKS : "UserId nullable (NoAction)"
+    USERS ||--o{ NOTIFICATIONS : "UserId (Cascade)"
 ```
 
-Legacy relationship mapping khai báo Recipe → User/Category, Tip → User, Contest → Creator, Entry → Contest/User, Announcement → Contest/WinnerEntry, Feedback → Recipe/User, Vote → Entry/User, Notification/RefreshToken → User. Một số quan hệ có delete-restrict/no-action để tránh xóa dây chuyền; xem cấu hình OnModelCreating trước khi viết migration.
+### Phân nhóm miền nghiệp vụ trên 12 bảng
 
-## 7. Từ điển dữ liệu cốt lõi
+| Miền nghiệp vụ | Các bảng thuộc miền | Số bảng | Số cột | Vai trò chính |
+|---|---|---:|---:|---|
+| Identity & Billing | `Users`, `Payments` | 2 | 22 | Tài khoản, phân quyền, gói thành viên, giao dịch và chia doanh thu `10%/90%` |
+| Culinary Content | `Categories`, `Recipes`, `Tips`, `Faqs` | 4 | 29 | Danh mục, công thức đa định dạng, mẹo nấu ăn và câu hỏi thường gặp |
+| Contest & Announcements | `Contests`, `ContestEntries`, `ContestVotes`, `Announcements` | 4 | 32 | Tổ chức cuộc thi, bài dự thi Guest/Member, bình chọn chống trùng và công bố người thắng |
+| Community & Notifications | `Feedbacks`, `Notifications` | 2 | 16 | Phản hồi/bình luận kèm đánh giá sao và thông báo trong ứng dụng |
+| **Tổng cộng** | **12 bảng** (11 liên kết + `Faqs` độc lập) | **12** | **99** | **14 quan hệ Foreign Key vật lý** |
 
-| Entity | Mô tả | Khóa/điểm dữ liệu chính |
+---
+
+## 3. Ma trận 14 Quan hệ Khóa ngoại (Foreign Keys) & Ràng buộc Xóa
+
+Mỗi dòng tương ứng **1–1** với 14 đường nối trên SSMS Database Diagram và cấu hình `OnModelCreating` trong `backend/Data/ApplicationDbContext.cs`.
+
+| # | Bảng cha (`1` / `0..1`) | Bảng con (`N`) | Cột FK | Nullable | Bản số (Cardinality) | `OnDelete` (EF Core) | Diễn giải nghiệp vụ |
+|---:|---|---|---|---|---|---|---|
+| 1 | `Users` | `Payments` | `UserId` | NOT NULL | `1 — 0..*` | `Cascade` | Một người dùng có thể thực hiện nhiều giao dịch thanh toán gói thành viên. |
+| 2 | `Users` | `Recipes` | `AuthorId` | NOT NULL | `1 — 0..*` | `Restrict` | Một người dùng (`ADMIN`/`CHEF`/`MEMBER`) có thể đăng nhiều công thức. Chặn xóa user nếu còn công thức. |
+| 3 | `Categories` | `Recipes` | `CategoryId` | NOT NULL | `1 — 0..*` | `Restrict` | Mỗi công thức thuộc đúng một danh mục ẩm thực. Chặn xóa danh mục nếu còn công thức. |
+| 4 | `Users` | `Tips` | `AuthorId` | NOT NULL | `1 — 0..*` | `Restrict` | Một tác giả có thể đăng nhiều mẹo vặt. Chặn xóa user nếu còn mẹo vặt. |
+| 5 | `Users` | `Contests` | `CreatedBy` | NOT NULL | `1 — 0..*` | `Restrict` | Mỗi cuộc thi do một tài khoản quản trị tạo ra. Chặn xóa người tạo nếu còn cuộc thi. |
+| 6 | `Contests` | `ContestEntries` | `ContestId` | NOT NULL | `1 — 0..*` | `Cascade` | Một cuộc thi nhận nhiều bài dự thi; xóa cuộc thi sẽ xóa các bài dự thi liên quan. |
+| 7 | `Users` | `ContestEntries` | `UserId` | NULL | `0..1 — 0..*` | `NoAction` | Member nộp bài gắn `UserId`; Guest nộp bài để `UserId = NULL` và điền `GuestName`/`GuestEmail`. |
+| 8 | `ContestEntries` | `ContestVotes` | `ContestEntryId` | NOT NULL | `1 — 0..*` | `Cascade` | Một bài thi nhận nhiều lượt bình chọn; xóa bài thi sẽ xóa các vote tương ứng. |
+| 9 | `Users` | `ContestVotes` | `UserId` | NULL | `0..1 — 0..*` | `NoAction` | Member bình chọn gắn `UserId`; Guest để `UserId = NULL` và định danh qua `VoterIpOrEmail`. |
+| 10 | `Contests` | `Announcements` | `ContestId` | NULL | `0..1 — 0..*` | `NoAction` | Thông báo kết quả gắn `ContestId`; thông báo chung để `NULL`. |
+| 11 | `ContestEntries` | `Announcements` | `WinnerEntryId` | NULL | `0..1 — 0..*` | `NoAction` | Thông báo vinh danh gắn bài thắng cuộc; thông báo không phải vinh danh để `NULL`. |
+| 12 | `Recipes` | `Feedbacks` | `RecipeId` | NULL | `0..1 — 0..*` | `NoAction` | Bình luận/đánh giá công thức gắn `RecipeId`; feedback chung toàn website để `NULL`. |
+| 13 | `Users` | `Feedbacks` | `UserId` | NULL | `0..1 — 0..*` | `NoAction` | Member gửi feedback gắn `UserId`; Guest gửi để `NULL` kèm `SenderName`/`SenderEmail`. |
+| 14 | `Users` | `Notifications` | `UserId` | NOT NULL | `1 — 0..*` | `Cascade` | Mỗi thông báo in-app thuộc về đúng một người nhận; xóa user sẽ xóa thông báo của user đó. |
+
+### Bảng độc lập & SQL Indexes trên 12 bảng chuẩn
+
+- **Bảng độc lập:** `Faqs` không có khóa ngoại nào nối tới bảng khác (`0 FK`).
+- **Indexes & Unique Constraints (`ApplicationDbContext.OnModelCreating`):**
+  - `Users(Email)` — **Unique Index**
+  - `Users(Username)` — **Unique Index**
+  - `ContestVotes(ContestEntryId, VoterIpOrEmail)` — **Non-unique Composite Index** (hỗ trợ kiểm tra chống bình chọn trùng)
+
+---
+
+## 4. Đặc tả Chi tiết 12 Bảng (SQL Server Data Dictionary)
+
+Mọi cột được liệt kê theo **đúng thứ tự vật lý trên SSMS Database Diagram** kết hợp đối chiếu trực tiếp từ `backend/Entities/*.cs` và `backend/Data/DbInitializer.cs`.
+
+### 4.1 `Users` (14 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `UserId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng định danh người dùng |
+| 2 | `Username` | `NVARCHAR(50)` | UK | NO | Tên đăng nhập duy nhất |
+| 3 | `PasswordHash` | `NVARCHAR(MAX)` | | NO | Mật khẩu băm bằng BCrypt; không bao giờ trả về client |
+| 4 | `FullName` | `NVARCHAR(100)` | | NO | Họ tên hiển thị |
+| 5 | `Email` | `NVARCHAR(150)` | UK | NO | Địa chỉ email duy nhất dùng để đăng nhập/thông báo |
+| 6 | `Phone` | `NVARCHAR(20)` | | YES | Số điện thoại liên hệ (tùy chọn) |
+| 7 | `Role` | `NVARCHAR(10)` | | NO | Default `'MEMBER'`. Giá trị: `ADMIN`, `CHEF`, `MEMBER` |
+| 8 | `SubscriptionPlan` | `NVARCHAR(10)` | | YES | Gói hiện tại: `MONTHLY`, `YEARLY` (`NULL` với Admin) |
+| 9 | `SubscriptionAmount` | `DECIMAL(10,2)` | | YES | Số tiền kỳ hạn hiện tại (`10.00` hoặc `100.00`) |
+| 10 | `SubscriptionStart` | `DATETIME2` | | YES | Thời điểm bắt đầu kỳ hạn hiện tại |
+| 11 | `SubscriptionEnd` | `DATETIME2` | | YES | Thời điểm hết hạn kỳ hạn hiện tại |
+| 12 | `CreatedAt` | `DATETIME2` | | NO | Thời điểm tạo tài khoản (UTC) |
+| 13 | `AvatarUrl` | `NVARCHAR(500)` | | YES | Đường dẫn ảnh đại diện |
+| 14 | `IsEmailVerified` | `BIT` | | NO | Default `1` *(cột nằm dưới thanh cuộn SSMS)* |
+
+### 4.2 `Payments` (8 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `PaymentId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng giao dịch thanh toán |
+| 2 | `UserId` | `INT` | FK | NO | Tham chiếu `Users.UserId` (`OnDelete: Cascade`) |
+| 3 | `PlanType` | `NVARCHAR(10)` | | NO | Gói đã mua: `MONTHLY` hoặc `YEARLY` |
+| 4 | `Amount` | `DECIMAL(10,2)` | | NO | Tổng tiền USD (`10.00` tháng / `100.00` năm) |
+| 5 | `PaymentDate` | `DATETIME2` | | NO | Thời điểm xử lý giao dịch (UTC) |
+| 6 | `Status` | `NVARCHAR(15)` | | NO | Default `'PENDING'`. Giá trị: `COMPLETED`, `PENDING`, `FAILED` |
+| 7 | `AdminShareAmount` | `DECIMAL(10,2)` | | YES | Doanh thu hoa hồng Admin `10%` *(dưới thanh cuộn SSMS)* |
+| 8 | `ChefShareAmount` | `DECIMAL(10,2)` | | YES | Doanh thu chia sẻ cho Chef `90%` *(dưới thanh cuộn SSMS)* |
+
+### 4.3 `Categories` (3 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `CategoryId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng danh mục |
+| 2 | `CategoryName` | `NVARCHAR(100)` | | NO | Tên danh mục (vd: `Juices`, `Vegetarian`, `Non-Vegetarian`, `Italian`) |
+| 3 | `Description` | `NVARCHAR(500)` | | YES | Mô tả phạm vi danh mục |
+
+### 4.4 `Recipes` (14 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `RecipeId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng công thức |
+| 2 | `AuthorId` | `INT` | FK | NO | Tham chiếu `Users.UserId` (`OnDelete: Restrict`) |
+| 3 | `CategoryId` | `INT` | FK | NO | Tham chiếu `Categories.CategoryId` (`OnDelete: Restrict`) |
+| 4 | `Title` | `NVARCHAR(200)` | | NO | Tiêu đề công thức |
+| 5 | `Ingredients` | `TEXT` | | NO | Danh sách nguyên liệu chi tiết |
+| 6 | `CookingProcedure` | `TEXT` | | NO | Các bước thực hiện nấu ăn |
+| 7 | `ImageUrl` | `NVARCHAR(500)` | | YES | URL ảnh món ăn hoàn chỉnh |
+| 8 | `IsFree` | `BIT` | | NO | Default `1` (`1` = Miễn phí; `0` = Chỉ thành viên trả phí) |
+| 9 | `CreatedAt` | `DATETIME2` | | NO | Thời điểm đăng bài (UTC) |
+| 10 | `UpdatedAt` | `DATETIME2` | | YES | Thời điểm chỉnh sửa gần nhất (`NULL` nếu chưa sửa) |
+| 11 | `ContentType` | `NVARCHAR(20)` | | NO | Default `'ARTICLE'`. Giá trị: `ARTICLE`, `VIDEO`, `TALKSHOW`, `LIVESHOW` |
+| 12 | `VideoUrl` | `NVARCHAR(500)` | | YES | URL video hướng dẫn / talkshow / livestream |
+| 13 | `ThumbnailUrl` | `NVARCHAR(500)` | | YES | URL ảnh bìa video / chương trình |
+| 14 | `ShareCount` | `INT` | | NO | Default `0`. Số lượt chia sẻ *(dưới thanh cuộn SSMS)* |
+
+### 4.5 `Tips` (8 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `TipId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng mẹo nấu ăn |
+| 2 | `AuthorId` | `INT` | FK | NO | Tham chiếu `Users.UserId` (`OnDelete: Restrict`) |
+| 3 | `Title` | `NVARCHAR(200)` | | NO | Tiêu đề mẹo vặt |
+| 4 | `Content` | `TEXT` | | NO | Nội dung chi tiết mẹo *(SSMS hiển thị `[Content]`)* |
+| 5 | `IsFree` | `BIT` | | NO | Default `1` (`1` = Miễn phí; `0` = Chỉ thành viên trả phí) |
+| 6 | `CreatedAt` | `DATETIME2` | | NO | Thời điểm đăng mẹo (UTC) |
+| 7 | `UpdatedAt` | `DATETIME2` | | YES | Thời điểm chỉnh sửa gần nhất |
+| 8 | `VideoUrl` | `NVARCHAR(500)` | | YES | URL video minh họa mẹo nấu ăn |
+
+### 4.6 `Faqs` (4 cột — bảng độc lập)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `FaqId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng câu hỏi thường gặp |
+| 2 | `Question` | `NVARCHAR(500)` | | NO | Nội dung câu hỏi |
+| 3 | `Answer` | `TEXT` | | NO | Nội dung câu trả lời chi tiết |
+| 4 | `DisplayOrder` | `INT` | | NO | Thứ tự hiển thị tăng dần (seed chuẩn 7 câu hỏi) |
+
+### 4.7 `Contests` (8 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `ContestId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng cuộc thi |
+| 2 | `Title` | `NVARCHAR(200)` | | NO | Tên cuộc thi |
+| 3 | `Description` | `TEXT` | | NO | Thể lệ, chủ đề và mô tả chi tiết |
+| 4 | `ContestType` | `NVARCHAR(10)` | | NO | Loại bài thi nhận vào: `RECIPE` hoặc `TIP` |
+| 5 | `StartDate` | `DATETIME2` | | NO | Thời điểm mở nhận bài |
+| 6 | `EndDate` | `DATETIME2` | | NO | Thời điểm đóng nhận bài |
+| 7 | `IsActive` | `BIT` | | NO | Default `1` (trạng thái hoạt động của cuộc thi) |
+| 8 | `CreatedBy` | `INT` | FK | NO | Tham chiếu `Users.UserId` của Admin tạo (`OnDelete: Restrict`) |
+
+### 4.8 `ContestEntries` (12 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `EntryId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng bài dự thi |
+| 2 | `ContestId` | `INT` | FK | NO | Tham chiếu `Contests.ContestId` (`OnDelete: Cascade`) |
+| 3 | `UserId` | `INT` | FK | YES | Tham chiếu `Users.UserId` (`NoAction`); `NULL` nếu Guest nộp |
+| 4 | `GuestName` | `NVARCHAR(100)` | | YES | Tên khách dự thi (`NULL` nếu Member) |
+| 5 | `GuestEmail` | `NVARCHAR(150)` | | YES | Email khách dự thi (`NULL` nếu Member) |
+| 6 | `Title` | `NVARCHAR(200)` | | NO | Tiêu đề bài dự thi |
+| 7 | `Ingredients` | `TEXT` | | YES | Nguyên liệu (dùng cho cuộc thi `RECIPE`) |
+| 8 | `CookingProcedure` | `TEXT` | | YES | Cách chế biến (dùng cho cuộc thi `RECIPE`) |
+| 9 | `TipContent` | `TEXT` | | YES | Nội dung mẹo (dùng cho cuộc thi `TIP`) |
+| 10 | `SubmittedAt` | `DATETIME2` | | NO | Thời điểm nộp bài (UTC) |
+| 11 | `IsWinner` | `BIT` | | NO | Default `0`. Đánh dấu bài thắng cuộc |
+| 12 | `VoteCount` | `INT` | | NO | Default `0`. Tổng lượt bình chọn *(dưới thanh cuộn SSMS)* |
+
+### 4.9 `ContestVotes` (5 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `VoteId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng lượt bình chọn |
+| 2 | `ContestEntryId` | `INT` | FK | NO | Tham chiếu `ContestEntries.EntryId` (`OnDelete: Cascade`) |
+| 3 | `UserId` | `INT` | FK | YES | Tham chiếu `Users.UserId` (`NoAction`); `NULL` nếu Guest bình chọn |
+| 4 | `VoterIpOrEmail` | `NVARCHAR(150)` | | NO | Email hoặc IP dùng phát hiện/ngăn vote trùng |
+| 5 | `VotedAt` | `DATETIME2` | | NO | Thời điểm bình chọn (UTC) |
+
+### 4.10 `Announcements` (7 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `AnnouncementId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng thông báo |
+| 2 | `ContestId` | `INT` | FK | YES | Tham chiếu `Contests.ContestId` (`NoAction`); `NULL` nếu tin chung |
+| 3 | `WinnerEntryId` | `INT` | FK | YES | Tham chiếu `ContestEntries.EntryId` (`NoAction`); `NULL` nếu không công bố giải |
+| 4 | `Title` | `NVARCHAR(200)` | | NO | Tiêu đề thông báo |
+| 5 | `Content` | `TEXT` | | NO | Nội dung thông báo *(SSMS hiển thị `[Content]`)* |
+| 6 | `PublishedAt` | `DATETIME2` | | NO | Thời điểm xuất bản (UTC) |
+| 7 | `IsEmailSent` | `BIT` | | NO | Default `0`. Cờ đánh dấu đã gửi email thông báo |
+
+### 4.11 `Feedbacks` (9 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `FeedbackId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng phản hồi / đánh giá |
+| 2 | `RecipeId` | `INT` | FK | YES | Tham chiếu `Recipes.RecipeId` (`NoAction`); `NULL` nếu feedback chung |
+| 3 | `UserId` | `INT` | FK | YES | Tham chiếu `Users.UserId` (`NoAction`); `NULL` nếu Guest |
+| 4 | `SenderName` | `NVARCHAR(100)` | | NO | Tên người gửi phản hồi |
+| 5 | `SenderEmail` | `NVARCHAR(150)` | | NO | Email người gửi phản hồi |
+| 6 | `Comment` | `TEXT` | | NO | Nội dung nhận xét / góp ý |
+| 7 | `CreatedAt` | `DATETIME2` | | NO | Thời điểm gửi (UTC) |
+| 8 | `MediaUrl` | `NVARCHAR(500)` | | YES | URL ảnh/video thành phẩm do người dùng gửi kèm |
+| 9 | `Rating` | `INT` | | YES | Điểm đánh giá sao tùy chọn (`1` đến `5`) |
+
+### 4.12 `Notifications` (7 cột)
+
+| STT | Tên cột | Kiểu SQL Server | Khóa | Null | Mặc định / Ràng buộc & Mô tả nghiệp vụ |
+|---:|---|---|---|---|---|
+| 1 | `NotificationId` | `INT IDENTITY(1,1)` | PK | NO | Khóa chính tự tăng thông báo in-app |
+| 2 | `UserId` | `INT` | FK | NO | Tham chiếu `Users.UserId` (`OnDelete: Cascade`) |
+| 3 | `Title` | `NVARCHAR(200)` | | NO | Tiêu đề thông báo |
+| 4 | `Message` | `TEXT` | | NO | Nội dung chi tiết thông báo |
+| 5 | `TargetUrl` | `NVARCHAR(500)` | | YES | Đường dẫn điều hướng nội bộ khi nhấn vào thông báo |
+| 6 | `IsRead` | `BIT` | | NO | Default `0` (`0` = chưa đọc; `1` = đã đọc) |
+| 7 | `CreatedAt` | `DATETIME2` | | NO | Thời điểm tạo thông báo (UTC) |
+
+---
+
+## 5. Quy tắc Nghiệp vụ & Miền giá trị (Business Rules & Domain Enums)
+
+| Cột / Thực thể | Miền giá trị / Công thức | Quy tắc nghiệp vụ |
 |---|---|---|
-| User | Tài khoản và quyền | UserId, Username, PasswordHash, FullName, Email, Phone, Role, SubscriptionPlan/Amount/Start/End, AvatarUrl, IsEmailVerified |
-| Recipe | Công thức và nội dung media | RecipeId, AuthorId/Name, CategoryId, Title, Ingredients, CookingProcedure, IsFree, ContentType, ImageUrl, VideoUrl, ThumbnailUrl, CreatedAt/UpdatedAt |
-| Tip | Mẹo nấu ăn | TipId, AuthorId/Name, Title, Content, IsFree, VideoUrl, CreatedAt/UpdatedAt |
-| Contest | Thể lệ/cuộc thi | ContestId, Title, Description, ContestType, StartDate, EndDate, IsActive, CreatedBy/CreatorName |
-| ContestEntry | Bài dự thi của Guest/Member | EntryId, ContestId, nullable UserId, GuestName/Email, SubmitterName/Email, Title, Ingredients, CookingProcedure, TipContent, IsWinner, VoteCount |
-| ContestVote | Vote của người dùng/Guest | VoteId, ContestEntryId, nullable UserId, VoterIpOrEmail, VoterKey, IsLegacy, VotedAt |
-| Announcement | Thông báo kết quả | AnnouncementId, nullable ContestId/WinnerEntryId, ContestTitle, WinnerTitle/Name/Email, Title, Content, PublishedAt, IsEmailSent |
-| Subscription | Kỳ thành viên | SubscriptionId, UserId, PlanType, Amount, StartDateUtc, EndDateUtc, Status, SourcePaymentId |
-| Payment | Giao dịch | PaymentId, UserId, nullable SubscriptionId, PlanType, Amount, PaymentDate, Status, IdempotencyKey |
-| Feedback | Phản hồi recipe hoặc website | FeedbackId, nullable RecipeId/UserId, SenderName/Email, Comment, MediaUrl, nullable Rating, CreatedAt |
-| UploadTicket | Phiên cấp quyền upload | TicketId, UserId, ResourceType, ContentType, ExpectedBytes, PublicId, ExpiresAtUtc, CompletedAtUtc, SecureUrl |
-| Notification | Thông báo tài khoản | NotificationId, UserId, Title, Message, TargetUrl, IsRead, CreatedAt, EventKey |
+| `Users.Role` | `ADMIN` \| `CHEF` \| `MEMBER` | Mặc định `MEMBER`. `GUEST` là khách chưa đăng nhập (không tạo dòng trong `Users`). |
+| `SubscriptionPlan` / `Payments.PlanType` | `MONTHLY` \| `YEARLY` | `MONTHLY`: `$10.00` / `30` ngày; `YEARLY`: `$100.00` / `365` ngày. Giá trị `ANNUAL` từ dữ liệu seed/request được chuẩn hóa về `YEARLY`. |
+| `Payments` Revenue Split | `AdminShareAmount` (`10%`) / `ChefShareAmount` (`90%`) | `AdminShareAmount = ROUND(Amount * 0.10, 2)`; `ChefShareAmount = Amount - AdminShareAmount`. |
+| `Payments.Status` | `COMPLETED` \| `PENDING` \| `FAILED` | Trạng thái mặc định `'PENDING'`. Dữ liệu seed legacy có thể ghi `'SUCCESS'` và được normalize sang `'COMPLETED'`. |
+| `Recipes.ContentType` | `ARTICLE` \| `VIDEO` \| `TALKSHOW` \| `LIVESHOW` | Mặc định `'ARTICLE'`. |
+| `Recipes.IsFree` & `Tips.IsFree` | `1` (Free) \| `0` (Member-only) | `1`: công khai cho Guest. `0`: chỉ tài khoản `MEMBER` còn hạn subscription, `CHEF` hoặc `ADMIN` được xem toàn văn. |
+| `Contests.ContestType` | `RECIPE` \| `TIP` | `RECIPE`: bài thi dùng `Ingredients` + `CookingProcedure`. `TIP`: bài thi dùng `TipContent`. |
+| `ContestEntries` (Member vs Guest) | `UserId` vs `GuestName`/`GuestEmail` | Member nộp bài gắn `UserId NOT NULL`; Guest nộp bài để `UserId IS NULL` và bắt buộc cung cấp `GuestName`, `GuestEmail`. |
+| `ContestVotes` | `(ContestEntryId, VoterIpOrEmail)` | Chống bình chọn trùng theo bài thi + email/IP; Member gắn thêm `UserId`. |
+| `Announcements` | Chung vs Vinh danh | Thông báo chung: `ContestId = NULL`, `WinnerEntryId = NULL`. Công bố người thắng: gắn `ContestId` và `WinnerEntryId`. |
+| `Feedbacks` | Chung vs Recipe & `Rating` | Feedback toàn website để `RecipeId = NULL`. Guest để `UserId = NULL`. `Rating` nếu có nằm trong khoảng `1..5`. |
+| `Faqs` | `DisplayOrder` tăng dần | Seed chuẩn đúng `7` câu hỏi FAQ, hiển thị theo thứ tự `DisplayOrder`. |
 
-## 8. Quy ước dữ liệu và điểm cần xác nhận
+---
 
-- Các ID giữa database/service là định danh logic; khi cần tham chiếu phải đảm bảo event/import giữ nguyên ID hoặc ánh xạ ID ổn định.
-- Tên bảng/cột cuối cùng do EF Core mapping/migrations quyết định; Mermaid ghi tên entity/table nghiệp vụ chính.
-- SubscriptionPlan ở User legacy và SubscriptionRecord mới là hai representation khác nhau; không gộp thành một bảng khi đối chiếu báo cáo.
-- Billing có Payments và Payment Service có PaymentRecords. Cần chốt service nào là system of record cho trạng thái giao dịch, và quy trình reconciliation khi 2 record lệch.
-- Announcement lưu cả ID liên kết và snapshot tên/title/email; cần chốt chính sách snapshot khi người thắng thay email hoặc bị xóa.
-- UserEntitlementProjection có thể cập nhật bất đồng bộ từ event; cần chốt SLA đồng bộ và hành vi khi projection trễ.
-- Cần xác nhận retention/ẩn/xóa dữ liệu cá nhân trong Guest entry, feedback, vote, notification và media metadata.
+## 6. Phụ lục: Bảng kỹ thuật & Mở rộng kiến trúc Microservices
 
+Phụ lục này tách biệt khỏi ERD 12 bảng chuẩn ở mục 2 để giữ nguyên sự đối khớp 1–1 với SSMS Database Diagram do dự án xuất ra, đồng thời ghi nhận đầy đủ các bảng kỹ thuật/mở rộng có trong source code.
 
+### 6.1 Bảng kỹ thuật `RefreshTokens` trong cùng `JamesThewDb`
 
+Được `ApplicationDbContext` và `DbInitializer.cs` tự động tạo thêm trong `JamesThewDb` (không nằm trong 12 bảng nghiệp vụ trên sơ đồ SSMS) để phục vụ xoay vòng JWT refresh token qua HttpOnly cookie:
+
+- **Cột (9 cột):** `RefreshTokenId` (`INT IDENTITY(1,1)` PK), `UserId` (`INT NOT NULL` FK → `Users.UserId`, `OnDelete: Cascade`), `Token` (`NVARCHAR(256) NOT NULL` **Unique Index**), `ExpiresAt` (`DATETIME2 NOT NULL`), `CreatedAt` (`DATETIME2 NOT NULL`), `CreatedByIp` (`NVARCHAR(50) NULL`), `RevokedAt` (`DATETIME2 NULL`), `RevokedByIp` (`NVARCHAR(50) NULL`), `ReplacedByToken` (`NVARCHAR(256) NULL`).
+- **Index bổ sung:** `IX_RefreshTokens_UserId` (tạo bởi script tự phục hồi trong `DbInitializer.cs`).
+- **Thuộc tính không ánh xạ SQL (`[NotMapped]`):** `IsExpired`, `IsRevoked`, `IsActive`.
+
+### 6.2 Ánh xạ mở rộng sang 7 Database Microservices (Docker Compose)
+
+Khi triển khai theo mô hình microservices (`docker-compose.yml`), 12 bảng chuẩn của `JamesThewDb` được tách và mở rộng sang 7 database chuyên biệt như sau (liên kết xuyên DB dùng ID logic / RabbitMQ Outbox, không dùng SQL FK):
+
+| Database Microservice | Bảng tương ứng từ 12 bảng chuẩn | Bảng mở rộng đặc thù của Microservice |
+|---|---|---|
+| `JamesThewCatalogDb` | `Categories`, `Recipes`, `Tips`, `Faqs` | `UserEntitlementProjections`, `CatalogMigrationMarkers`, `CatalogOutboxMessages`, `CatalogProcessedEvents` |
+| `JamesThewContestDb` | `Contests`, `ContestEntries`, `ContestVotes`, `Announcements` | `ContestOutboxMessages` (`OutboxMessageId` kiểu `BIGINT`), `ContestMigrationMarkers` |
+| `JamesThewCommunityDb` | `Feedbacks` | `ShareLogs`, `RecipeShareBaselines`, `CommunityMigrationMarkers`, `CommunityOutboxMessages` (`CK_Feedbacks_Rating`: `1..5`) |
+| `JamesThewBillingDb` | `Payments` *(C#: `BillingPayment`, có `AdminShareAmount`/`ChefShareAmount`)* | `Subscriptions`, `BillingSubscriberContacts`, `BillingExpirationMarkers`, `BillingOutboxMessages`, `BillingMigrationMarkers` |
+| `JamesThewPaymentDb` | `Payments` *(C#: `PaymentRecord`, masked `CardLast4`/`CardHolderName`)* | `PaymentMigrationMarkers` |
+| `JamesThewMediaDb` | *(Tách mới khỏi `UploadController`)* | `MediaUploadTickets`, `MediaOutboxMessages` |
+| `JamesThewNotificationDb` | `Notifications` | `NotificationRecipients`, `NotificationDeviceTokens`, `NotificationSchedules`, `NotificationImportMarkers` |
