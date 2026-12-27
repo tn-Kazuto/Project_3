@@ -49,7 +49,7 @@ fun AppNavGraph(
                 onStartCookingMode = { recipeId, title ->
                     navController.navigate(Screen.CookingMode.createRoute(recipeId, title))
                 },
-                onOpenMyStudio = { navController.navigate(Screen.MyStudio.route) },
+                onOpenMyStudio = { tab -> navController.navigate(Screen.MyStudio.createRoute(tab)) },
                 onOpenFaq = { navController.navigate(Screen.Faq.route) },
                 onOpenFeedback = { navController.navigate(Screen.Feedback.route) },
                 onOpenAdminHub = { navController.navigate(Screen.AdminHub.route) },
@@ -86,10 +86,15 @@ fun AppNavGraph(
             )
         }
 
-        composable(Screen.MyStudio.route) {
+        composable(
+            route = Screen.MyStudio.route,
+            arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = 0 })
+        ) { backStackEntry ->
+            val initialTab = backStackEntry.arguments?.getInt("tab") ?: 0
             val studioViewModel: MyRecipesViewModel = hiltViewModel()
             MyRecipesScreen(
                 viewModel = studioViewModel,
+                initialTab = initialTab,
                 onBack = { navController.popBackStack() },
                 onOpenRecipeDetail = { recipeId ->
                     navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
@@ -118,7 +123,7 @@ fun AppNavGraph(
             AdminHubScreen(
                 viewModel = communityViewModel,
                 onBack = { navController.popBackStack() },
-                onOpenStudio = { navController.navigate(Screen.MyStudio.route) }
+                onOpenStudio = { navController.navigate(Screen.MyStudio.createRoute(0)) }
             )
         }
 

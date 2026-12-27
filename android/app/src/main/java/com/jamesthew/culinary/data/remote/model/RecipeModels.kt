@@ -28,6 +28,8 @@ data class RecipeDto(
     @SerializedName("videoUrl") val videoUrl: String?,
     @SerializedName("shareCount") val shareCount: Int = 0,
     @SerializedName("feedbackCount") val feedbackCount: Int = 0,
+    @SerializedName("createdAt") val createdAt: String? = null,
+    @SerializedName("updatedAt") val updatedAt: String? = null,
     @SerializedName("accessLevel") val accessLevel: String? = null,
     @SerializedName("isContentTruncated") val isContentTruncated: Boolean = false
 ) {
@@ -58,6 +60,23 @@ data class CreateRecipeRequest(
     @SerializedName("isFree") val isFree: Boolean = false
 )
 
+data class UpdateRecipeRequest(
+    @SerializedName("categoryId") val categoryId: Int,
+    @SerializedName("title") val title: String,
+    @SerializedName("ingredients") val ingredients: String,
+    @SerializedName("cookingProcedure") val cookingProcedure: String,
+    @SerializedName("imageUrl") val imageUrl: String? = null,
+    @SerializedName("thumbnailUrl") val thumbnailUrl: String? = null,
+    @SerializedName("videoUrl") val videoUrl: String? = null,
+    @SerializedName("contentType") val contentType: String = "ARTICLE",
+    @SerializedName("isFree") val isFree: Boolean = false
+)
+
+data class FileUploadResponseDto(
+    @SerializedName("url") val url: String,
+    @SerializedName("fileName") val fileName: String? = null
+)
+
 data class CategoryDto(
     @SerializedName("categoryId") val categoryId: Int,
     @SerializedName("categoryName") val categoryName: String,
@@ -85,7 +104,15 @@ data class TipDto(
 data class CreateTipRequest(
     @SerializedName("title") val title: String,
     @SerializedName("content") val content: String,
-    @SerializedName("isFree") val isFree: Boolean = true
+    @SerializedName("isFree") val isFree: Boolean = false,
+    @SerializedName("videoUrl") val videoUrl: String? = null
+)
+
+data class UpdateTipRequest(
+    @SerializedName("title") val title: String,
+    @SerializedName("content") val content: String,
+    @SerializedName("isFree") val isFree: Boolean = false,
+    @SerializedName("videoUrl") val videoUrl: String? = null
 )
 
 data class ContestDto(
@@ -158,6 +185,7 @@ data class FeedbackDto(
     @SerializedName("senderName") val senderName: String? = null,
     @SerializedName("senderEmail") val senderEmail: String? = null,
     @SerializedName("comment") val comment: String = "",
+    @SerializedName("rating") val rating: Int? = null,
     @SerializedName("createdAt") val createdAt: String? = null
 )
 
@@ -165,7 +193,8 @@ data class CreateFeedbackRequest(
     @SerializedName("recipeId") val recipeId: Int? = null,
     @SerializedName("senderName") val senderName: String? = null,
     @SerializedName("senderEmail") val senderEmail: String? = null,
-    @SerializedName("comment") val comment: String
+    @SerializedName("comment") val comment: String,
+    @SerializedName("rating") val rating: Int? = null
 )
 
 data class FaqDto(

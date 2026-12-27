@@ -5,6 +5,7 @@ using JamesThew.Shared.Contracts.Constants;
 using JamesThew.Shared.Contracts.Events;
 using JamesThew.Shared.Contracts.Messaging;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace JamesThew.NotificationService.Services;
@@ -15,7 +16,8 @@ public sealed class NotificationEventProcessor(
     NotificationApplicationService notifications,
     IEmailDispatcher emailDispatcher,
     ILogger<NotificationEventProcessor> logger,
-    IHubContext<ContestLiveHub>? contestHub = null)
+    IHubContext<ContestLiveHub>? contestHub = null,
+    IConfiguration? configuration = null)
 {
     /// <summary>Handles one RabbitMQ event using its routing key and serialized body.</summary>
     public async Task ProcessAsync(string routingKey, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
@@ -286,11 +288,6 @@ public sealed class NotificationEventProcessor(
             .Select(recipient => recipient.UserId)
             .ToListAsync(cancellationToken);
 
-        if (adminIds.Count == 0)
-        {
-            return;
-        }
-
         var title = message.RecipeId.HasValue
             ? "New recipe review received"
             : "New site feedback received";
@@ -302,9 +299,70 @@ public sealed class NotificationEventProcessor(
             title,
             $"{message.SenderName} submitted new feedback{ratingText}.",
             targetUrl,
-            $"{eventKey}:admin:{adminId}"));
+            $"{eventKey}:admin:{adminId}")).ToList();
+
+        if (message.RecipeId.HasValue)
+        {
+            var recipeOwner = await LookupRecipeOwnerAsync(message.RecipeId.Value, cancellationToken);
+            if (recipeOwner is not null &&
+                (!message.UserId.HasValue || recipeOwner.Value.AuthorId != message.UserId.Value) &&
+                !adminIds.Contains(recipeOwner.Value.AuthorId))
+            {
+                items.Add(CreateNotification(
+                    recipeOwner.Value.AuthorId,
+                    "New comment on your recipe",
+                    $"{message.SenderName} commented on your recipe \"{recipeOwner.Value.Title}\"{ratingText}.",
+                    targetUrl,
+                    $"{eventKey}:author:{recipeOwner.Value.AuthorId}"));
+            }
+        }
+
+        if (items.Count == 0)
+        {
+            return;
+        }
 
         await AddNotificationsAsync(items, cancellationToken);
+    }
+
+    private async Task<(int AuthorId, string Title)?> LookupRecipeOwnerAsync(int recipeId, CancellationToken cancellationToken)
+    {
+        var baseConnection = configuration?.GetConnectionString("CatalogConnection")
+            ?? configuration?.GetConnectionString("NotificationConnection");
+        if (string.IsNullOrWhiteSpace(baseConnection))
+        {
+            return null;
+        }
+
+        try
+        {
+            var builder = new SqlConnectionStringBuilder(baseConnection);
+            if (string.IsNullOrWhiteSpace(configuration?.GetConnectionString("CatalogConnection")))
+            {
+                builder.InitialCatalog = "JamesThewCatalogDb";
+            }
+
+            await using var connection = new SqlConnection(builder.ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT TOP (1) AuthorId, Title FROM dbo.Recipes WHERE RecipeId = @recipeId;";
+            command.Parameters.AddWithValue("@recipeId", recipeId);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken) && !reader.IsDBNull(0))
+            {
+                var authorId = reader.GetInt32(0);
+                var recipeTitle = reader.IsDBNull(1) ? "your recipe" : reader.GetString(1);
+                return (authorId, recipeTitle);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogDebug(ex, "Could not resolve recipe author for recipe {RecipeId}.", recipeId);
+        }
+
+        return null;
     }
 
     private async Task AddNotificationsAsync(IEnumerable<NotificationRecord> candidates, CancellationToken cancellationToken)

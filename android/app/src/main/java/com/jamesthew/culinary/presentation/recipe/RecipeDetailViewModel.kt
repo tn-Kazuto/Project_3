@@ -70,7 +70,14 @@ class RecipeDetailViewModel @Inject constructor(
         }
     }
 
-    fun submitFeedback(recipeId: Int, senderName: String?, senderEmail: String?, comment: String) {
+    fun submitFeedback(
+        recipeId: Int,
+        senderName: String?,
+        senderEmail: String?,
+        comment: String,
+        rating: Int? = null,
+        onSuccess: () -> Unit = {}
+    ) {
         if (comment.isBlank()) {
             _uiState.value = _uiState.value.copy(feedbackStatusMessage = "Please enter your review comment.")
             return
@@ -82,7 +89,8 @@ class RecipeDetailViewModel @Inject constructor(
                     recipeId = recipeId,
                     senderName = senderName?.trim()?.ifBlank { null },
                     senderEmail = senderEmail?.trim()?.ifBlank { null },
-                    comment = comment.trim()
+                    comment = comment.trim(),
+                    rating = rating?.takeIf { it in 1..5 }
                 )
             )
             when (res) {
@@ -92,6 +100,7 @@ class RecipeDetailViewModel @Inject constructor(
                         feedbackStatusMessage = "Thank you! Your review has been posted."
                     )
                     loadFeedbacks(recipeId)
+                    onSuccess()
                 }
                 is NetworkResult.Error -> {
                     _uiState.value = _uiState.value.copy(

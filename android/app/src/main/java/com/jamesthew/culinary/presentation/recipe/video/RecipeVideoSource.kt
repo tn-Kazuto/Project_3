@@ -1,5 +1,6 @@
 package com.jamesthew.culinary.presentation.recipe.video
 
+import com.jamesthew.culinary.core.network.resolveMediaUrl
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -22,8 +23,10 @@ fun parseRecipeVideo(raw: String?): RecipeVideoSource? {
     val value = raw?.trim().orEmpty()
     if (value.isEmpty()) return null
 
-    val normalizedValue = if (value.startsWith("/uploads/", ignoreCase = true)) {
-        "$LOCAL_MEDIA_ORIGIN$value"
+    val normalizedValue = if (value.startsWith("/uploads/", ignoreCase = true) ||
+        value.startsWith("/api/upload/", ignoreCase = true)
+    ) {
+        resolveMediaUrl(value) ?: "$LOCAL_MEDIA_ORIGIN$value"
     } else {
         value
     }

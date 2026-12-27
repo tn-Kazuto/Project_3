@@ -4,6 +4,9 @@ import com.google.gson.JsonParser
 import com.jamesthew.culinary.core.network.NetworkResult
 import com.jamesthew.culinary.data.remote.api.RecipeApiService
 import com.jamesthew.culinary.data.remote.model.*
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -71,7 +74,10 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.data != null) {
                 NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(body?.message ?: "Unable to load your recipes.")
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to load your recipes."),
+                    statusCode = response.code()
+                )
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
@@ -85,18 +91,102 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.success && body.data != null) {
                 NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(body?.message ?: "Unable to publish recipe.")
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to publish recipe."),
+                    statusCode = response.code()
+                )
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
         }
     }
 
-    suspend fun deleteRecipe(id: Int): Boolean {
+    suspend fun updateRecipe(id: Int, request: UpdateRecipeRequest): NetworkResult<RecipeDto> {
         return try {
-            recipeApi.deleteRecipe(id).isSuccessful
-        } catch (_: Exception) {
-            false
+            val response = recipeApi.updateRecipe(id, request)
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.success && body.data != null) {
+                NetworkResult.Success(body.data)
+            } else {
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to update recipe."),
+                    statusCode = response.code()
+                )
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun deleteRecipeWithResult(id: Int): NetworkResult<Boolean> {
+        return try {
+            val response = recipeApi.deleteRecipe(id)
+            val body = response.body()
+            if (response.isSuccessful && (body == null || body.success)) {
+                NetworkResult.Success(true)
+            } else {
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to delete recipe."),
+                    statusCode = response.code()
+                )
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun deleteRecipe(id: Int): Boolean =
+        deleteRecipeWithResult(id) is NetworkResult.Success
+
+    suspend fun uploadImage(
+        bytes: ByteArray,
+        fileName: String,
+        mimeType: String,
+        folder: String = "recipes"
+    ): NetworkResult<String> {
+        return try {
+            val mediaType = mimeType.toMediaTypeOrNull() ?: "image/jpeg".toMediaTypeOrNull()
+            val fileBody = bytes.toRequestBody(mediaType)
+            val part = MultipartBody.Part.createFormData("file", fileName, fileBody)
+            val folderBody = folder.toRequestBody("text/plain".toMediaTypeOrNull())
+            val response = recipeApi.uploadImage(part, folderBody)
+            val body = response.body()
+            val uploadedUrl = body?.data?.url?.takeIf { it.isNotBlank() }
+            if (response.isSuccessful && body != null && body.success && uploadedUrl != null) {
+                NetworkResult.Success(uploadedUrl)
+            } else {
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to upload image."),
+                    statusCode = response.code()
+                )
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun uploadVideo(
+        bytes: ByteArray,
+        fileName: String,
+        mimeType: String
+    ): NetworkResult<String> {
+        return try {
+            val mediaType = mimeType.toMediaTypeOrNull() ?: "video/mp4".toMediaTypeOrNull()
+            val fileBody = bytes.toRequestBody(mediaType)
+            val part = MultipartBody.Part.createFormData("file", fileName, fileBody)
+            val response = recipeApi.uploadMediaVideo(part)
+            val body = response.body()
+            val uploadedUrl = body?.data?.url?.takeIf { it.isNotBlank() }
+            if (response.isSuccessful && body != null && body.success && uploadedUrl != null) {
+                NetworkResult.Success(uploadedUrl)
+            } else {
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to upload video."),
+                    statusCode = response.code()
+                )
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
         }
     }
 
@@ -161,7 +251,10 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.data != null) {
                 NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(body?.message ?: "Unable to load your tips.")
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to load your tips."),
+                    statusCode = response.code()
+                )
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
@@ -175,20 +268,52 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.success && body.data != null) {
                 NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(body?.message ?: "Unable to publish tip.")
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to publish tip."),
+                    statusCode = response.code()
+                )
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
         }
     }
 
-    suspend fun deleteTip(id: Int): Boolean {
+    suspend fun updateTip(id: Int, request: UpdateTipRequest): NetworkResult<TipDto> {
         return try {
-            recipeApi.deleteTip(id).isSuccessful
-        } catch (_: Exception) {
-            false
+            val response = recipeApi.updateTip(id, request)
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.success && body.data != null) {
+                NetworkResult.Success(body.data)
+            } else {
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to update tip."),
+                    statusCode = response.code()
+                )
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
         }
     }
+
+    suspend fun deleteTipWithResult(id: Int): NetworkResult<Boolean> {
+        return try {
+            val response = recipeApi.deleteTip(id)
+            val body = response.body()
+            if (response.isSuccessful && (body == null || body.success)) {
+                NetworkResult.Success(true)
+            } else {
+                NetworkResult.Error(
+                    message = extractErrorMessage(response, body?.message, "Unable to delete tip."),
+                    statusCode = response.code()
+                )
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun deleteTip(id: Int): Boolean =
+        deleteTipWithResult(id) is NetworkResult.Success
 
     suspend fun getContests(): NetworkResult<List<ContestDto>> {
         return try {

@@ -22,6 +22,9 @@ WORKDIR /app
 RUN apk add --no-cache icu-libs
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 
+# Ensure upload directories exist and are writable by the non-root app user
+RUN mkdir -p /app/wwwroot/uploads/recipes /app/wwwroot/uploads/contests && chown -R app:app /app/wwwroot/uploads
+
 # Run as non-root user for security (OWASP & PCI-DSS compliance)
 USER app
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.jamesthew.culinary.core.network.resolveMediaUrl
 import com.jamesthew.culinary.core.theme.LuxuryCanvasSecondary
 import com.jamesthew.culinary.core.theme.LuxuryGoldDark
 import com.jamesthew.culinary.core.theme.LuxuryInkPrimary
@@ -107,11 +108,11 @@ fun BlurredCoverImage(
     isLocked: Boolean,
     modifier: Modifier = Modifier
 ) {
-    if (imageUrl.isNullOrBlank()) return
+    val resolvedUrl = resolveMediaUrl(imageUrl) ?: return
 
     Box(modifier = modifier.clipToBounds()) {
         AsyncImage(
-            model = imageUrl,
+            model = resolvedUrl,
             contentDescription = contentDescription,
             modifier = Modifier
                 .fillMaxSize()

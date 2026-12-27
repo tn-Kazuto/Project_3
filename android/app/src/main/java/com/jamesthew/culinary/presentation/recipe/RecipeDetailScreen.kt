@@ -9,6 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +25,7 @@ import com.jamesthew.culinary.core.theme.*
 import com.jamesthew.culinary.presentation.common.LuxuryBadge
 import com.jamesthew.culinary.presentation.common.LuxuryCard
 import com.jamesthew.culinary.presentation.common.LuxuryTopBar
+import com.jamesthew.culinary.presentation.recipe.video.RecipeVideoSection
 
 @Composable
 fun RecipeDetailScreen(
@@ -38,6 +41,7 @@ fun RecipeDetailScreen(
     var guestName by remember { mutableStateOf("") }
     var guestEmail by remember { mutableStateOf("") }
     var commentText by remember { mutableStateOf("") }
+    var selectedRating by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(recipeId) {
         viewModel.loadRecipe(recipeId)
@@ -200,6 +204,10 @@ fun RecipeDetailScreen(
                             )
                         }
 
+                        if (recipe.hasVideoContent) {
+                            RecipeVideoSection(recipe = recipe)
+                        }
+
                         // Ingredients Card
                         LuxuryCard {
                             Column(modifier = Modifier.padding(16.dp)) {
@@ -309,10 +317,35 @@ fun RecipeDetailScreen(
                                     )
                                 }
 
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = s.ratingOptionalLabel,
+                                        style = MaterialTheme.typography.labelSmall.copy(color = LuxuryInkSecondary)
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        (1..5).forEach { star ->
+                                            val active = (selectedRating ?: 0) >= star
+                                            IconButton(
+                                                onClick = {
+                                                    selectedRating = if (selectedRating == star) null else star
+                                                },
+                                                modifier = Modifier.size(34.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (active) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                                    contentDescription = "$star stars",
+                                                    tint = if (active) LuxuryGoldDark else LuxuryTextMuted,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
                                 OutlinedTextField(
                                     value = commentText,
                                     onValueChange = { commentText = it },
-                                    label = { Text("Write a tasting note or review...") },
+                                    label = { Text(s.commentPlaceholder) },
                                     minLines = 2,
                                     maxLines = 4,
                                     modifier = Modifier.fillMaxWidth()
@@ -328,8 +361,17 @@ fun RecipeDetailScreen(
 
                                 Button(
                                     onClick = {
-                                        viewModel.submitFeedback(recipe.recipeId, guestName, guestEmail, commentText)
-                                        commentText = ""
+                                        viewModel.submitFeedback(
+                                            recipeId = recipe.recipeId,
+                                            senderName = guestName,
+                                            senderEmail = guestEmail,
+                                            comment = commentText,
+                                            rating = selectedRating,
+                                            onSuccess = {
+                                                commentText = ""
+                                                selectedRating = null
+                                            }
+                                        )
                                     },
                                     enabled = !uiState.isSubmittingFeedback,
                                     shape = RoundedCornerShape(6.dp),
@@ -346,7 +388,7 @@ fun RecipeDetailScreen(
 
                                 if (uiState.feedbacks.isEmpty()) {
                                     Text(
-                                        text = "No reviews yet. Be the first to share your tasting notes!",
+                                        text = s.reviewsEmptyText,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = LuxuryInkSecondary
                                     )
@@ -354,13 +396,28 @@ fun RecipeDetailScreen(
                                     uiState.feedbacks.forEach { fb ->
                                         HorizontalDivider(color = LuxuryBorderLight)
                                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(
-                                                text = fb.senderName?.ifBlank { "Member" } ?: "Member",
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = LuxuryInkPrimary
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = fb.senderName?.ifBlank { "Member" } ?: "Member",
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = LuxuryInkPrimary
+                                                    )
                                                 )
-                                            )
+                                                fb.rating?.takeIf { it in 1..5 }?.let { r ->
+                                                    Text(
+                                                        text = "★".repeat(r) + "☆".repeat(5 - r),
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            color = LuxuryGoldDark,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    )
+                                                }
+                                            }
                                             Text(
                                                 text = fb.comment,
                                                 style = MaterialTheme.typography.bodyMedium.copy(color = LuxuryInkSecondary)

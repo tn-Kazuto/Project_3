@@ -52,7 +52,7 @@ fun HomeScreen(
     onNavigateToRegister: () -> Unit,
     onOpenRecipeDetail: (recipeId: Int) -> Unit,
     onStartCookingMode: (recipeId: Int, title: String) -> Unit,
-    onOpenMyStudio: () -> Unit,
+    onOpenMyStudio: (initialTab: Int) -> Unit,
     onOpenFaq: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenAdminHub: () -> Unit,
@@ -67,11 +67,20 @@ fun HomeScreen(
     var contestToVote by remember { mutableStateOf<ContestDto?>(null) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    var hasResumedOnce by remember { mutableStateOf(false) }
     DisposableEffect(lifecycleOwner, uiState.userRole) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && uiState.userRole != null) {
-                viewModel.loadNotifications()
-                viewModel.loadUserProfile()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (uiState.userRole != null) {
+                    viewModel.loadNotifications()
+                    viewModel.loadUserProfile()
+                }
+                if (hasResumedOnce) {
+                    viewModel.loadRecipes()
+                    viewModel.loadTips()
+                } else {
+                    hasResumedOnce = true
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -190,7 +199,8 @@ fun HomeScreen(
                     onRetry = { viewModel.loadRecipes() },
                     onNavigateToLogin = onNavigateToLogin,
                     onOpenRecipeDetail = onOpenRecipeDetail,
-                    onStartCookingMode = onStartCookingMode
+                    onStartCookingMode = onStartCookingMode,
+                    onOpenMyStudio = { onOpenMyStudio(0) }
                 )
                 1 -> TipsTab(
                     tips = uiState.tips,
@@ -200,10 +210,12 @@ fun HomeScreen(
                     totalPages = uiState.tipTotalPages,
                     totalItems = uiState.tipTotalCount,
                     isLoading = uiState.isTipsLoading,
+                    canPostTip = uiState.userRole != null && !uiState.userRole.equals("CHEF", ignoreCase = true),
                     onSearchChange = viewModel::searchTips,
                     onSelectPage = viewModel::goToTipPage,
                     onRefresh = { viewModel.loadTips() },
-                    onSelectTip = { selectedTip = it }
+                    onSelectTip = { selectedTip = it },
+                    onOpenMyStudio = { onOpenMyStudio(1) }
                 )
                 2 -> ContestsTab(
                     contests = uiState.contests,
@@ -232,7 +244,7 @@ fun HomeScreen(
                     onNavigateToLogin = onNavigateToLogin,
                     onNavigateToRegister = onNavigateToRegister,
                     onLogout = viewModel::logout,
-                    onOpenMyStudio = onOpenMyStudio,
+                    onOpenMyStudio = { onOpenMyStudio(0) },
                     onOpenAccountAndPassword = onOpenAccountAndPassword,
                     onOpenRenewVip = onOpenRenewVip,
                     onOpenFeedback = onOpenFeedback,
@@ -313,7 +325,8 @@ private fun RecipesTab(
     onRetry: () -> Unit,
     onNavigateToLogin: () -> Unit,
     onOpenRecipeDetail: (Int) -> Unit,
-    onStartCookingMode: (Int, String) -> Unit
+    onStartCookingMode: (Int, String) -> Unit,
+    onOpenMyStudio: () -> Unit
 ) {
     val s = LocalAppStrings.current
     val listState = rememberLazyListState()
@@ -372,6 +385,19 @@ private fun RecipesTab(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text(s.signIn, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = onOpenMyStudio,
+                        shape = RoundedCornerShape(6.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LuxuryGoldLight,
+                            contentColor = LuxuryCharcoal
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(s.quickPostBtn, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             }
@@ -674,10 +700,12 @@ private fun TipsTab(
     totalPages: Int,
     totalItems: Int,
     isLoading: Boolean,
+    canPostTip: Boolean,
     onSearchChange: (String) -> Unit,
     onSelectPage: (Int) -> Unit,
     onRefresh: () -> Unit,
-    onSelectTip: (TipDto) -> Unit
+    onSelectTip: (TipDto) -> Unit,
+    onOpenMyStudio: () -> Unit
 ) {
     val s = LocalAppStrings.current
     val listState = rememberLazyListState()
@@ -717,10 +745,32 @@ private fun TipsTab(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
-                        SectionHeading(
-                            eyebrow = s.tipsEyebrow,
-                            title = s.tipsTitle
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                SectionHeading(
+                                    eyebrow = s.tipsEyebrow,
+                                    title = s.tipsTitle
+                                )
+                            }
+                            if (canPostTip) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                    onClick = onOpenMyStudio,
+                                    shape = RoundedCornerShape(6.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = LuxuryCharcoal,
+                                        contentColor = LuxuryGoldLight
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(s.quickPostBtn, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                            }
+                        }
                     }
                     items(tips, key = { it.tipId }) { tip ->
                         LuxuryCard(onClick = { onSelectTip(tip) }) {
@@ -1213,6 +1263,18 @@ private fun AccountTab(
                         ),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
+                    AccountToolRow(
+                        icon = Icons.Default.EditNote,
+                        title = if (uiState.userRole.equals("CHEF", ignoreCase = true)) {
+                            s.myRecipesOnlyTitle
+                        } else {
+                            s.myRecipesAndTipsTitle
+                        },
+                        subtitle = s.myRecipesAndTipsSubtitle,
+                        accentColor = LuxuryGoldDark,
+                        onClick = onOpenMyStudio
+                    )
+                    HorizontalDivider(color = LuxuryBorderLight, modifier = Modifier.padding(horizontal = 16.dp))
                     AccountToolRow(
                         icon = Icons.Default.ManageAccounts,
                         title = s.accountAndPasswordTitle,

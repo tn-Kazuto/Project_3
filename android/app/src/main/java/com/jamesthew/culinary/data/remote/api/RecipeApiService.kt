@@ -1,6 +1,8 @@
 package com.jamesthew.culinary.data.remote.api
 
 import com.jamesthew.culinary.data.remote.model.*
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -33,8 +35,27 @@ interface RecipeApiService {
     @POST("recipes")
     suspend fun createRecipe(@Body request: CreateRecipeRequest): Response<ApiResponse<RecipeDto>>
 
+    @PUT("recipes/{id}")
+    suspend fun updateRecipe(
+        @Path("id") id: Int,
+        @Body request: UpdateRecipeRequest
+    ): Response<ApiResponse<RecipeDto>>
+
     @DELETE("recipes/{id}")
     suspend fun deleteRecipe(@Path("id") id: Int): Response<ApiResponse<Boolean>>
+
+    @Multipart
+    @POST("upload")
+    suspend fun uploadImage(
+        @Part file: MultipartBody.Part,
+        @Part("folder") folder: RequestBody
+    ): Response<ApiResponse<FileUploadResponseDto>>
+
+    @Multipart
+    @POST("upload/contest-media")
+    suspend fun uploadMediaVideo(
+        @Part file: MultipartBody.Part
+    ): Response<ApiResponse<FileUploadResponseDto>>
 
     @POST("recipes/{id}/share")
     suspend fun shareRecipe(
@@ -66,6 +87,12 @@ interface RecipeApiService {
 
     @POST("tips")
     suspend fun createTip(@Body request: CreateTipRequest): Response<ApiResponse<TipDto>>
+
+    @PUT("tips/{id}")
+    suspend fun updateTip(
+        @Path("id") id: Int,
+        @Body request: UpdateTipRequest
+    ): Response<ApiResponse<TipDto>>
 
     @DELETE("tips/{id}")
     suspend fun deleteTip(@Path("id") id: Int): Response<ApiResponse<Boolean>>

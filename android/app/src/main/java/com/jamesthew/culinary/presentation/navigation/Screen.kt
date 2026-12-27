@@ -6,7 +6,9 @@ sealed class Screen(val route: String) {
     object Home : Screen("home")
     object Login : Screen("login")
     object Register : Screen("register")
-    object MyStudio : Screen("my_studio")
+    object MyStudio : Screen("my_studio?tab={tab}") {
+        fun createRoute(tab: Int = 0) = "my_studio?tab=$tab"
+    }
     object Faq : Screen("faq")
     object Feedback : Screen("feedback")
     object AdminHub : Screen("admin_hub")

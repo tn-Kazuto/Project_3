@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.jamesthew.culinary.core.i18n.LocalAppStrings
+import com.jamesthew.culinary.core.network.resolveMediaUrl
 import com.jamesthew.culinary.core.theme.*
 import com.jamesthew.culinary.data.remote.model.RecipeDto
 
@@ -42,7 +43,7 @@ fun RecipeVideoSection(
     val s = LocalAppStrings.current
     val source = remember(recipe.videoUrl) { parseRecipeVideo(recipe.videoUrl) }
     var isPlaying by remember(recipe.recipeId) { mutableStateOf(false) }
-    val poster = recipe.thumbnailUrl?.takeIf { it.isNotBlank() } ?: recipe.coverImageUrl
+    val poster = resolveMediaUrl(recipe.thumbnailUrl?.takeIf { it.isNotBlank() } ?: recipe.coverImageUrl)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
