@@ -92,6 +92,12 @@ interface RecipeApiService {
         @Body request: VoteEntryRequest = VoteEntryRequest()
     ): Response<ApiResponse<VoteEntryResponseDto>>
 
+    @DELETE("contests/entries/{entryId}/vote")
+    suspend fun unvoteContestEntry(
+        @Path("entryId") entryId: Int,
+        @Query("guestEmail") guestEmail: String? = null
+    ): Response<ApiResponse<VoteEntryResponseDto>>
+
     // Announcements
     @GET("announcements")
     suspend fun getAnnouncements(): Response<ApiResponse<List<AnnouncementDto>>>

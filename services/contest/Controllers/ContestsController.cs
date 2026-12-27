@@ -115,6 +115,17 @@ public sealed class ContestsController(
         return response.Success ? Ok(response) : BadRequest(response);
     }
 
+    [HttpDelete("entries/{entryId:int}/vote")]
+    [AllowAnonymous]
+    public async Task<IActionResult> UnvoteEntry(int entryId, [FromQuery] string? guestEmail, CancellationToken cancellationToken)
+    {
+        var userId = GetCurrentUserId();
+        var guestVoteToken = userId.HasValue ? string.Empty : GetGuestVoteToken();
+        var response = await contestService.UnvoteAsync(
+            entryId, new VoteContestEntryRequest { GuestEmail = guestEmail }, userId, guestVoteToken, cancellationToken);
+        return response.Success ? Ok(response) : BadRequest(response);
+    }
+
     [HttpPut("entries/{entryId:int}/winner")]
     [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> SelectWinner(int entryId, CancellationToken cancellationToken)

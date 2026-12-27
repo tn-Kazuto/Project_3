@@ -252,7 +252,9 @@ export const ContestDetailPage = () => {
 
     try {
       setSubmittingVote(true);
-      const res = await contestApi.voteEntry(entry.entryId, {});
+      const res = entry.hasUserVoted
+        ? await contestApi.unvoteEntry(entry.entryId, {})
+        : await contestApi.voteEntry(entry.entryId, {});
       if (res.data?.success) {
         const votedNow = Boolean(res.data.data?.hasVoted);
         setVoteMessage({
@@ -282,9 +284,9 @@ export const ContestDetailPage = () => {
 
     try {
       setSubmittingVote(true);
-      const res = await contestApi.voteEntry(activeVoteEntry.entryId, {
-        guestEmail: guestVoteEmail.trim(),
-      });
+      const res = activeVoteEntry.hasUserVoted
+        ? await contestApi.unvoteEntry(activeVoteEntry.entryId, { guestEmail: guestVoteEmail.trim() })
+        : await contestApi.voteEntry(activeVoteEntry.entryId, { guestEmail: guestVoteEmail.trim() });
       if (res.data?.success) {
         const votedNow = Boolean(res.data.data?.hasVoted);
         setVoteMessage({

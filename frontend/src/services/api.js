@@ -190,6 +190,7 @@ export const contestApi = {
   getEntries: (id, params) => api.get(`/contests/${id}/entries`, { params }),
   getCommunityEntries: (id, params) => api.get(`/contests/${id}/community-entries`, { params }),
   voteEntry: (entryId, data) => api.post(`/contests/entries/${entryId}/vote`, data),
+  unvoteEntry: (entryId, params) => api.delete(`/contests/entries/${entryId}/vote`, { params }),
   selectWinner: (entryId) => api.put(`/contests/entries/${entryId}/winner`),
 };
 

@@ -366,6 +366,38 @@ public sealed class ContestApplicationService(
         return await CastVoteAsync(entryId, userId, identity, cancellationToken);
     }
 
+    public async Task<ApiResponse<ContestVoteResultDto>> UnvoteAsync(
+        int entryId,
+        VoteContestEntryRequest request,
+        int? userId,
+        string guestVoteToken,
+        CancellationToken cancellationToken)
+    {
+        var entrySnapshot = await dbContext.Entries.AsNoTracking()
+            .Where(item => item.EntryId == entryId)
+            .Select(item => new { item.ContestId, item.Contest.IsActive, item.Contest.EndDate })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (entrySnapshot is null)
+        {
+            return ApiResponse<ContestVoteResultDto>.Fail("Contest entry not found.");
+        }
+
+        if (!entrySnapshot.IsActive || entrySnapshot.EndDate < DateTime.UtcNow)
+        {
+            return ApiResponse<ContestVoteResultDto>.Fail("Voting is closed for this contest.");
+        }
+
+        bool hasWinner = await dbContext.Entries.AsNoTracking()
+            .AnyAsync(item => item.ContestId == entrySnapshot.ContestId && item.IsWinner, cancellationToken);
+        if (hasWinner)
+        {
+            return ApiResponse<ContestVoteResultDto>.Fail("Voting is closed because a winner has already been declared for this contest.");
+        }
+
+        var identity = CreateVoteIdentity(entryId, request, userId, guestVoteToken, entrySnapshot.EndDate);
+        return await RemoveVoteAsync(entryId, userId, identity, cancellationToken);
+    }
+
     private static ApiResponse<ContestVoteResultDto> AlreadyVoted() =>
         ApiResponse<ContestVoteResultDto>.Fail("You have already voted for this culinary entry.");
 
@@ -458,39 +490,93 @@ public sealed class ContestApplicationService(
         VoteIdentity identity,
         CancellationToken cancellationToken)
     {
+        var reserved = await redisVoteGuard.TryReserveAsync(identity.RedisKey, identity.TtlSeconds, cancellationToken);
+        if (reserved == false)
+        {
+            return AlreadyVoted();
+        }
+
         try
         {
-            var response = await PersistToggleVoteAsync(entryId, userId, identity, cancellationToken);
-            if (!response.Success || response.Data is null)
+            var response = await PersistVoteAsync(entryId, userId, identity, cancellationToken);
+            if (!response.Success)
             {
+                await ReleaseReservationAsync(identity, reserved, cancellationToken);
                 return response;
             }
 
-            var vote = response.Data;
-            if (vote.HasVoted)
-            {
-                await redisVoteGuard.TryReserveAsync(identity.RedisKey, identity.TtlSeconds, cancellationToken);
-            }
-            else
-            {
-                await redisVoteGuard.ReleaseAsync(identity.RedisKey, cancellationToken);
-            }
-
-            await redisVoteGuard.SetVoteCountAsync($"contest:count:{entryId}", vote.NewVoteCount, cancellationToken);
+            var vote = response.Data!;
+            var counter = await redisVoteGuard.SynchronizeVoteCountAsync(
+                $"contest:count:{entryId}", vote.NewVoteCount, cancellationToken);
+            vote.NewVoteCount = counter ?? vote.NewVoteCount;
             return response;
+        }
+        catch (OperationCanceledException)
+        {
+            await ReleaseReservationAsync(identity, reserved, CancellationToken.None);
+            throw;
         }
         catch (DbUpdateException exception) when (IsDuplicateVoteViolation(exception))
         {
+            await ReleaseReservationAsync(identity, reserved, cancellationToken);
             return AlreadyVoted();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogError(exception, "Failed to toggle vote for contest entry {EntryId}.", entryId);
+            await ReleaseReservationAsync(identity, reserved, cancellationToken);
+            logger.LogError(exception, "Failed to persist vote for contest entry {EntryId}.", entryId);
             throw;
         }
     }
 
-    private async Task<ApiResponse<ContestVoteResultDto>> PersistToggleVoteAsync(
+    private async Task<ApiResponse<ContestVoteResultDto>> PersistVoteAsync(
+        int entryId,
+        int? userId,
+        VoteIdentity identity,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, cancellationToken)
+            : null;
+        var entry = await dbContext.Entries.FirstAsync(item => item.EntryId == entryId, cancellationToken);
+        if (await HasAlreadyVotedAsync(entryId, userId, identity.VoterKey, identity.VoterIpOrEmail, cancellationToken))
+        {
+            if (transaction is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+            return AlreadyVoted();
+        }
+
+        var now = DateTime.UtcNow;
+        entry.VoteCount++;
+        dbContext.Votes.Add(CreateVote(entryId, userId, identity));
+        dbContext.OutboxMessages.Add(new ContestOutboxMessage
+        {
+            RoutingKey = MessagingConstants.RoutingKeys.ContestVoteCasted,
+            Payload = JsonSerializer.Serialize(new ContestVoteCastedEvent(
+                entry.ContestId,
+                entryId,
+                entry.VoteCount,
+                now)),
+            CreatedAtUtc = now
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+        return ApiResponse<ContestVoteResultDto>.Ok(new ContestVoteResultDto
+        {
+            EntryId = entryId,
+            NewVoteCount = entry.VoteCount,
+            HasVoted = true,
+            Message = "Your vote has been successfully recorded. Thank you for supporting community creations!"
+        });
+    }
+
+    private async Task<ApiResponse<ContestVoteResultDto>> RemoveVoteAsync(
         int entryId,
         int? userId,
         VoteIdentity identity,
@@ -507,25 +593,18 @@ public sealed class ContestApplicationService(
                  vote.VoterIpOrEmail == identity.VoterIpOrEmail || vote.VoterKey == identity.VoterKey),
             cancellationToken);
 
+        if (existingVote is null)
+        {
+            if (transaction is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+            return ApiResponse<ContestVoteResultDto>.Fail("You have not voted for this culinary entry.");
+        }
+
         var now = DateTime.UtcNow;
-        bool hasVoted;
-        string message;
-
-        if (existingVote is not null)
-        {
-            dbContext.Votes.Remove(existingVote);
-            entry.VoteCount = Math.Max(0, entry.VoteCount - 1);
-            hasVoted = false;
-            message = "Your vote has been removed.";
-        }
-        else
-        {
-            entry.VoteCount++;
-            dbContext.Votes.Add(CreateVote(entryId, userId, identity));
-            hasVoted = true;
-            message = "Your vote has been successfully recorded. Thank you for supporting community creations!";
-        }
-
+        dbContext.Votes.Remove(existingVote);
+        entry.VoteCount = Math.Max(0, entry.VoteCount - 1);
         dbContext.OutboxMessages.Add(new ContestOutboxMessage
         {
             RoutingKey = MessagingConstants.RoutingKeys.ContestVoteCasted,
@@ -542,12 +621,15 @@ public sealed class ContestApplicationService(
             await transaction.CommitAsync(cancellationToken);
         }
 
+        await redisVoteGuard.ReleaseAsync(identity.RedisKey, cancellationToken);
+        await redisVoteGuard.SetVoteCountAsync($"contest:count:{entryId}", entry.VoteCount, cancellationToken);
+
         return ApiResponse<ContestVoteResultDto>.Ok(new ContestVoteResultDto
         {
             EntryId = entryId,
             NewVoteCount = entry.VoteCount,
-            HasVoted = hasVoted,
-            Message = message
+            HasVoted = false,
+            Message = "Your vote has been removed."
         });
     }
 

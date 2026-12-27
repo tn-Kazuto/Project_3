@@ -327,7 +327,14 @@ class HomeViewModel @Inject constructor(
 
     fun voteContestEntry(entryId: Int, guestEmail: String? = null) {
         viewModelScope.launch {
-            when (val res = recipeRepository.voteContestEntry(entryId, guestEmail)) {
+            val alreadyVoted = _uiState.value.votingEntries
+                .firstOrNull { it.entryId == entryId }?.hasUserVoted == true
+            val res = if (alreadyVoted) {
+                recipeRepository.unvoteContestEntry(entryId, guestEmail)
+            } else {
+                recipeRepository.voteContestEntry(entryId, guestEmail)
+            }
+            when (res) {
                 is NetworkResult.Success -> {
                     val hasVoted = res.data.hasVoted
                     val msg = res.data.message?.takeIf { it.isNotBlank() }

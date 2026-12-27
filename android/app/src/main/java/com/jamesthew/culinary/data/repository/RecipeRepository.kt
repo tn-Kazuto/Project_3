@@ -239,7 +239,21 @@ class RecipeRepository @Inject constructor(
             if (response.isSuccessful && body != null && body.success && body.data != null) {
                 NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to update your vote."))
+                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to record your vote."))
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
+        }
+    }
+
+    suspend fun unvoteContestEntry(entryId: Int, guestEmail: String? = null): NetworkResult<VoteEntryResponseDto> {
+        return try {
+            val response = recipeApi.unvoteContestEntry(entryId, guestEmail)
+            val body = response.body()
+            if (response.isSuccessful && body != null && body.success && body.data != null) {
+                NetworkResult.Success(body.data)
+            } else {
+                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to remove your vote."))
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")
