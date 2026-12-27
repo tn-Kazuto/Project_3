@@ -329,12 +329,19 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             when (val res = recipeRepository.voteContestEntry(entryId, guestEmail)) {
                 is NetworkResult.Success -> {
+                    val hasVoted = res.data.hasVoted
+                    val msg = res.data.message?.takeIf { it.isNotBlank() }
+                        ?: if (hasVoted) "Your vote has been recorded!" else "Your vote has been removed."
                     _uiState.value = _uiState.value.copy(
-                        actionMessage = "Vote recorded!",
-                        votingFeedbackMessage = "Your vote has been recorded!",
+                        actionMessage = if (hasVoted) "Vote recorded!" else "Vote removed.",
+                        votingFeedbackMessage = msg,
                         votingFeedbackIsError = false,
                         votingEntries = _uiState.value.votingEntries.map {
-                            if (it.entryId == entryId) it.copy(voteCount = res.data, hasUserVoted = true) else it
+                            if (it.entryId == entryId) {
+                                it.copy(voteCount = res.data.newVoteCount, hasUserVoted = hasVoted)
+                            } else {
+                                it
+                            }
                         }
                     )
                 }

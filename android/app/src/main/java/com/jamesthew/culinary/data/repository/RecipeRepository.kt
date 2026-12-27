@@ -232,14 +232,14 @@ class RecipeRepository @Inject constructor(
         }
     }
 
-    suspend fun voteContestEntry(entryId: Int, guestEmail: String? = null): NetworkResult<Int> {
+    suspend fun voteContestEntry(entryId: Int, guestEmail: String? = null): NetworkResult<VoteEntryResponseDto> {
         return try {
             val response = recipeApi.voteContestEntry(entryId, VoteEntryRequest(guestEmail))
             val body = response.body()
-            if (response.isSuccessful && body != null && body.success) {
-                NetworkResult.Success(body.data?.newVoteCount ?: 0)
+            if (response.isSuccessful && body != null && body.success && body.data != null) {
+                NetworkResult.Success(body.data)
             } else {
-                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to record your vote."))
+                NetworkResult.Error(extractErrorMessage(response, body?.message, "Unable to update your vote."))
             }
         } catch (e: Exception) {
             NetworkResult.Error(e.localizedMessage ?: "Network connection error.")

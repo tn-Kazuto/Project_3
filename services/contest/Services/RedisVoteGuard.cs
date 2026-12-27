@@ -58,6 +58,18 @@ public sealed class RedisVoteGuard(IConfiguration configuration, ILogger<RedisVo
         }
     }
 
+    public async Task SetVoteCountAsync(string key, int sqlVoteCount, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ExecuteAsync(["SET", key, sqlVoteCount.ToString(CultureInfo.InvariantCulture), "EX", "31536000"], cancellationToken);
+        }
+        catch (Exception exception) when (IsRedisUnavailable(exception))
+        {
+            logger.LogDebug(exception, "Could not update Redis vote counter.");
+        }
+    }
+
     public static string Hash(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 

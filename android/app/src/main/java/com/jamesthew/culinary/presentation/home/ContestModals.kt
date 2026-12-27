@@ -457,7 +457,7 @@ fun CommunityVotingDialog(
                         rankIndex = idx,
                         isLeader = idx == 0 && sortByVotes && entry.voteCount > 0,
                         isVotingOpen = isVotingOpen,
-                        canVoteNow = !entry.hasUserVoted && (isAuthenticated || guestEmail.isNotBlank()),
+                        canVoteNow = isAuthenticated || guestEmail.isNotBlank(),
                         onVote = {
                             if (!isAuthenticated && !isValidEmail(guestEmail.trim())) {
                                 localEmailError = "Please enter a valid email address above before voting."

@@ -23,7 +23,6 @@ import com.jamesthew.culinary.core.theme.*
 import com.jamesthew.culinary.presentation.common.LuxuryBadge
 import com.jamesthew.culinary.presentation.common.LuxuryCard
 import com.jamesthew.culinary.presentation.common.LuxuryTopBar
-import com.jamesthew.culinary.presentation.recipe.video.RecipeVideoSection
 
 @Composable
 fun RecipeDetailScreen(
@@ -200,9 +199,6 @@ fun RecipeDetailScreen(
                                 fontWeight = FontWeight.Bold
                             )
                         }
-
-                        // Inline Video Masterclass
-                        RecipeVideoSection(recipe = recipe)
 
                         // Ingredients Card
                         LuxuryCard {

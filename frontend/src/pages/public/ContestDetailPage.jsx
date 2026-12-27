@@ -243,8 +243,6 @@ export const ContestDetailPage = () => {
   };
 
   const handleVote = async (entry) => {
-    if (entry.hasUserVoted) return;
-
     if (!isAuthenticated) {
       setActiveVoteEntry(entry);
       setGuestVoteEmail('');
@@ -256,11 +254,17 @@ export const ContestDetailPage = () => {
       setSubmittingVote(true);
       const res = await contestApi.voteEntry(entry.entryId, {});
       if (res.data?.success) {
-        setVoteMessage({ type: 'success', text: 'Thank you! Your community vote has been recorded.' });
+        const votedNow = Boolean(res.data.data?.hasVoted);
+        setVoteMessage({
+          type: 'success',
+          text: res.data.data?.message || (votedNow
+            ? 'Thank you! Your community vote has been recorded.'
+            : 'Your vote has been removed.'),
+        });
         setEntries((prev) =>
           prev.map((item) =>
             item.entryId === entry.entryId
-              ? { ...item, voteCount: res.data.data.newVoteCount, hasUserVoted: true }
+              ? { ...item, voteCount: res.data.data.newVoteCount, hasUserVoted: votedNow }
               : item
           )
         );
@@ -282,14 +286,17 @@ export const ContestDetailPage = () => {
         guestEmail: guestVoteEmail.trim(),
       });
       if (res.data?.success) {
+        const votedNow = Boolean(res.data.data?.hasVoted);
         setVoteMessage({
           type: 'success',
-          text: 'Thank you! Your guest vote has been verified and recorded.',
+          text: res.data.data?.message || (votedNow
+            ? 'Thank you! Your guest vote has been verified and recorded.'
+            : 'Your guest vote has been removed.'),
         });
         setEntries((prev) =>
           prev.map((item) =>
             item.entryId === activeVoteEntry.entryId
-              ? { ...item, voteCount: res.data.data.newVoteCount, hasUserVoted: true }
+              ? { ...item, voteCount: res.data.data.newVoteCount, hasUserVoted: votedNow }
               : item
           )
         );
@@ -750,8 +757,9 @@ export const ContestDetailPage = () => {
                       <button
                         type="button"
                         className="btn btn-sm font-monospace text-uppercase px-3"
-                        disabled={entry.hasUserVoted || submittingVote || ended}
+                        disabled={submittingVote || ended}
                         onClick={() => handleVote(entry)}
+                        title={entry.hasUserVoted ? 'Click again to remove your vote' : 'Vote for this entry'}
                         style={{
                           borderRadius: 0,
                           backgroundColor: entry.hasUserVoted
@@ -761,7 +769,7 @@ export const ContestDetailPage = () => {
                           letterSpacing: '0.08em',
                         }}
                       >
-                        {entry.hasUserVoted ? 'Voted' : ended ? 'Voting Closed' : 'Vote'}
+                        {ended ? 'Voting Closed' : entry.hasUserVoted ? 'Voted · Unvote' : 'Vote'}
                       </button>
                     </div>
                   </div>

@@ -15,19 +15,29 @@ sealed interface RecipeVideoSource {
 private val YOUTUBE_ID = Regex("^[A-Za-z0-9_-]{11}$")
 private val YOUTUBE_PATH_ID = Regex("^/(?:embed/|shorts/|live/|v/)?([A-Za-z0-9_-]{11})", RegexOption.IGNORE_CASE)
 private val DIRECT_VIDEO_EXTENSIONS = setOf("mp4", "webm", "ogg", "mov")
+private val LOCAL_HTTP_HOSTS = setOf("10.0.2.2", "localhost", "127.0.0.1")
+private const val LOCAL_MEDIA_ORIGIN = "http://10.0.2.2:8000"
 
 fun parseRecipeVideo(raw: String?): RecipeVideoSource? {
     val value = raw?.trim().orEmpty()
     if (value.isEmpty()) return null
 
+    val normalizedValue = if (value.startsWith("/uploads/", ignoreCase = true)) {
+        "$LOCAL_MEDIA_ORIGIN$value"
+    } else {
+        value
+    }
+
     val uri = try {
-        URI(value)
+        URI(normalizedValue)
     } catch (_: URISyntaxException) {
         return null
     }
-    if (!uri.scheme.equals("https", ignoreCase = true)) return null
-
     val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
+    val isHttps = uri.scheme.equals("https", ignoreCase = true)
+    val isAllowedLocalHttp = uri.scheme.equals("http", ignoreCase = true) && host in LOCAL_HTTP_HOSTS
+    if (!isHttps && !isAllowedLocalHttp) return null
+
     val path = uri.path.orEmpty()
 
     return when (host) {

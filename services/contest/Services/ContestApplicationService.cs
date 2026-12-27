@@ -458,46 +458,39 @@ public sealed class ContestApplicationService(
         VoteIdentity identity,
         CancellationToken cancellationToken)
     {
-        var reserved = await redisVoteGuard.TryReserveAsync(identity.RedisKey, identity.TtlSeconds, cancellationToken);
-        if (reserved == false)
-        {
-            return AlreadyVoted();
-        }
-
         try
         {
-            var response = await PersistVoteAsync(entryId, userId, identity, cancellationToken);
-            if (!response.Success)
+            var response = await PersistToggleVoteAsync(entryId, userId, identity, cancellationToken);
+            if (!response.Success || response.Data is null)
             {
-                await ReleaseReservationAsync(identity, reserved, cancellationToken);
                 return response;
             }
 
-            var vote = response.Data!;
-            var counter = await redisVoteGuard.SynchronizeVoteCountAsync(
-                $"contest:count:{entryId}", vote.NewVoteCount, cancellationToken);
-            vote.NewVoteCount = counter ?? vote.NewVoteCount;
+            var vote = response.Data;
+            if (vote.HasVoted)
+            {
+                await redisVoteGuard.TryReserveAsync(identity.RedisKey, identity.TtlSeconds, cancellationToken);
+            }
+            else
+            {
+                await redisVoteGuard.ReleaseAsync(identity.RedisKey, cancellationToken);
+            }
+
+            await redisVoteGuard.SetVoteCountAsync($"contest:count:{entryId}", vote.NewVoteCount, cancellationToken);
             return response;
-        }
-        catch (OperationCanceledException)
-        {
-            await ReleaseReservationAsync(identity, reserved, CancellationToken.None);
-            throw;
         }
         catch (DbUpdateException exception) when (IsDuplicateVoteViolation(exception))
         {
-            await ReleaseReservationAsync(identity, reserved, cancellationToken);
             return AlreadyVoted();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await ReleaseReservationAsync(identity, reserved, cancellationToken);
-            logger.LogError(exception, "Failed to persist vote for contest entry {EntryId}.", entryId);
+            logger.LogError(exception, "Failed to toggle vote for contest entry {EntryId}.", entryId);
             throw;
         }
     }
 
-    private async Task<ApiResponse<ContestVoteResultDto>> PersistVoteAsync(
+    private async Task<ApiResponse<ContestVoteResultDto>> PersistToggleVoteAsync(
         int entryId,
         int? userId,
         VoteIdentity identity,
@@ -508,18 +501,31 @@ public sealed class ContestApplicationService(
                 System.Data.IsolationLevel.Serializable, cancellationToken)
             : null;
         var entry = await dbContext.Entries.FirstAsync(item => item.EntryId == entryId, cancellationToken);
-        if (await HasAlreadyVotedAsync(entryId, userId, identity.VoterKey, identity.VoterIpOrEmail, cancellationToken))
-        {
-            if (transaction is not null)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-            }
-            return AlreadyVoted();
-        }
+        var existingVote = await dbContext.Votes.FirstOrDefaultAsync(
+            vote => vote.ContestEntryId == entryId &&
+                ((userId.HasValue && vote.UserId == userId.Value) ||
+                 vote.VoterIpOrEmail == identity.VoterIpOrEmail || vote.VoterKey == identity.VoterKey),
+            cancellationToken);
 
         var now = DateTime.UtcNow;
-        entry.VoteCount++;
-        dbContext.Votes.Add(CreateVote(entryId, userId, identity));
+        bool hasVoted;
+        string message;
+
+        if (existingVote is not null)
+        {
+            dbContext.Votes.Remove(existingVote);
+            entry.VoteCount = Math.Max(0, entry.VoteCount - 1);
+            hasVoted = false;
+            message = "Your vote has been removed.";
+        }
+        else
+        {
+            entry.VoteCount++;
+            dbContext.Votes.Add(CreateVote(entryId, userId, identity));
+            hasVoted = true;
+            message = "Your vote has been successfully recorded. Thank you for supporting community creations!";
+        }
+
         dbContext.OutboxMessages.Add(new ContestOutboxMessage
         {
             RoutingKey = MessagingConstants.RoutingKeys.ContestVoteCasted,
@@ -535,12 +541,13 @@ public sealed class ContestApplicationService(
         {
             await transaction.CommitAsync(cancellationToken);
         }
+
         return ApiResponse<ContestVoteResultDto>.Ok(new ContestVoteResultDto
         {
             EntryId = entryId,
             NewVoteCount = entry.VoteCount,
-            HasVoted = true,
-            Message = "Your vote has been successfully recorded. Thank you for supporting community creations!"
+            HasVoted = hasVoted,
+            Message = message
         });
     }
 

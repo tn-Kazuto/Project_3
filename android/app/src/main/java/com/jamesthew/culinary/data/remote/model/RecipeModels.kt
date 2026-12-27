@@ -138,7 +138,9 @@ data class VoteEntryRequest(
 )
 
 data class VoteEntryResponseDto(
-    @SerializedName("newVoteCount") val newVoteCount: Int = 0
+    @SerializedName("newVoteCount") val newVoteCount: Int = 0,
+    @SerializedName("hasVoted") val hasVoted: Boolean = true,
+    @SerializedName("message") val message: String? = null
 )
 
 data class AnnouncementDto(
