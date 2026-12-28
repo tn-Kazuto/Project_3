@@ -162,6 +162,7 @@ export const recipeApi = {
   delete: (id) => api.delete(`/recipes/${id}`),
   share: (id, channel = 'external') => api.post(`/recipes/${id}/share`, { channel }),
   getShareCount: (id) => api.get(`/recipes/${id}/shares`, { timeout: 5000 }),
+  getPopularityAnalytics: (params, signal) => api.get('/recipes/analytics/popularity', { params, signal }),
 };
 
 export const tipApi = {
@@ -183,6 +184,7 @@ export const contestApi = {
   getAll: (params) => api.get('/contests', { params }),
   getSummary: () => api.get('/contests/summary'),
   getPaged: (params) => api.get('/contests/paged', { params }),
+  getPopularityAnalytics: (params, signal) => api.get('/contests/analytics/popularity', { params, signal }),
   getById: (id) => api.get(`/contests/${id}`),
   create: (data) => api.post('/contests', data),
   delete: (id) => api.delete(`/contests/${id}`),
@@ -207,6 +209,7 @@ export const feedbackApi = {
   getByRecipe: (recipeId) => api.get(`/feedbacks/recipe/${recipeId}`),
   getAll: () => api.get('/feedbacks'),
   getPaged: (params) => api.get('/feedbacks/paged', { params }),
+  getPopularityAnalytics: (params, signal) => api.get('/feedbacks/analytics/popularity', { params, signal }),
   delete: (id) => api.delete(`/feedbacks/${id}`),
 };
 

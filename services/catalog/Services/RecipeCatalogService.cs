@@ -29,13 +29,14 @@ public sealed class RecipeCatalogService(
         bool? isFreeOnly,
         CatalogActor actor,
         CancellationToken cancellationToken,
-        bool includePreviews = false)
+        bool includePreviews = false,
+        string? sortBy = null)
     {
         var hasFullAccess = await HasFullPremiumAccessAsync(actor, cancellationToken);
         var limitToFree = isFreeOnly == true || (!hasFullAccess && !includePreviews);
         var paidOnly = (hasFullAccess || includePreviews) && !limitToFree && isFreeOnly == false;
         var cacheKey = !hasFullAccess && !includePreviews
-            ? await BuildListCacheKeyAsync(search, categoryId, contentType, cancellationToken)
+            ? await BuildListCacheKeyAsync(search, categoryId, contentType, sortBy, cancellationToken)
             : null;
 
         if (cacheKey is not null)
@@ -48,8 +49,7 @@ public sealed class RecipeCatalogService(
             }
         }
 
-        var recipes = await BuildQuery(search, categoryId, contentType, limitToFree, paidOnly)
-            .OrderByDescending(recipe => recipe.CreatedAt)
+        var recipes = await ApplySort(BuildQuery(search, categoryId, contentType, limitToFree, paidOnly), sortBy)
             .Take(50)
             .ToListAsync(cancellationToken);
         var result = recipes.Select(recipe => MapForViewer(recipe, hasFullAccess)).ToList();
@@ -70,7 +70,8 @@ public sealed class RecipeCatalogService(
         bool? isFreeOnly,
         CatalogActor actor,
         CancellationToken cancellationToken,
-        bool includePreviews = false)
+        bool includePreviews = false,
+        string? sortBy = null)
     {
         var hasFullAccess = await HasFullPremiumAccessAsync(actor, cancellationToken);
         var limitToFree = isFreeOnly == true || (!hasFullAccess && !includePreviews);
@@ -78,7 +79,7 @@ public sealed class RecipeCatalogService(
         var safePage = Math.Max(1, page);
         var safePageSize = Math.Clamp(pageSize, 1, 50);
         var cacheKey = !hasFullAccess && !includePreviews
-            ? await BuildPageCacheKeyAsync(search, categoryId, contentType, safePage, safePageSize, cancellationToken)
+            ? await BuildPageCacheKeyAsync(search, categoryId, contentType, sortBy, safePage, safePageSize, cancellationToken)
             : null;
 
         if (cacheKey is not null)
@@ -93,7 +94,7 @@ public sealed class RecipeCatalogService(
 
         var query = BuildQuery(search, categoryId, contentType, limitToFree, paidOnly);
         var totalCount = await query.CountAsync(cancellationToken);
-        var recipes = await query.OrderByDescending(recipe => recipe.CreatedAt).ThenByDescending(recipe => recipe.RecipeId)
+        var recipes = await ApplySort(query, sortBy)
             .Skip((safePage - 1) * safePageSize)
             .Take(safePageSize)
             .ToListAsync(cancellationToken);
@@ -113,6 +114,104 @@ public sealed class RecipeCatalogService(
         return ApiResponse<PagedResult<RecipeDto>>.Ok(result);
     }
 
+    public async Task<ApiResponse<CatalogPopularityAnalyticsDto>> GetPopularityAnalyticsAsync(
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var safeLimit = Math.Clamp(limit, 1, 50);
+        var recipes = await dbContext.Recipes.AsNoTracking()
+            .Include(r => r.Category)
+            .ToListAsync(cancellationToken);
+        var tips = await dbContext.Tips.AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        var topRecipes = recipes
+            .Select(r => new TopRecipeStatDto
+            {
+                RecipeId = r.RecipeId,
+                Title = r.Title,
+                AuthorId = r.AuthorId,
+                AuthorName = r.AuthorName,
+                CategoryName = r.Category?.CategoryName ?? "Culinary",
+                IsFree = r.IsFree,
+                ContentType = r.ContentType,
+                ViewCount = r.ViewCount,
+                ShareCount = r.ShareCount,
+                FeedbackCount = r.FeedbackCount,
+                EngagementScore = r.ViewCount + (r.ShareCount * 3) + (r.FeedbackCount * 5),
+                CreatedAt = r.CreatedAt
+            })
+            .OrderByDescending(r => r.EngagementScore)
+            .ThenByDescending(r => r.ViewCount)
+            .ThenByDescending(r => r.CreatedAt)
+            .Take(safeLimit)
+            .ToList();
+
+        var topTips = tips
+            .Select(t => new TopTipStatDto
+            {
+                TipId = t.TipId,
+                Title = t.Title,
+                AuthorId = t.AuthorId,
+                AuthorName = t.AuthorName,
+                IsFree = t.IsFree,
+                HasVideo = !string.IsNullOrWhiteSpace(t.VideoUrl),
+                ViewCount = t.ViewCount,
+                CreatedAt = t.CreatedAt
+            })
+            .OrderByDescending(t => t.ViewCount)
+            .ThenByDescending(t => t.CreatedAt)
+            .Take(safeLimit)
+            .ToList();
+
+        var creatorMap = new Dictionary<int, TopCreatorStatDto>();
+        foreach (var r in recipes)
+        {
+            if (!creatorMap.TryGetValue(r.AuthorId, out var creator))
+            {
+                creator = new TopCreatorStatDto { AuthorId = r.AuthorId, AuthorName = r.AuthorName };
+                creatorMap[r.AuthorId] = creator;
+            }
+            creator.RecipeCount += 1;
+            creator.TotalViews += r.ViewCount;
+            creator.TotalShares += r.ShareCount;
+            creator.TotalFeedbacks += r.FeedbackCount;
+        }
+
+        foreach (var t in tips)
+        {
+            if (!creatorMap.TryGetValue(t.AuthorId, out var creator))
+            {
+                creator = new TopCreatorStatDto { AuthorId = t.AuthorId, AuthorName = t.AuthorName };
+                creatorMap[t.AuthorId] = creator;
+            }
+            creator.TipCount += 1;
+            creator.TotalViews += t.ViewCount;
+        }
+
+        foreach (var creator in creatorMap.Values)
+        {
+            creator.EngagementScore = creator.TotalViews + (creator.TotalShares * 3) + (creator.TotalFeedbacks * 5);
+        }
+
+        var topCreators = creatorMap.Values
+            .OrderByDescending(c => c.EngagementScore)
+            .ThenByDescending(c => c.RecipeCount + c.TipCount)
+            .Take(safeLimit)
+            .ToList();
+
+        return ApiResponse<CatalogPopularityAnalyticsDto>.Ok(new CatalogPopularityAnalyticsDto
+        {
+            TotalRecipeViews = recipes.Sum(r => r.ViewCount),
+            TotalTipViews = tips.Sum(t => t.ViewCount),
+            TotalRecipeShares = recipes.Sum(r => r.ShareCount),
+            TotalRecipeFeedbacks = recipes.Sum(r => r.FeedbackCount),
+            TopRecipes = topRecipes,
+            TopTips = topTips,
+            TopCreators = topCreators
+        });
+    }
+
     public async Task<ApiResponse<RecipeDto>> GetByIdAsync(
         int id,
         CatalogActor actor,
@@ -126,6 +225,8 @@ public sealed class RecipeCatalogService(
         {
             if (actor.UserId is null)
             {
+                await IncrementViewCountAsync(recipe.RecipeId, cancellationToken);
+                recipe.ViewCount += 1;
                 return ApiResponse<RecipeDto>.Ok(
                     MapToPreviewDto(recipe),
                     "PREVIEW: Viewing complimentary 30% access of exclusive recipe.");
@@ -144,6 +245,8 @@ public sealed class RecipeCatalogService(
             }
         }
 
+        await IncrementViewCountAsync(recipe.RecipeId, cancellationToken);
+        recipe.ViewCount += 1;
         return ApiResponse<RecipeDto>.Ok(MapToDto(recipe));
     }
 
@@ -345,14 +448,61 @@ public sealed class RecipeCatalogService(
         return query;
     }
 
+    private async Task IncrementViewCountAsync(int recipeId, CancellationToken cancellationToken)
+    {
+        if (dbContext.Database.IsRelational())
+        {
+            await dbContext.Recipes
+                .Where(item => item.RecipeId == recipeId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.ViewCount, item => item.ViewCount + 1), cancellationToken);
+        }
+        else
+        {
+            var tracked = await dbContext.Recipes.FirstOrDefaultAsync(item => item.RecipeId == recipeId, cancellationToken);
+            if (tracked is not null)
+            {
+                tracked.ViewCount += 1;
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+    }
+
+    private static IQueryable<RecipeRecord> ApplySort(IQueryable<RecipeRecord> query, string? sortBy) =>
+        sortBy?.Trim().ToLowerInvariant() switch
+        {
+            "most_popular" => query
+                .OrderByDescending(r => r.ViewCount + (r.ShareCount * 3) + (r.FeedbackCount * 5))
+                .ThenByDescending(r => r.ViewCount)
+                .ThenByDescending(r => r.RecipeId),
+            "most_viewed" => query
+                .OrderByDescending(r => r.ViewCount)
+                .ThenByDescending(r => r.CreatedAt)
+                .ThenByDescending(r => r.RecipeId),
+            "most_shared" => query
+                .OrderByDescending(r => r.ShareCount)
+                .ThenByDescending(r => r.ViewCount)
+                .ThenByDescending(r => r.RecipeId),
+            "most_reviewed" => query
+                .OrderByDescending(r => r.FeedbackCount)
+                .ThenByDescending(r => r.ViewCount)
+                .ThenByDescending(r => r.RecipeId),
+            "oldest" => query
+                .OrderBy(r => r.CreatedAt)
+                .ThenBy(r => r.RecipeId),
+            _ => query
+                .OrderByDescending(r => r.CreatedAt)
+                .ThenByDescending(r => r.RecipeId)
+        };
+
     private async Task<string> BuildListCacheKeyAsync(
         string? search,
         int? categoryId,
         string? contentType,
+        string? sortBy,
         CancellationToken cancellationToken)
     {
         var versionedPrefix = await cache.VersionedKeyAsync("catalog:recipes:list", cancellationToken);
-        var hash = CatalogCacheJson.HashKey(search, categoryId?.ToString(), contentType);
+        var hash = CatalogCacheJson.HashKey(search, categoryId?.ToString(), contentType, sortBy);
         return $"{versionedPrefix}:{hash}";
     }
 
@@ -360,12 +510,13 @@ public sealed class RecipeCatalogService(
         string? search,
         int? categoryId,
         string? contentType,
+        string? sortBy,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
     {
         var versionedPrefix = await cache.VersionedKeyAsync("catalog:recipes:page", cancellationToken);
-        var hash = CatalogCacheJson.HashKey(search, categoryId?.ToString(), contentType,
+        var hash = CatalogCacheJson.HashKey(search, categoryId?.ToString(), contentType, sortBy,
             page.ToString(), pageSize.ToString());
         return $"{versionedPrefix}:{hash}";
     }
@@ -402,6 +553,7 @@ public sealed class RecipeCatalogService(
         ThumbnailUrl = recipe.ThumbnailUrl,
         ShareCount = recipe.ShareCount,
         FeedbackCount = recipe.FeedbackCount,
+        ViewCount = recipe.ViewCount,
         CreatedAt = recipe.CreatedAt,
         UpdatedAt = recipe.UpdatedAt,
         AccessLevel = "PREVIEW",
@@ -425,6 +577,7 @@ public sealed class RecipeCatalogService(
         ThumbnailUrl = recipe.ThumbnailUrl,
         ShareCount = recipe.ShareCount,
         FeedbackCount = recipe.FeedbackCount,
+        ViewCount = recipe.ViewCount,
         CreatedAt = recipe.CreatedAt,
         UpdatedAt = recipe.UpdatedAt,
         AccessLevel = "FULL",

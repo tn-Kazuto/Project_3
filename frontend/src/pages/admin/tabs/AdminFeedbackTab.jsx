@@ -6,6 +6,8 @@ export const AdminFeedbackTab = ({
   filteredFeedbacks = [],
   feedbackFilter,
   setFeedbackFilter,
+  sortBy = 'newest',
+  onSortByChange,
   setListLoading,
   setPages,
   totalCounts,
@@ -35,9 +37,12 @@ export const AdminFeedbackTab = ({
     setSearch('');
     setSelectedRating('');
     setMediaOnly(false);
+    if (onSortByChange && sortBy !== 'newest') {
+      onSortByChange('newest');
+    }
   };
 
-  const hasActiveLocalFilters = Boolean(search || selectedRating || mediaOnly);
+  const hasActiveLocalFilters = Boolean(search || selectedRating || mediaOnly || sortBy !== 'newest');
 
   // Client-side filtering on current page
   const displayFeedbacks = useMemo(() => {
@@ -162,7 +167,7 @@ export const AdminFeedbackTab = ({
         style={{ backgroundColor: 'var(--dp-color-ground-2)', borderColor: 'var(--dp-color-rule)' }}
       >
         <form className="row g-2 align-items-end" onSubmit={handleSearchSubmit}>
-          <div className="col-12 col-md-5">
+          <div className="col-12 col-md-4">
             <label
               className="form-label small fw-semibold text-uppercase font-monospace mb-1"
               htmlFor="feedback-search-input"
@@ -190,7 +195,7 @@ export const AdminFeedbackTab = ({
             </div>
           </div>
 
-          <div className="col-6 col-md-3">
+          <div className="col-6 col-md-2">
             <label
               className="form-label small fw-semibold text-uppercase font-monospace mb-1"
               htmlFor="feedback-rating-select"
@@ -206,11 +211,34 @@ export const AdminFeedbackTab = ({
               style={{ borderRadius: 0, borderColor: 'var(--dp-color-rule)' }}
             >
               <option value="">All Ratings</option>
-              <option value="5">★★★★★ 5 Stars Only</option>
-              <option value="4">★★★★ 4 Stars Only</option>
-              <option value="3">★★★ 3 Stars Only</option>
+              <option value="5">★★★★★ 5 Stars</option>
+              <option value="4">★★★★ 4 Stars</option>
+              <option value="3">★★★ 3 Stars</option>
               <option value="LOW">★ - ★★ 1-2 Stars</option>
-              <option value="NONE">No Rating (General)</option>
+              <option value="NONE">No Rating</option>
+            </select>
+          </div>
+
+          <div className="col-6 col-md-3">
+            <label
+              className="form-label small fw-semibold text-uppercase font-monospace mb-1"
+              htmlFor="feedback-sort-select"
+              style={{ fontSize: '0.75rem', letterSpacing: '0.1em' }}
+            >
+              Stats Sort
+            </label>
+            <select
+              id="feedback-sort-select"
+              className="form-select form-select-sm"
+              value={sortBy}
+              onChange={(e) => onSortByChange?.(e.target.value)}
+              style={{ borderRadius: 0, borderColor: 'var(--dp-color-rule)' }}
+            >
+              <option value="newest">Newest First</option>
+              <option value="highest_rating">Highest Rated</option>
+              <option value="lowest_rating">Lowest Rated</option>
+              <option value="with_media">With Photo First</option>
+              <option value="oldest">Oldest First</option>
             </select>
           </div>
 
@@ -234,7 +262,7 @@ export const AdminFeedbackTab = ({
             </div>
           </div>
 
-          <div className="col-12 col-md-2 d-flex justify-content-end align-items-end">
+          <div className="col-6 col-md-1 d-flex justify-content-end align-items-end">
             {hasActiveLocalFilters && (
               <button
                 type="button"
@@ -243,7 +271,7 @@ export const AdminFeedbackTab = ({
                 style={{ fontSize: '0.75rem' }}
                 title="Reset filters"
               >
-                &times; Reset Filters
+                &times; Reset
               </button>
             )}
           </div>

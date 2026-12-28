@@ -5,6 +5,8 @@ import { getVideoEmbed } from '../../../utils/recipeVideo';
 export const AdminTipsTab = ({
   tips = [],
   categories = [],
+  sortBy = 'newest',
+  onSortByChange,
   listError,
   onOpenTipModal,
   onToggleTipFree,
@@ -35,9 +37,12 @@ export const AdminTipsTab = ({
     setSearch('');
     setSelectedTier('');
     setSelectedFormat('');
+    if (onSortByChange && sortBy !== 'newest') {
+      onSortByChange('newest');
+    }
   };
 
-  const hasActiveFilters = Boolean(search || selectedTier || selectedFormat);
+  const hasActiveFilters = Boolean(search || selectedTier || selectedFormat || sortBy !== 'newest');
 
   // Client-side filtering on current paginated items
   const filteredTips = useMemo(() => {
@@ -98,7 +103,7 @@ export const AdminTipsTab = ({
         style={{ backgroundColor: 'var(--dp-color-ground-2)', borderColor: 'var(--dp-color-rule)' }}
       >
         <form className="row g-2 align-items-end" onSubmit={handleSearchSubmit}>
-          <div className="col-12 col-md-5">
+          <div className="col-12 col-md-4">
             <label
               className="form-label small fw-semibold text-uppercase font-monospace mb-1"
               htmlFor="tip-search-input"
@@ -126,7 +131,7 @@ export const AdminTipsTab = ({
             </div>
           </div>
 
-          <div className="col-6 col-md-3">
+          <div className="col-6 col-md-2">
             <label
               className="form-label small fw-semibold text-uppercase font-monospace mb-1"
               htmlFor="tip-tier-filter"
@@ -147,7 +152,7 @@ export const AdminTipsTab = ({
             </select>
           </div>
 
-          <div className="col-6 col-md-3">
+          <div className="col-6 col-md-2">
             <label
               className="form-label small fw-semibold text-uppercase font-monospace mb-1"
               htmlFor="tip-format-filter"
@@ -168,7 +173,28 @@ export const AdminTipsTab = ({
             </select>
           </div>
 
-          <div className="col-12 col-md-1 d-flex justify-content-end">
+          <div className="col-6 col-md-3">
+            <label
+              className="form-label small fw-semibold text-uppercase font-monospace mb-1"
+              htmlFor="tip-sort-filter"
+              style={{ fontSize: '0.75rem', letterSpacing: '0.1em' }}
+            >
+              Stats Sort
+            </label>
+            <select
+              id="tip-sort-filter"
+              className="form-select form-select-sm"
+              value={sortBy}
+              onChange={(e) => onSortByChange?.(e.target.value)}
+              style={{ borderRadius: 0, borderColor: 'var(--dp-color-rule)' }}
+            >
+              <option value="newest">Newest First</option>
+              <option value="most_viewed">Most Viewed</option>
+              <option value="oldest">Oldest First</option>
+            </select>
+          </div>
+
+          <div className="col-6 col-md-1 d-flex justify-content-end">
             {hasActiveFilters && (
               <button
                 type="button"
@@ -191,6 +217,7 @@ export const AdminTipsTab = ({
               <th scope="col" style={{ letterSpacing: '0.08em', minWidth: '300px' }}>TITLE</th>
               <th scope="col" style={{ letterSpacing: '0.08em', width: '130px' }}>CATEGORY</th>
               <th scope="col" style={{ letterSpacing: '0.08em', width: '110px' }}>FORMAT</th>
+              <th scope="col" style={{ letterSpacing: '0.08em', width: '100px' }}>VIEWS</th>
               <th scope="col" style={{ letterSpacing: '0.08em', width: '130px' }}>AUTHOR</th>
               <th scope="col" style={{ letterSpacing: '0.08em', width: '130px' }}>ACCESS TIER</th>
               <th scope="col" style={{ letterSpacing: '0.08em', width: '110px' }}>DATE</th>
@@ -198,7 +225,7 @@ export const AdminTipsTab = ({
             </tr>
           </thead>
           <tbody>
-            {renderManagementTableState(filteredTips, 7, 'No cooking tips match your search criteria.', onReload)}
+            {renderManagementTableState(filteredTips, 8, 'No cooking tips match your search criteria.', onReload)}
             {!listError &&
               filteredTips.map((t) => {
                 const hasVideo = Boolean(t.videoUrl);
@@ -254,6 +281,11 @@ export const AdminTipsTab = ({
                           ARTICLE
                         </span>
                       )}
+                    </td>
+                    <td>
+                      <span className="badge bg-light text-dark border font-monospace" style={{ borderRadius: 0, fontSize: '0.72rem' }}>
+                        {t.viewCount || 0} views
+                      </span>
                     </td>
                     <td className="text-muted font-sans" style={{ fontSize: '0.84rem' }}>
                       {t.authorName || 'James Thew'}

@@ -14,6 +14,7 @@ public sealed class ContestDto
     public int CreatedBy { get; set; }
     public string CreatorName { get; set; } = string.Empty;
     public int EntryCount { get; set; }
+    public int TotalVotes { get; set; }
 }
 
 public sealed class CreateContestRequest
@@ -98,4 +99,52 @@ public sealed class CreateAnnouncementRequest
     [Required, StringLength(200)] public string Title { get; set; } = string.Empty;
     [Required] public string Content { get; set; } = string.Empty;
     public bool SendEmailNotification { get; set; } = true;
+}
+
+public sealed class TopContestStatDto
+{
+    public int ContestId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string ContestType { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+    public int EntryCount { get; set; }
+    public int TotalVotes { get; set; }
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+}
+
+public sealed class TopContestEntryStatDto
+{
+    public int EntryId { get; set; }
+    public int ContestId { get; set; }
+    public string ContestTitle { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public int? UserId { get; set; }
+    public string SubmitterName { get; set; } = string.Empty;
+    public string SubmitterEmail { get; set; } = string.Empty;
+    public bool IsGuest { get; set; }
+    public bool IsWinner { get; set; }
+    public int VoteCount { get; set; }
+    public DateTime SubmittedAt { get; set; }
+}
+
+public sealed class TopParticipantStatDto
+{
+    public int? UserId { get; set; }
+    public string SubmitterName { get; set; } = string.Empty;
+    public string SubmitterEmail { get; set; } = string.Empty;
+    public bool IsGuest { get; set; }
+    public int EntryCount { get; set; }
+    public int TotalVotes { get; set; }
+    public int WinCount { get; set; }
+}
+
+public sealed class ContestPopularityAnalyticsDto
+{
+    public int TotalContests { get; set; }
+    public int TotalEntries { get; set; }
+    public int TotalVotes { get; set; }
+    public List<TopContestStatDto> TopContests { get; set; } = [];
+    public List<TopContestEntryStatDto> TopEntries { get; set; } = [];
+    public List<TopParticipantStatDto> TopParticipants { get; set; } = [];
 }

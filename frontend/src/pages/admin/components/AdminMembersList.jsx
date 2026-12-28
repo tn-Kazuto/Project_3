@@ -50,8 +50,28 @@ const MemberDetails = ({ account }) => (
   </>
 );
 
+const EngagementBadges = ({ stats }) => {
+  if (!stats) return <span className="small text-muted font-monospace">—</span>;
+  const items = [];
+  if (stats.contentCount > 0) items.push(`${stats.contentCount} posts`);
+  if (stats.views > 0) items.push(`${stats.views} views`);
+  if (stats.votes > 0) items.push(`${stats.votes} votes`);
+  if (stats.reviews > 0) items.push(`${stats.reviews} rev`);
+  if (items.length === 0) return <span className="small text-muted font-monospace">—</span>;
+  return (
+    <div className="d-flex flex-wrap gap-1 font-monospace" style={{ fontSize: '0.7rem' }}>
+      {items.map((label) => (
+        <span key={label} className="badge bg-light text-dark border" style={{ borderRadius: 0 }}>
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+};
+
 export const AdminMembersList = ({
   accounts,
+  engagementByUserId = {},
   page,
   pageSize,
   totalCount,
@@ -72,6 +92,7 @@ export const AdminMembersList = ({
               <th scope="col">Role</th>
               <th scope="col">Plan</th>
               <th scope="col">Status</th>
+              <th scope="col">Engagement</th>
               <th scope="col">Registered</th>
               <th scope="col">Expires</th>
               {onRoleChange && <th scope="col" className="text-end">Actions</th>}
@@ -82,6 +103,7 @@ export const AdminMembersList = ({
               <tr key={account.userId}>
                 <td><strong>{account.fullName || account.username}</strong><br /><span className="small text-muted">{account.email}</span></td>
                 <td>{account.role}</td><td>{account.subscriptionPlan || '—'}</td><td>{getSubscriptionStatus(account)}</td>
+                <td><EngagementBadges stats={engagementByUserId[account.userId]} /></td>
                 <td>{formatDate(account.createdAt)}</td><td>{formatDate(account.subscriptionEnd)}</td>
                 {onRoleChange && (
                   <td className="text-end">

@@ -164,6 +164,19 @@ export const AdminDashboardPage = () => {
 
   // Feedback filter state
   const [feedbackFilter, setFeedbackFilter] = useState('ALL');
+  const [tabSortBy, setTabSortBy] = useState({
+    recipes: 'newest',
+    tips: 'newest',
+    contests: 'newest',
+    feedback: 'newest',
+  });
+  const [entryOrderByVotes, setEntryOrderByVotes] = useState(false);
+
+  const handleSortByChange = (tab, nextSort) => {
+    setListLoading(true);
+    setTabSortBy((current) => ({ ...current, [tab]: nextSort }));
+    setPages((current) => ({ ...current, [tab]: 1 }));
+  };
 
   const isMountedRef = useRef(true);
   const listRequestIdRef = useRef(0);
@@ -261,14 +274,23 @@ export const AdminDashboardPage = () => {
     }
   };
 
-  const loadManagementPage = async (tab, page = pages[tab], requestedPageSize = pageSize, filter = feedbackFilter) => {
+  const loadManagementPage = async (
+    tab,
+    page = pages[tab],
+    requestedPageSize = pageSize,
+    filter = feedbackFilter,
+    sortBy = tabSortBy[tab]
+  ) => {
     const requestId = ++listRequestIdRef.current;
     const params = { page, pageSize: requestedPageSize };
+    if (sortBy && sortBy !== 'newest') {
+      params.sortBy = sortBy;
+    }
     const requests = {
       recipes: () => recipeApi.getPaged(params),
       tips: () => tipApi.getPaged(params),
       contests: () => contestApi.getPaged(params),
-      announcements: () => announcementApi.getPaged(params),
+      announcements: () => announcementApi.getPaged({ page, pageSize: requestedPageSize }),
       feedback: () => feedbackApi.getPaged({ ...params, feedbackType: filter }),
     };
     if (!requests[tab]) return;
@@ -308,13 +330,20 @@ export const AdminDashboardPage = () => {
     }
   };
 
-  const loadContestEntries = async (contest, page = entryPage, requestedPageSize = pageSize) => {
+  const loadContestEntries = async (
+    contest,
+    page = entryPage,
+    requestedPageSize = pageSize,
+    orderByVotes = entryOrderByVotes
+  ) => {
     if (!contest) return;
     const requestId = ++entryRequestIdRef.current;
     setLoadingEntries(true);
     setEntryError('');
     try {
-      const response = await contestApi.getEntries(contest.contestId, { page, pageSize: requestedPageSize });
+      const entryParams = { page, pageSize: requestedPageSize };
+      if (orderByVotes) entryParams.orderByVotes = true;
+      const response = await contestApi.getEntries(contest.contestId, entryParams);
       const payload = getPagedPayload(response);
       if (!isMountedRef.current || requestId !== entryRequestIdRef.current) return;
       const lastPage = Math.max(1, payload.totalPages);
@@ -362,25 +391,25 @@ export const AdminDashboardPage = () => {
     if (activeTab === 'overview') return undefined;
     const refreshActivePage = () => {
       if (document.visibilityState === 'visible') {
-        loadManagementPage(activeTab, pages[activeTab], pageSize, feedbackFilter);
+        loadManagementPage(activeTab, pages[activeTab], pageSize, feedbackFilter, tabSortBy[activeTab]);
       }
     };
     refreshActivePage();
     const intervalId = window.setInterval(refreshActivePage, 30000);
     return () => window.clearInterval(intervalId);
-  }, [activeTab, pages[activeTab], pageSize, feedbackFilter]);
+  }, [activeTab, pages[activeTab], pageSize, feedbackFilter, tabSortBy[activeTab]]);
 
   useEffect(() => {
     if (activeTab !== 'contests' || !selectedContestForEntries) return undefined;
     const refreshEntries = () => {
       if (document.visibilityState === 'visible') {
-        loadContestEntries(selectedContestForEntries, entryPage, pageSize);
+        loadContestEntries(selectedContestForEntries, entryPage, pageSize, entryOrderByVotes);
       }
     };
     refreshEntries();
     const intervalId = window.setInterval(refreshEntries, 30000);
     return () => window.clearInterval(intervalId);
-  }, [activeTab, selectedContestForEntries?.contestId, entryPage, pageSize]);
+  }, [activeTab, selectedContestForEntries?.contestId, entryPage, pageSize, entryOrderByVotes]);
   // Recipe actions
   const handleToggleRecipeFree = async (recipe) => {
     try {
@@ -791,13 +820,15 @@ export const AdminDashboardPage = () => {
         <AdminRecipesTab
           recipes={recipes}
           categories={categories}
+          sortBy={tabSortBy.recipes}
+          onSortByChange={(nextSort) => handleSortByChange('recipes', nextSort)}
           listError={listError}
           onOpenRecipeModal={() => setShowRecipeModal(true)}
           onToggleRecipeFree={handleToggleRecipeFree}
           onDeleteRecipe={handleDeleteRecipe}
           renderManagementTableState={renderManagementTableState}
           renderManagementPagination={renderManagementPagination}
-          onReload={() => loadManagementPage('recipes', pages.recipes, pageSize)}
+          onReload={() => loadManagementPage('recipes', pages.recipes, pageSize, feedbackFilter, tabSortBy.recipes)}
         />
       )}
 
@@ -806,13 +837,15 @@ export const AdminDashboardPage = () => {
         <AdminTipsTab
           tips={tips}
           categories={categories}
+          sortBy={tabSortBy.tips}
+          onSortByChange={(nextSort) => handleSortByChange('tips', nextSort)}
           listError={listError}
           onOpenTipModal={() => setShowTipModal(true)}
           onToggleTipFree={handleToggleTipFree}
           onDeleteTip={handleDeleteTip}
           renderManagementTableState={renderManagementTableState}
           renderManagementPagination={renderManagementPagination}
-          onReload={() => loadManagementPage('tips', pages.tips, pageSize)}
+          onReload={() => loadManagementPage('tips', pages.tips, pageSize, feedbackFilter, tabSortBy.tips)}
         />
       )}
 
@@ -820,6 +853,13 @@ export const AdminDashboardPage = () => {
       {activeTab === 'contests' && (
         <AdminContestsTab
           contests={contests}
+          sortBy={tabSortBy.contests}
+          onSortByChange={(nextSort) => handleSortByChange('contests', nextSort)}
+          entryOrderByVotes={entryOrderByVotes}
+          onEntryOrderByVotesChange={(orderByVotes) => {
+            setEntryOrderByVotes(orderByVotes);
+            setEntryPage(1);
+          }}
           selectedContestForEntries={selectedContestForEntries}
           setSelectedContestForEntries={setSelectedContestForEntries}
           contestEntries={contestEntries}
@@ -838,7 +878,7 @@ export const AdminDashboardPage = () => {
           loadContestEntries={loadContestEntries}
           renderManagementTableState={renderManagementTableState}
           renderManagementPagination={renderManagementPagination}
-          onReload={() => loadManagementPage('contests', pages.contests, pageSize)}
+          onReload={() => loadManagementPage('contests', pages.contests, pageSize, feedbackFilter, tabSortBy.contests)}
         />
       )}
 
@@ -864,6 +904,8 @@ export const AdminDashboardPage = () => {
           filteredFeedbacks={filteredFeedbacks}
           feedbackFilter={feedbackFilter}
           setFeedbackFilter={setFeedbackFilter}
+          sortBy={tabSortBy.feedback}
+          onSortByChange={(nextSort) => handleSortByChange('feedback', nextSort)}
           setListLoading={setListLoading}
           setPages={setPages}
           totalCounts={totalCounts}

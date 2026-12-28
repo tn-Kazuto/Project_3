@@ -1,5 +1,6 @@
 import React from 'react';
 import { AdminRevenueMetrics } from '../components/AdminRevenueMetrics';
+import { AdminPopularityAnalytics } from '../components/AdminPopularityAnalytics';
 
 export const AdminOverviewTab = ({
   totalCounts,
@@ -160,6 +161,9 @@ export const AdminOverviewTab = ({
 
       {/* Executive Treasury & Membership Revenue Analytics */}
       <AdminRevenueMetrics />
+
+      {/* Engagement & Popularity Leaderboard */}
+      <AdminPopularityAnalytics />
 
       {/* Executive Atelier Intelligence & Architecture Metrics */}
       <div className="col-12 mt-4">

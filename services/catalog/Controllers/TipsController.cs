@@ -21,15 +21,16 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
         [FromQuery] bool includePreviews = false,
+        [FromQuery] string? sortBy = null,
         CancellationToken cancellationToken = default)
     {
         if (page.HasValue)
         {
             return Ok(await catalog.GetPagedAsync(page.Value, pageSize ?? 12, search,
-                GetCurrentActor(), cancellationToken, isFreeOnly, includePreviews));
+                GetCurrentActor(), cancellationToken, isFreeOnly, includePreviews, sortBy));
         }
 
-        return Ok(await catalog.GetAllAsync(search, GetCurrentActor(), cancellationToken, isFreeOnly, includePreviews));
+        return Ok(await catalog.GetAllAsync(search, GetCurrentActor(), cancellationToken, isFreeOnly, includePreviews, sortBy));
     }
 
     [HttpGet("paged")]
@@ -40,8 +41,9 @@ public sealed class TipsController(TipCatalogService catalog) : ControllerBase
         [FromQuery] string? search = null,
         [FromQuery] bool? isFreeOnly = null,
         [FromQuery] bool includePreviews = false,
+        [FromQuery] string? sortBy = null,
         CancellationToken cancellationToken = default) =>
-        Ok(await catalog.GetPagedAsync(page, pageSize, search, GetCurrentActor(), cancellationToken, isFreeOnly, includePreviews));
+        Ok(await catalog.GetPagedAsync(page, pageSize, search, GetCurrentActor(), cancellationToken, isFreeOnly, includePreviews, sortBy));
 
     [HttpGet("my-tips")]
     [Authorize(Roles = AppConstants.RoleGroups.TipCreators)]

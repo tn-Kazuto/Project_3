@@ -24,6 +24,7 @@ public sealed class RecipeRecord
     public string? ThumbnailUrl { get; set; }
     public int ShareCount { get; set; }
     public int FeedbackCount { get; set; }
+    public int ViewCount { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public CategoryRecord Category { get; set; } = null!;
@@ -38,6 +39,7 @@ public sealed class TipRecord
     public string Content { get; set; } = string.Empty;
     public bool IsFree { get; set; }
     public string? VideoUrl { get; set; }
+    public int ViewCount { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }

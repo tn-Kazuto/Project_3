@@ -30,8 +30,16 @@ public sealed class ContestsController(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] bool? activeOnly = null,
+        [FromQuery] string? sortBy = null,
         CancellationToken cancellationToken = default) =>
-        contestService.GetPagedContestsAsync(page, pageSize, activeOnly, cancellationToken);
+        contestService.GetPagedContestsAsync(page, pageSize, activeOnly, cancellationToken, sortBy);
+
+    [HttpGet("analytics/popularity")]
+    [Authorize(Roles = "ADMIN")]
+    public Task<ApiResponse<ContestPopularityAnalyticsDto>> GetPopularityAnalytics(
+        [FromQuery] int limit = 10,
+        CancellationToken cancellationToken = default) =>
+        contestService.GetPopularityAnalyticsAsync(limit, cancellationToken);
 
     [HttpGet("{id:int}")]
     [AllowAnonymous]

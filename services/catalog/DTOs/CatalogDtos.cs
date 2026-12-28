@@ -18,6 +18,7 @@ public sealed class RecipeDto
     public string? VideoUrl { get; set; }
     public string? ThumbnailUrl { get; set; }
     public int ShareCount { get; set; }
+    public int ViewCount { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public int FeedbackCount { get; set; }
@@ -60,6 +61,7 @@ public sealed class TipDto
     public string Content { get; set; } = string.Empty;
     public bool IsFree { get; set; }
     public string? VideoUrl { get; set; }
+    public int ViewCount { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public string AccessLevel { get; set; } = "FULL";
@@ -107,4 +109,55 @@ public sealed record CatalogActor(
     public bool IsAdmin => string.Equals(Role, "ADMIN", StringComparison.OrdinalIgnoreCase);
     public bool IsChef => string.Equals(Role, "CHEF", StringComparison.OrdinalIgnoreCase);
     public bool IsMember => string.Equals(Role, "MEMBER", StringComparison.OrdinalIgnoreCase);
+}
+
+public sealed class TopRecipeStatDto
+{
+    public int RecipeId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public int AuthorId { get; set; }
+    public string AuthorName { get; set; } = string.Empty;
+    public string CategoryName { get; set; } = string.Empty;
+    public bool IsFree { get; set; }
+    public string ContentType { get; set; } = "ARTICLE";
+    public int ViewCount { get; set; }
+    public int ShareCount { get; set; }
+    public int FeedbackCount { get; set; }
+    public int EngagementScore { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class TopTipStatDto
+{
+    public int TipId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public int AuthorId { get; set; }
+    public string AuthorName { get; set; } = string.Empty;
+    public bool IsFree { get; set; }
+    public bool HasVideo { get; set; }
+    public int ViewCount { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class TopCreatorStatDto
+{
+    public int AuthorId { get; set; }
+    public string AuthorName { get; set; } = string.Empty;
+    public int RecipeCount { get; set; }
+    public int TipCount { get; set; }
+    public int TotalViews { get; set; }
+    public int TotalShares { get; set; }
+    public int TotalFeedbacks { get; set; }
+    public int EngagementScore { get; set; }
+}
+
+public sealed class CatalogPopularityAnalyticsDto
+{
+    public int TotalRecipeViews { get; set; }
+    public int TotalTipViews { get; set; }
+    public int TotalRecipeShares { get; set; }
+    public int TotalRecipeFeedbacks { get; set; }
+    public List<TopRecipeStatDto> TopRecipes { get; set; } = [];
+    public List<TopTipStatDto> TopTips { get; set; } = [];
+    public List<TopCreatorStatDto> TopCreators { get; set; } = [];
 }

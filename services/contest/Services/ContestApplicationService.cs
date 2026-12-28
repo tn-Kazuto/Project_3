@@ -37,7 +37,8 @@ public sealed class ContestApplicationService(
                 IsActive = contest.IsActive && !contest.Entries.Any(entry => entry.IsWinner),
                 CreatedBy = contest.CreatedBy,
                 CreatorName = contest.CreatorName,
-                EntryCount = contest.Entries.Count
+                EntryCount = contest.Entries.Count,
+                TotalVotes = contest.Entries.Sum(entry => entry.VoteCount)
             })
             .ToListAsync(cancellationToken);
 
@@ -57,11 +58,98 @@ public sealed class ContestApplicationService(
         return ApiResponse<ContestSummaryDto>.Ok(summary);
     }
 
+    public async Task<ApiResponse<ContestPopularityAnalyticsDto>> GetPopularityAnalyticsAsync(
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var safeLimit = Math.Clamp(limit, 1, 50);
+        var contests = await dbContext.Contests.AsNoTracking()
+            .Select(contest => new TopContestStatDto
+            {
+                ContestId = contest.ContestId,
+                Title = contest.Title,
+                ContestType = contest.ContestType,
+                IsActive = contest.IsActive && !contest.Entries.Any(entry => entry.IsWinner),
+                EntryCount = contest.Entries.Count,
+                TotalVotes = contest.Entries.Sum(entry => entry.VoteCount),
+                StartDate = contest.StartDate,
+                EndDate = contest.EndDate
+            })
+            .ToListAsync(cancellationToken);
+
+        var entries = await dbContext.Entries.AsNoTracking()
+            .Include(entry => entry.Contest)
+            .Select(entry => new TopContestEntryStatDto
+            {
+                EntryId = entry.EntryId,
+                ContestId = entry.ContestId,
+                ContestTitle = entry.Contest.Title,
+                Title = entry.Title,
+                UserId = entry.UserId,
+                SubmitterName = entry.SubmitterName,
+                SubmitterEmail = entry.SubmitterEmail,
+                IsGuest = entry.UserId == null,
+                IsWinner = entry.IsWinner,
+                VoteCount = entry.VoteCount,
+                SubmittedAt = entry.SubmittedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        var topContests = contests
+            .OrderByDescending(c => c.TotalVotes)
+            .ThenByDescending(c => c.EntryCount)
+            .ThenByDescending(c => c.StartDate)
+            .Take(safeLimit)
+            .ToList();
+
+        var topEntries = entries
+            .OrderByDescending(e => e.VoteCount)
+            .ThenByDescending(e => e.IsWinner)
+            .ThenByDescending(e => e.SubmittedAt)
+            .Take(safeLimit)
+            .ToList();
+
+        var participantGroups = entries
+            .GroupBy(e => e.UserId.HasValue
+                ? $"u:{e.UserId.Value}"
+                : $"g:{(e.SubmitterEmail ?? e.SubmitterName).Trim().ToLowerInvariant()}")
+            .Select(g =>
+            {
+                var first = g.First();
+                return new TopParticipantStatDto
+                {
+                    UserId = first.UserId,
+                    SubmitterName = first.SubmitterName,
+                    SubmitterEmail = first.SubmitterEmail,
+                    IsGuest = first.IsGuest,
+                    EntryCount = g.Count(),
+                    TotalVotes = g.Sum(x => x.VoteCount),
+                    WinCount = g.Count(x => x.IsWinner)
+                };
+            })
+            .OrderByDescending(p => p.TotalVotes)
+            .ThenByDescending(p => p.WinCount)
+            .ThenByDescending(p => p.EntryCount)
+            .Take(safeLimit)
+            .ToList();
+
+        return ApiResponse<ContestPopularityAnalyticsDto>.Ok(new ContestPopularityAnalyticsDto
+        {
+            TotalContests = contests.Count,
+            TotalEntries = entries.Count,
+            TotalVotes = entries.Sum(e => e.VoteCount),
+            TopContests = topContests,
+            TopEntries = topEntries,
+            TopParticipants = participantGroups
+        });
+    }
+
     public async Task<ApiResponse<PagedResult<ContestDto>>> GetPagedContestsAsync(
         int page,
         int pageSize,
         bool? activeOnly,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null)
     {
         var query = dbContext.Contests.AsNoTracking();
         if (activeOnly == true)
@@ -74,24 +162,33 @@ public sealed class ContestApplicationService(
         var safePageSize = Math.Clamp(pageSize, 1, 50);
         var totalPages = (int)Math.Ceiling(totalCount / (double)safePageSize);
         var safePage = Math.Clamp(page, 1, Math.Max(1, totalPages));
-        var contests = await query
-            .OrderByDescending(contest => contest.StartDate)
-            .ThenByDescending(contest => contest.ContestId)
+
+        var projected = query.Select(contest => new ContestDto
+        {
+            ContestId = contest.ContestId,
+            Title = contest.Title,
+            Description = contest.Description,
+            ContestType = contest.ContestType,
+            StartDate = contest.StartDate,
+            EndDate = contest.EndDate,
+            IsActive = contest.IsActive && !contest.Entries.Any(entry => entry.IsWinner),
+            CreatedBy = contest.CreatedBy,
+            CreatorName = contest.CreatorName,
+            EntryCount = contest.Entries.Count,
+            TotalVotes = contest.Entries.Sum(entry => entry.VoteCount)
+        });
+
+        var ordered = sortBy?.Trim().ToLowerInvariant() switch
+        {
+            "most_entries" => projected.OrderByDescending(c => c.EntryCount).ThenByDescending(c => c.TotalVotes).ThenByDescending(c => c.ContestId),
+            "most_votes" or "most_popular" => projected.OrderByDescending(c => c.TotalVotes).ThenByDescending(c => c.EntryCount).ThenByDescending(c => c.ContestId),
+            "ending_soon" => projected.OrderBy(c => c.EndDate).ThenByDescending(c => c.ContestId),
+            _ => projected.OrderByDescending(c => c.StartDate).ThenByDescending(c => c.ContestId)
+        };
+
+        var contests = await ordered
             .Skip((safePage - 1) * safePageSize)
             .Take(safePageSize)
-            .Select(contest => new ContestDto
-            {
-                ContestId = contest.ContestId,
-                Title = contest.Title,
-                Description = contest.Description,
-                ContestType = contest.ContestType,
-                StartDate = contest.StartDate,
-                EndDate = contest.EndDate,
-                IsActive = contest.IsActive && !contest.Entries.Any(entry => entry.IsWinner),
-                CreatedBy = contest.CreatedBy,
-                CreatorName = contest.CreatorName,
-                EntryCount = contest.Entries.Count
-            })
             .ToListAsync(cancellationToken);
 
         return ApiResponse<PagedResult<ContestDto>>.Ok(new PagedResult<ContestDto>

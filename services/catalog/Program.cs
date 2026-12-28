@@ -88,6 +88,14 @@ await using (var scope = app.Services.CreateAsyncScope())
                     UpdatedAtUtc datetime2 NOT NULL
                 );
             END;
+            IF COL_LENGTH(N'dbo.Recipes', N'ViewCount') IS NULL
+            BEGIN
+                ALTER TABLE dbo.Recipes ADD ViewCount int NOT NULL CONSTRAINT DF_Recipes_ViewCount DEFAULT 0;
+            END;
+            IF COL_LENGTH(N'dbo.Tips', N'ViewCount') IS NULL
+            BEGIN
+                ALTER TABLE dbo.Tips ADD ViewCount int NOT NULL CONSTRAINT DF_Tips_ViewCount DEFAULT 0;
+            END;
             """);
     }
     await scope.ServiceProvider.GetRequiredService<CatalogLegacyImporter>()

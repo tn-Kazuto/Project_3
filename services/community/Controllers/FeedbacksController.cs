@@ -48,8 +48,16 @@ public sealed class FeedbacksController(CommunityApplicationService communitySer
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? feedbackType = null,
+        [FromQuery] string? sortBy = null,
         CancellationToken cancellationToken = default) =>
-        communityService.GetPagedAsync(page, pageSize, feedbackType, cancellationToken);
+        communityService.GetPagedAsync(page, pageSize, feedbackType, cancellationToken, sortBy);
+
+    [HttpGet("analytics/popularity")]
+    [Authorize(Roles = AppConstants.Roles.Admin)]
+    public Task<ApiResponse<CommunityPopularityAnalyticsDto>> GetPopularityAnalytics(
+        [FromQuery] int limit = 10,
+        CancellationToken cancellationToken = default) =>
+        communityService.GetPopularityAnalyticsAsync(limit, cancellationToken);
 
     [HttpDelete("{id:int}")]
     [Authorize(Roles = AppConstants.Roles.Admin)]

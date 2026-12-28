@@ -122,7 +122,8 @@ public sealed class CommunityApplicationService(CommunityDbContext dbContext)
         int page,
         int pageSize,
         string? feedbackType,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null)
     {
         var query = dbContext.Feedbacks.AsNoTracking();
         query = feedbackType?.Trim().ToUpperInvariant() switch
@@ -136,9 +137,32 @@ public sealed class CommunityApplicationService(CommunityDbContext dbContext)
         var safePageSize = Math.Clamp(pageSize, 1, 50);
         var totalPages = (int)Math.Ceiling(totalCount / (double)safePageSize);
         var safePage = Math.Clamp(page, 1, Math.Max(1, totalPages));
-        var feedback = await query
-            .OrderByDescending(item => item.CreatedAt)
-            .ThenByDescending(item => item.FeedbackId)
+
+        var ordered = sortBy?.Trim().ToLowerInvariant() switch
+        {
+            "highest_rating" => query
+                .OrderByDescending(item => item.Rating.HasValue)
+                .ThenByDescending(item => item.Rating)
+                .ThenByDescending(item => item.CreatedAt)
+                .ThenByDescending(item => item.FeedbackId),
+            "lowest_rating" => query
+                .OrderByDescending(item => item.Rating.HasValue)
+                .ThenBy(item => item.Rating)
+                .ThenByDescending(item => item.CreatedAt)
+                .ThenByDescending(item => item.FeedbackId),
+            "with_media" => query
+                .OrderByDescending(item => !string.IsNullOrEmpty(item.MediaUrl))
+                .ThenByDescending(item => item.CreatedAt)
+                .ThenByDescending(item => item.FeedbackId),
+            "oldest" => query
+                .OrderBy(item => item.CreatedAt)
+                .ThenBy(item => item.FeedbackId),
+            _ => query
+                .OrderByDescending(item => item.CreatedAt)
+                .ThenByDescending(item => item.FeedbackId)
+        };
+
+        var feedback = await ordered
             .Skip((safePage - 1) * safePageSize)
             .Take(safePageSize)
             .Select(item => new FeedbackDto
@@ -164,6 +188,77 @@ public sealed class CommunityApplicationService(CommunityDbContext dbContext)
             TotalCount = totalCount,
             PageIndex = safePage,
             PageSize = safePageSize
+        });
+    }
+
+    public async Task<ApiResponse<CommunityPopularityAnalyticsDto>> GetPopularityAnalyticsAsync(
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var safeLimit = Math.Clamp(limit, 1, 50);
+        var feedbacks = await dbContext.Feedbacks.AsNoTracking().ToListAsync(cancellationToken);
+        var shareLogCount = await dbContext.ShareLogs.AsNoTracking().CountAsync(cancellationToken);
+        var legacyShareSum = await dbContext.RecipeShareBaselines.AsNoTracking()
+            .SumAsync(item => (int?)item.LegacyShareCount, cancellationToken) ?? 0;
+
+        var ratedFeedbacks = feedbacks.Where(f => f.Rating.HasValue && f.Rating.Value > 0).ToList();
+        var overallAvg = ratedFeedbacks.Count > 0
+            ? Math.Round(ratedFeedbacks.Average(f => f.Rating!.Value), 2)
+            : (double?)null;
+
+        var topReviewedRecipes = feedbacks
+            .Where(f => f.RecipeId.HasValue)
+            .GroupBy(f => f.RecipeId!.Value)
+            .Select(g =>
+            {
+                var ratings = g.Where(x => x.Rating.HasValue && x.Rating.Value > 0).Select(x => x.Rating!.Value).ToList();
+                var title = g.Select(x => x.RecipeTitle).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t))
+                    ?? $"Recipe #{g.Key}";
+                return new TopReviewedRecipeStatDto
+                {
+                    RecipeId = g.Key,
+                    RecipeTitle = title,
+                    ReviewCount = g.Count(),
+                    AverageRating = ratings.Count > 0 ? Math.Round(ratings.Average(), 2) : null,
+                    MediaCount = g.Count(x => !string.IsNullOrWhiteSpace(x.MediaUrl))
+                };
+            })
+            .OrderByDescending(r => r.ReviewCount)
+            .ThenByDescending(r => r.AverageRating ?? 0)
+            .Take(safeLimit)
+            .ToList();
+
+        var topReviewers = feedbacks
+            .GroupBy(f => f.UserId.HasValue
+                ? $"u:{f.UserId.Value}"
+                : $"g:{(f.SenderEmail ?? f.SenderName).Trim().ToLowerInvariant()}")
+            .Select(g =>
+            {
+                var first = g.First();
+                var ratings = g.Where(x => x.Rating.HasValue && x.Rating.Value > 0).Select(x => x.Rating!.Value).ToList();
+                return new TopReviewerStatDto
+                {
+                    UserId = first.UserId,
+                    SenderName = first.SenderName,
+                    SenderEmail = first.SenderEmail,
+                    IsGuest = first.UserId == null,
+                    ReviewCount = g.Count(),
+                    AverageRating = ratings.Count > 0 ? Math.Round(ratings.Average(), 2) : null,
+                    MediaCount = g.Count(x => !string.IsNullOrWhiteSpace(x.MediaUrl))
+                };
+            })
+            .OrderByDescending(r => r.ReviewCount)
+            .ThenByDescending(r => r.MediaCount)
+            .Take(safeLimit)
+            .ToList();
+
+        return ApiResponse<CommunityPopularityAnalyticsDto>.Ok(new CommunityPopularityAnalyticsDto
+        {
+            TotalFeedbacks = feedbacks.Count,
+            TotalShares = shareLogCount + legacyShareSum,
+            OverallAverageRating = overallAvg,
+            TopReviewedRecipes = topReviewedRecipes,
+            TopReviewers = topReviewers
         });
     }
 

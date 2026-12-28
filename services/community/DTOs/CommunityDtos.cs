@@ -40,3 +40,32 @@ public sealed class ShareRequest
     [StringLength(30), RegularExpression("(?i)^(facebook|link|external)$")]
     public string? Channel { get; set; }
 }
+
+public sealed class TopReviewedRecipeStatDto
+{
+    public int RecipeId { get; set; }
+    public string RecipeTitle { get; set; } = string.Empty;
+    public int ReviewCount { get; set; }
+    public double? AverageRating { get; set; }
+    public int MediaCount { get; set; }
+}
+
+public sealed class TopReviewerStatDto
+{
+    public int? UserId { get; set; }
+    public string SenderName { get; set; } = string.Empty;
+    public string SenderEmail { get; set; } = string.Empty;
+    public bool IsGuest { get; set; }
+    public int ReviewCount { get; set; }
+    public double? AverageRating { get; set; }
+    public int MediaCount { get; set; }
+}
+
+public sealed class CommunityPopularityAnalyticsDto
+{
+    public int TotalFeedbacks { get; set; }
+    public int TotalShares { get; set; }
+    public double? OverallAverageRating { get; set; }
+    public List<TopReviewedRecipeStatDto> TopReviewedRecipes { get; set; } = [];
+    public List<TopReviewerStatDto> TopReviewers { get; set; } = [];
+}

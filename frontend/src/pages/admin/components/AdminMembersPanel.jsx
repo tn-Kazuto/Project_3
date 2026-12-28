@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { adminUsersApi } from '../../../services/api';
+import React, { useEffect, useMemo, useState } from 'react';
+import { adminUsersApi, recipeApi, contestApi, feedbackApi } from '../../../services/api';
 import { AdminMembersList } from './AdminMembersList';
 
 const PAGE_SIZE = 10;
@@ -10,6 +10,9 @@ export const AdminMembersPanel = () => {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
   const [subscriptionStatus, setSubscriptionStatus] = useState('');
+  const [activitySort, setActivitySort] = useState('default');
+  const [engagementByUserId, setEngagementByUserId] = useState({});
+  const [topHighlights, setTopHighlights] = useState({ creator: null, contestant: null, reviewer: null });
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [loadState, setLoadState] = useState('loading');
@@ -65,6 +68,86 @@ export const AdminMembersPanel = () => {
       controller.abort();
     };
   }, [page, role, search, subscriptionStatus, retryKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    const loadEngagement = async () => {
+      try {
+        const params = { limit: 50 };
+        const [catalogRes, contestRes, communityRes] = await Promise.allSettled([
+          typeof recipeApi?.getPopularityAnalytics === 'function' ? recipeApi.getPopularityAnalytics(params, controller.signal) : Promise.resolve(null),
+          typeof contestApi?.getPopularityAnalytics === 'function' ? contestApi.getPopularityAnalytics(params, controller.signal) : Promise.resolve(null),
+          typeof feedbackApi?.getPopularityAnalytics === 'function' ? feedbackApi.getPopularityAnalytics(params, controller.signal) : Promise.resolve(null),
+        ]);
+        if (!active) return;
+
+        const map = {};
+        const ensureEntry = (userId) => {
+          if (!map[userId]) {
+            map[userId] = { contentCount: 0, views: 0, shares: 0, votes: 0, reviews: 0 };
+          }
+          return map[userId];
+        };
+
+        const catalogData = catalogRes.status === 'fulfilled' && catalogRes.value?.data?.success
+          ? catalogRes.value.data.data : null;
+        const contestData = contestRes.status === 'fulfilled' && contestRes.value?.data?.success
+          ? contestRes.value.data.data : null;
+        const communityData = communityRes.status === 'fulfilled' && communityRes.value?.data?.success
+          ? communityRes.value.data.data : null;
+
+        (catalogData?.topCreators || []).forEach((c) => {
+          if (!c.authorId) return;
+          const entry = ensureEntry(c.authorId);
+          entry.contentCount += (c.recipeCount || 0) + (c.tipCount || 0);
+          entry.views += c.totalViews || 0;
+          entry.shares += c.totalShares || 0;
+        });
+
+        (contestData?.topParticipants || []).forEach((p) => {
+          if (!p.userId) return;
+          const entry = ensureEntry(p.userId);
+          entry.votes += p.totalVotes || 0;
+        });
+
+        (communityData?.topReviewers || []).forEach((r) => {
+          if (!r.userId) return;
+          const entry = ensureEntry(r.userId);
+          entry.reviews += r.reviewCount || 0;
+        });
+
+        setEngagementByUserId(map);
+        setTopHighlights({
+          creator: catalogData?.topCreators?.[0] || null,
+          contestant: contestData?.topParticipants?.[0] || null,
+          reviewer: communityData?.topReviewers?.[0] || null,
+        });
+      } catch {
+        // Best-effort engagement enrichment; keep member management functional if analytics fail.
+      }
+    };
+
+    loadEngagement();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [retryKey]);
+
+  const sortedAccounts = useMemo(() => {
+    if (activitySort === 'default') return accounts;
+    return [...accounts].sort((a, b) => {
+      const statA = engagementByUserId[a.userId] || { contentCount: 0, views: 0, shares: 0, votes: 0, reviews: 0 };
+      const statB = engagementByUserId[b.userId] || { contentCount: 0, views: 0, shares: 0, votes: 0, reviews: 0 };
+      if (activitySort === 'most_views') return statB.views - statA.views;
+      if (activitySort === 'most_content') return statB.contentCount - statA.contentCount;
+      if (activitySort === 'most_votes') return statB.votes - statA.votes;
+      if (activitySort === 'most_reviews') return statB.reviews - statA.reviews;
+      return 0;
+    });
+  }, [accounts, activitySort, engagementByUserId]);
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -232,8 +315,53 @@ export const AdminMembersPanel = () => {
         </form>
       )}
 
+      {(topHighlights.creator || topHighlights.contestant || topHighlights.reviewer) && (
+        <div className="row g-3 mb-4">
+          {topHighlights.creator && (
+            <div className="col-md-4">
+              <div className="p-3 border h-100" style={{ backgroundColor: 'var(--dp-color-ground-2)', borderColor: 'var(--dp-color-rule)' }}>
+                <div className="small font-monospace text-uppercase text-muted" style={{ fontSize: '0.7rem' }}>
+                  Top Creator (Most Viewed)
+                </div>
+                <div className="fw-bold text-dark mt-1">{topHighlights.creator.authorName}</div>
+                <div className="small font-monospace text-muted" style={{ fontSize: '0.72rem' }}>
+                  {topHighlights.creator.totalViews || 0} views &middot; {topHighlights.creator.recipeCount || 0} recipes &middot; {topHighlights.creator.tipCount || 0} tips
+                </div>
+              </div>
+            </div>
+          )}
+          {topHighlights.contestant && (
+            <div className="col-md-4">
+              <div className="p-3 border h-100" style={{ backgroundColor: 'var(--dp-color-ground-2)', borderColor: 'var(--dp-color-rule)' }}>
+                <div className="small font-monospace text-uppercase text-muted" style={{ fontSize: '0.7rem' }}>
+                  Most Voted Contestant
+                </div>
+                <div className="fw-bold text-dark mt-1">{topHighlights.contestant.submitterName}</div>
+                <div className="small font-monospace text-muted" style={{ fontSize: '0.72rem' }}>
+                  {topHighlights.contestant.totalVotes || 0} votes &middot; {topHighlights.contestant.entryCount || 0} entries
+                </div>
+              </div>
+            </div>
+          )}
+          {topHighlights.reviewer && (
+            <div className="col-md-4">
+              <div className="p-3 border h-100" style={{ backgroundColor: 'var(--dp-color-ground-2)', borderColor: 'var(--dp-color-rule)' }}>
+                <div className="small font-monospace text-uppercase text-muted" style={{ fontSize: '0.7rem' }}>
+                  Most Active Reviewer
+                </div>
+                <div className="fw-bold text-dark mt-1">{topHighlights.reviewer.senderName}</div>
+                <div className="small font-monospace text-muted" style={{ fontSize: '0.72rem' }}>
+                  {topHighlights.reviewer.reviewCount || 0} reviews
+                  {topHighlights.reviewer.averageRating ? ` · Avg ${topHighlights.reviewer.averageRating}★` : ''}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       <form className="row g-3 align-items-end mb-4" onSubmit={handleSearch}>
-        <div className="col-12 col-lg-5">
+        <div className="col-12 col-lg-4">
           <label className="form-label small fw-semibold" htmlFor="member-search">Search accounts</label>
           <input
             id="member-search"
@@ -244,7 +372,7 @@ export const AdminMembersPanel = () => {
             placeholder="Name or email"
           />
         </div>
-        <div className="col-6 col-lg-3">
+        <div className="col-6 col-lg-2">
           <label className="form-label small fw-semibold" htmlFor="member-role-filter">Role</label>
           <select id="member-role-filter" className="form-select" value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}>
             <option value="">All roles</option>
@@ -261,7 +389,17 @@ export const AdminMembersPanel = () => {
             <option value="EXPIRED">Expired</option>
           </select>
         </div>
-        <div className="col-12 col-lg-2">
+        <div className="col-6 col-lg-2">
+          <label className="form-label small fw-semibold" htmlFor="member-activity-sort">Stats Sort</label>
+          <select id="member-activity-sort" className="form-select" value={activitySort} onChange={(event) => setActivitySort(event.target.value)}>
+            <option value="default">Default Order</option>
+            <option value="most_views">Most Views</option>
+            <option value="most_content">Most Content</option>
+            <option value="most_votes">Most Contest Votes</option>
+            <option value="most_reviews">Most Reviews</option>
+          </select>
+        </div>
+        <div className="col-6 col-lg-2">
           <button type="submit" className="btn btn-primary w-100">Search</button>
         </div>
       </form>
@@ -281,7 +419,8 @@ export const AdminMembersPanel = () => {
       )}
       {loadState === 'success' && accounts.length > 0 && (
         <AdminMembersList
-          accounts={accounts}
+          accounts={sortedAccounts}
+          engagementByUserId={engagementByUserId}
           page={page}
           pageSize={PAGE_SIZE}
           totalCount={totalCount}

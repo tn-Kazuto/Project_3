@@ -26,13 +26,14 @@ public sealed class TipCatalogService(
         CatalogActor actor,
         CancellationToken cancellationToken,
         bool? isFreeOnly = null,
-        bool includePreviews = false)
+        bool includePreviews = false,
+        string? sortBy = null)
     {
         var hasFullAccess = await HasFullPremiumAccessAsync(actor, cancellationToken);
         var limitToFree = isFreeOnly == true || (!hasFullAccess && !includePreviews);
         var paidOnly = (hasFullAccess || includePreviews) && !limitToFree && isFreeOnly == false;
         var cacheKey = !hasFullAccess && !includePreviews && !isFreeOnly.HasValue
-            ? await BuildListCacheKeyAsync(search, cancellationToken)
+            ? await BuildListCacheKeyAsync(search, sortBy, cancellationToken)
             : null;
         if (cacheKey is not null)
         {
@@ -44,8 +45,7 @@ public sealed class TipCatalogService(
             }
         }
 
-        var tips = await BuildQuery(search, limitToFree, paidOnly)
-            .OrderByDescending(tip => tip.CreatedAt)
+        var tips = await ApplySort(BuildQuery(search, limitToFree, paidOnly), sortBy)
             .Take(50)
             .ToListAsync(cancellationToken);
         var result = tips.Select(tip => MapForViewer(tip, hasFullAccess)).ToList();
@@ -64,7 +64,8 @@ public sealed class TipCatalogService(
         CatalogActor actor,
         CancellationToken cancellationToken,
         bool? isFreeOnly = null,
-        bool includePreviews = false)
+        bool includePreviews = false,
+        string? sortBy = null)
     {
         var hasFullAccess = await HasFullPremiumAccessAsync(actor, cancellationToken);
         var limitToFree = isFreeOnly == true || (!hasFullAccess && !includePreviews);
@@ -72,7 +73,7 @@ public sealed class TipCatalogService(
         var safePage = Math.Max(1, page);
         var safePageSize = Math.Clamp(pageSize, 1, 50);
         var cacheKey = !hasFullAccess && !includePreviews && !isFreeOnly.HasValue
-            ? await BuildPageCacheKeyAsync(search, safePage, safePageSize, cancellationToken)
+            ? await BuildPageCacheKeyAsync(search, sortBy, safePage, safePageSize, cancellationToken)
             : null;
 
         if (cacheKey is not null)
@@ -89,7 +90,7 @@ public sealed class TipCatalogService(
 
         var query = BuildQuery(search, limitToFree, paidOnly);
         var totalCount = await query.CountAsync(cancellationToken);
-        var tips = await query.OrderByDescending(tip => tip.CreatedAt).ThenByDescending(tip => tip.TipId)
+        var tips = await ApplySort(query, sortBy)
             .Skip((safePage - 1) * safePageSize)
             .Take(safePageSize)
             .ToListAsync(cancellationToken);
@@ -122,6 +123,8 @@ public sealed class TipCatalogService(
         {
             if (actor.UserId is null)
             {
+                await IncrementViewCountAsync(tip.TipId, cancellationToken);
+                tip.ViewCount += 1;
                 return ApiResponse<TipDto>.Ok(
                     MapToPreviewDto(tip),
                     "PREVIEW: Viewing complimentary 30% access of exclusive tip.");
@@ -140,6 +143,8 @@ public sealed class TipCatalogService(
             }
         }
 
+        await IncrementViewCountAsync(tip.TipId, cancellationToken);
+        tip.ViewCount += 1;
         return ApiResponse<TipDto>.Ok(MapToDto(tip));
     }
 
@@ -270,20 +275,55 @@ public sealed class TipCatalogService(
         return query;
     }
 
-    private async Task<string> BuildListCacheKeyAsync(string? search, CancellationToken cancellationToken)
+    private async Task IncrementViewCountAsync(int tipId, CancellationToken cancellationToken)
+    {
+        if (dbContext.Database.IsRelational())
+        {
+            await dbContext.Tips
+                .Where(item => item.TipId == tipId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.ViewCount, item => item.ViewCount + 1), cancellationToken);
+        }
+        else
+        {
+            var tracked = await dbContext.Tips.FirstOrDefaultAsync(item => item.TipId == tipId, cancellationToken);
+            if (tracked is not null)
+            {
+                tracked.ViewCount += 1;
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+    }
+
+    private static IQueryable<TipRecord> ApplySort(IQueryable<TipRecord> query, string? sortBy) =>
+        sortBy?.Trim().ToLowerInvariant() switch
+        {
+            "most_viewed" or "most_popular" => query
+                .OrderByDescending(tip => tip.ViewCount)
+                .ThenByDescending(tip => tip.CreatedAt)
+                .ThenByDescending(tip => tip.TipId),
+            "oldest" => query
+                .OrderBy(tip => tip.CreatedAt)
+                .ThenBy(tip => tip.TipId),
+            _ => query
+                .OrderByDescending(tip => tip.CreatedAt)
+                .ThenByDescending(tip => tip.TipId)
+        };
+
+    private async Task<string> BuildListCacheKeyAsync(string? search, string? sortBy, CancellationToken cancellationToken)
     {
         var prefix = await cache.VersionedKeyAsync("catalog:tips:list", cancellationToken);
-        return $"{prefix}:{CatalogCacheJson.HashKey(search)}";
+        return $"{prefix}:{CatalogCacheJson.HashKey(search, sortBy)}";
     }
 
     private async Task<string> BuildPageCacheKeyAsync(
         string? search,
+        string? sortBy,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
     {
         var prefix = await cache.VersionedKeyAsync("catalog:tips:page", cancellationToken);
-        return $"{prefix}:{CatalogCacheJson.HashKey(search, page.ToString(), pageSize.ToString())}";
+        return $"{prefix}:{CatalogCacheJson.HashKey(search, sortBy, page.ToString(), pageSize.ToString())}";
     }
 
     private async Task<List<TipDto>> RetainCurrentlyFreeAsync(
@@ -310,6 +350,7 @@ public sealed class TipCatalogService(
         Content = ContentPreviewSanitizer.TruncateTextToHalf(tip.Content),
         IsFree = tip.IsFree,
         VideoUrl = null,
+        ViewCount = tip.ViewCount,
         CreatedAt = tip.CreatedAt,
         UpdatedAt = tip.UpdatedAt,
         AccessLevel = "PREVIEW",
@@ -325,6 +366,7 @@ public sealed class TipCatalogService(
         Content = tip.Content,
         IsFree = tip.IsFree,
         VideoUrl = tip.VideoUrl,
+        ViewCount = tip.ViewCount,
         CreatedAt = tip.CreatedAt,
         UpdatedAt = tip.UpdatedAt,
         AccessLevel = "FULL",

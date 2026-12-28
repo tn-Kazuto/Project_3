@@ -6,6 +6,8 @@ import { getSafeMediaUrl } from '../../../utils/safeUrl';
 export const AdminRecipesTab = ({
   recipes = [],
   categories = [],
+  sortBy = 'newest',
+  onSortByChange,
   listError,
   onOpenRecipeModal,
   onToggleRecipeFree,
@@ -31,9 +33,12 @@ export const AdminRecipesTab = ({
     setSelectedCategory('');
     setSelectedTier('');
     setSelectedFormat('');
+    if (onSortByChange && sortBy !== 'newest') {
+      onSortByChange('newest');
+    }
   };
 
-  const hasActiveFilters = Boolean(search || selectedCategory || selectedTier || selectedFormat);
+  const hasActiveFilters = Boolean(search || selectedCategory || selectedTier || selectedFormat || sortBy !== 'newest');
 
   // Filter recipes client-side on current page
   const filteredRecipes = useMemo(() => {
@@ -93,7 +98,7 @@ export const AdminRecipesTab = ({
       {/* ── SEARCH & FILTER CONTROLS TOOLBAR ── */}
       <div className="p-3 px-4 border-bottom" style={{ backgroundColor: 'var(--dp-color-ground-2)', borderColor: 'var(--dp-color-rule)' }}>
         <form className="row g-2 align-items-end" onSubmit={handleSearchSubmit}>
-          <div className="col-12 col-md-4">
+          <div className="col-12 col-md-3">
             <label className="form-label small fw-semibold text-uppercase font-monospace mb-1" htmlFor="recipe-catalog-search" style={{ fontSize: '0.75rem', letterSpacing: '0.1em' }}>
               Search Dishes
             </label>
@@ -117,7 +122,7 @@ export const AdminRecipesTab = ({
             </div>
           </div>
 
-          <div className="col-6 col-md-3">
+          <div className="col-6 col-md-2">
             <label className="form-label small fw-semibold text-uppercase font-monospace mb-1" htmlFor="recipe-category-filter" style={{ fontSize: '0.75rem', letterSpacing: '0.1em' }}>
               Category
             </label>
@@ -171,7 +176,26 @@ export const AdminRecipesTab = ({
             </select>
           </div>
 
-          <div className="col-6 col-md-1 d-flex align-items-end">
+          <div className="col-6 col-md-2">
+            <label className="form-label small fw-semibold text-uppercase font-monospace mb-1" htmlFor="recipe-sort-filter" style={{ fontSize: '0.75rem', letterSpacing: '0.1em' }}>
+              Stats Sort
+            </label>
+            <select
+              id="recipe-sort-filter"
+              className="form-select form-select-sm"
+              value={sortBy}
+              onChange={(e) => onSortByChange?.(e.target.value)}
+              style={{ borderRadius: 0, borderColor: 'var(--dp-color-rule)' }}
+            >
+              <option value="newest">Newest First</option>
+              <option value="most_popular">Most Popular</option>
+              <option value="most_viewed">Most Viewed</option>
+              <option value="most_shared">Most Shared</option>
+              <option value="most_reviewed">Most Reviewed</option>
+            </select>
+          </div>
+
+          <div className="col-12 col-md-1 d-flex align-items-end">
             {hasActiveFilters && (
               <button
                 type="button"
@@ -198,9 +222,10 @@ export const AdminRecipesTab = ({
         <table className="table table-hover align-middle mb-0" style={{ borderColor: 'var(--dp-color-rule)' }}>
           <thead className="table-light">
             <tr>
-              <th scope="col" style={{ width: '38%' }}>Title</th>
+              <th scope="col" style={{ width: '32%' }}>Title</th>
               <th scope="col">Category</th>
               <th scope="col">Format</th>
+              <th scope="col">Engagement</th>
               <th scope="col">Author</th>
               <th scope="col">Access Tier</th>
               <th scope="col">Date</th>
@@ -208,10 +233,10 @@ export const AdminRecipesTab = ({
             </tr>
           </thead>
           <tbody>
-            {renderManagementTableState(recipes, 7, 'No recipes are available yet.', onReload)}
+            {renderManagementTableState(recipes, 8, 'No recipes are available yet.', onReload)}
             {!listError && filteredRecipes.length === 0 && recipes.length > 0 && (
               <tr>
-                <td colSpan={7} className="text-center py-5 text-muted">
+                <td colSpan={8} className="text-center py-5 text-muted">
                   <div className="roman-numeral mb-2" style={{ fontSize: '0.85rem' }}>ZERO MATCHES</div>
                   <p className="mb-2">No recipes match the active filter criteria.</p>
                   <button className="btn btn-sm btn-outline-secondary" onClick={handleResetFilters} style={{ borderRadius: 0 }}>
@@ -289,24 +314,32 @@ export const AdminRecipesTab = ({
 
                   {/* FORMAT */}
                   <td>
-                    <div className="d-flex flex-column align-items-start gap-1">
-                      <span
-                        className="badge font-monospace text-uppercase"
-                        style={{
-                          backgroundColor: isVideo ? 'var(--dp-color-field)' : '#4a5568',
-                          color: '#ffffff',
-                          borderRadius: 0,
-                          fontSize: '0.7rem',
-                          letterSpacing: '0.06em',
-                        }}
-                      >
-                        {isVideo ? 'VIDEO' : (r.contentType || 'ARTICLE')}
+                    <span
+                      className="badge font-monospace text-uppercase"
+                      style={{
+                        backgroundColor: isVideo ? 'var(--dp-color-field)' : '#4a5568',
+                        color: '#ffffff',
+                        borderRadius: 0,
+                        fontSize: '0.7rem',
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      {isVideo ? 'VIDEO' : (r.contentType || 'ARTICLE')}
+                    </span>
+                  </td>
+
+                  {/* ENGAGEMENT STATS */}
+                  <td>
+                    <div className="d-flex flex-wrap gap-1 font-monospace" style={{ fontSize: '0.72rem' }}>
+                      <span className="badge bg-light text-dark border" style={{ borderRadius: 0 }} title="Views">
+                        {r.viewCount || 0} views
                       </span>
-                      {r.shareCount > 0 && (
-                        <span className="small text-muted font-monospace" style={{ fontSize: '0.72rem' }}>
-                          {r.shareCount} shares
-                        </span>
-                      )}
+                      <span className="badge bg-light text-dark border" style={{ borderRadius: 0 }} title="Shares">
+                        {r.shareCount || 0} shares
+                      </span>
+                      <span className="badge bg-light text-dark border" style={{ borderRadius: 0 }} title="Reviews">
+                        {r.feedbackCount || 0} rev
+                      </span>
                     </div>
                   </td>
 

@@ -23,16 +23,17 @@ public sealed class RecipesController(RecipeCatalogService catalog) : Controller
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
         [FromQuery] bool includePreviews = false,
+        [FromQuery] string? sortBy = null,
         CancellationToken cancellationToken = default)
     {
         var actor = GetCurrentActor();
         if (page.HasValue)
         {
             return Ok(await catalog.GetPagedAsync(page.Value, pageSize ?? 12, search, categoryId,
-                contentType, isFreeOnly, actor, cancellationToken, includePreviews));
+                contentType, isFreeOnly, actor, cancellationToken, includePreviews, sortBy));
         }
 
-        return Ok(await catalog.GetAllAsync(search, categoryId, contentType, isFreeOnly, actor, cancellationToken, includePreviews));
+        return Ok(await catalog.GetAllAsync(search, categoryId, contentType, isFreeOnly, actor, cancellationToken, includePreviews, sortBy));
     }
 
     [HttpGet("paged")]
@@ -45,9 +46,17 @@ public sealed class RecipesController(RecipeCatalogService catalog) : Controller
         [FromQuery] bool? isFreeOnly = null,
         [FromQuery] string? contentType = null,
         [FromQuery] bool includePreviews = false,
+        [FromQuery] string? sortBy = null,
         CancellationToken cancellationToken = default) =>
         Ok(await catalog.GetPagedAsync(page, pageSize, search, categoryId, contentType,
-            isFreeOnly, GetCurrentActor(), cancellationToken, includePreviews));
+            isFreeOnly, GetCurrentActor(), cancellationToken, includePreviews, sortBy));
+
+    [HttpGet("analytics/popularity")]
+    [Authorize(Roles = AppConstants.Roles.Admin)]
+    public async Task<IActionResult> GetPopularityAnalytics(
+        [FromQuery] int limit = 10,
+        CancellationToken cancellationToken = default) =>
+        Ok(await catalog.GetPopularityAnalyticsAsync(limit, cancellationToken));
 
     [HttpGet("my-recipes")]
     [Authorize(Roles = AppConstants.RoleGroups.ContentCreators)]
