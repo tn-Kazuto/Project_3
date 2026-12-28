@@ -69,11 +69,26 @@ public sealed class FirebaseAdminMessagingTransport : IFirebaseMessagingTranspor
         for (var i = 0; i < batchResponse.Responses.Count; i++)
         {
             var item = batchResponse.Responses[i];
-            if (!item.IsSuccess && IsUnregisteredError(item.Exception?.MessagingErrorCode))
+            if (!item.IsSuccess)
             {
-                invalidTokens.Add(tokens[i]);
+                _logger.LogWarning(
+                    "FCM send failed for NotificationId {NotificationId}: code={ErrorCode}, message={ErrorMessage}",
+                    notification.NotificationId,
+                    item.Exception?.MessagingErrorCode,
+                    item.Exception?.Message);
+                if (IsUnregisteredError(item.Exception?.MessagingErrorCode))
+                {
+                    invalidTokens.Add(tokens[i]);
+                }
             }
         }
+
+        _logger.LogInformation(
+            "FCM multicast finished for NotificationId {NotificationId} (UserId {UserId}): success={SuccessCount}, failure={FailureCount}",
+            notification.NotificationId,
+            notification.UserId,
+            batchResponse.SuccessCount,
+            batchResponse.FailureCount);
 
         return new FirebaseMulticastAttemptResult(invalidTokens, batchResponse.SuccessCount, batchResponse.FailureCount);
     }
@@ -120,7 +135,11 @@ public sealed class FirebaseAdminMessagingTransport : IFirebaseMessagingTranspor
                 {
                     ChannelId = "jamesthew_culinary_alerts",
                     Title = notification.Title,
-                    Body = notification.Message
+                    Body = notification.Message,
+                    Priority = NotificationPriority.HIGH,
+                    DefaultSound = true,
+                    Visibility = NotificationVisibility.PUBLIC,
+                    Tag = notification.NotificationId.ToString()
                 }
             }
         }).ToList();

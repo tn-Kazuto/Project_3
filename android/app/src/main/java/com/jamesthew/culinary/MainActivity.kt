@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
                             if (recipeMatch != null) {
                                 val recipeId = recipeMatch.groupValues[1].toIntOrNull()
                                 if (recipeId != null) {
-                                    navController.navigate(Screen.CookingMode.createRoute(recipeId, title))
+                                    navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
                                 }
                             }
                             pendingTargetUrl = null
